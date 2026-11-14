@@ -11,6 +11,7 @@ root = pathlib.Path(__file__).parent
 read = lambda n: (root / n).read_text(encoding='utf-8')
 src, core, tpl = read('fonte-app.html'), read('fonte-core.js'), read('fonte-modelo-qiagility.qas')
 kits = json.loads(read('kits.json'))
+barcodes = json.loads(read('barcodes.json'))
 head = ('<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n</head>\n<body>\n')
 (root / 'dist').mkdir(exist_ok=True)
@@ -20,6 +21,7 @@ for mod, out, flow_file, title in [('pre', 'pre-pcr.html', 'fluxo-pre-pcr.json',
                .replace('/*__TEMPLATE__*/""', json.dumps(tpl, ensure_ascii=False))
                .replace('/*__FLOW__*/{ "etapas": [] }', json.dumps(flow, ensure_ascii=False))
                .replace('/*__KITS__*/{ "kits": [] }', json.dumps(kits, ensure_ascii=False))
+               .replace('/*__BARCODES__*/{ "conjuntos": [] }', json.dumps(barcodes if mod == 'pos' else {'conjuntos': []}, ensure_ascii=False, separators=(',', ':')))
                .replace("/*__MODULE__*/'pre'", repr(mod))
                .replace('<title>Bancada NGS Pré-PCR</title>', f'<title>{title}</title>', 1))
     assert '/*__' not in body, 'marcador não substituído'

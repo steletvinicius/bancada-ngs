@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "04/11/2026",
+  "atualizadoEm": "12/11/2026",
   "descricao": "Estrutura comum a todos os protocolos pós-PCR. Volumes, proporções e tempos vêm de kits.json (seção posPcr do kit). Textos entre chaves, como {beads}, são preenchidos com os valores do kit.",
   "etapas": [
     {
@@ -109,6 +109,7 @@
         "Preparar o mix de ligação (sem o barcode) nos volumes da tabela; homogeneizar por pipetagem e dar spin.",
         "Dispensar {mixPorPoco} µL do mix em cada poço com amplicon fragmentado.",
         { "texto": "Adicionar {barcodeVol} µL do barcode indicado na tabela em cada poço, trocando a ponteira a cada poço.", "alerta": true },
+        { "texto": "Barcodes adicionados em todos os poços (marcados no mapa de execução)", "auto": "wells-done" },
         "Conferir a placa de barcode e o poço antes de cada transferência.",
         "Homogeneizar por pipetagem, selar a placa e dar spin brando.",
         { "texto": "Levar a placa ao termociclador e rodar o programa de ligação (tabela acima)." },
@@ -217,6 +218,7 @@
         { "texto": "Referência escolhida e pool com volume e concentração mínimos", "auto": "pool-ok" },
         "Pré-diluir em Low TE as bibliotecas indicadas na tabela.",
         "Pipetar no tubo de 1,5 mL o volume indicado de cada biblioteca, trocando a ponteira a cada uma.",
+        { "texto": "Todas as bibliotecas transferidas para o tubo (marcadas no mapa de execução)", "auto": "wells-done" },
         "Completar com {lowTE} µL de {diluente} (pool de {volumePool} µL).",
         "Homogeneizar por pipetagem e dar spin rápido."
       ]

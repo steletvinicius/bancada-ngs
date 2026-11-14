@@ -23,7 +23,7 @@ O pós-PCR aceita **vários pacotes na mesma rodada** e **parte dos poços de um
     "format": 96, "order": "column",
     "wells": [
       { "well": "A1", "pos": 1, "code": "2000101_ABC", "il": "2000101", "type": "sample", "source": "stock",
-        "stockConc": 30.0, "dnaVol": 1.0, "diluentVol": 3.3, "finalConc": 7, "adjusted": false, "validation": "ok" }
+        "stockConc": 30.0, "ratio260280": 1.85, "dnaVol": 1.0, "diluentVol": 3.3, "finalConc": 7, "adjusted": false, "validation": "ok" }
     ]
   },
   "steps": [ { "id": "bateria", "name": "Bateria de testes", "done": 4, "total": 4 } ]
@@ -34,6 +34,7 @@ O pós-PCR aceita **vários pacotes na mesma rodada** e **parte dos poços de um
 |---|---|
 | `plate.wells[].type` | `sample`, `cp` (controle positivo), `cn` (controle negativo), `ctl` |
 | `source` | `stock` (placa de estoque), `tube` (microtubo no bloco R1 do QIAgility, ex.: controle positivo), `diluent` (diluente/água), `manual` (adicionado à mão) |
+| `stockConc`, `ratio260280` | concentração (ng/µL) e razão 260/280 do DNA de estoque, lidas do mapa de trabalho |
 | `finalConc` | concentração final prevista no poço (ng/µL); com `adjusted: true` o robô pipetou o volume mínimo e a concentração ficou acima do alvo |
 | `reagents` | lote e validade (AAAA-MM-DD) de cada componente do master mix; `lot: null` quando não registrado |
 | `thermocycler` | termociclador escolhido na etapa Placa de PCR (`null` se não informado) |

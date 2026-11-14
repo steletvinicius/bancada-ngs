@@ -20,6 +20,7 @@ Os apps leem estes arquivos toda vez que são abertos. Para mudar algo **para to
 | `tecnicos.json` | Técnicos | entra ou sai alguém |
 | `reagentes.json` | Lotes e validades | chega um lote novo |
 | `termocicladores.json` | Termocicladores | muda o parque de equipamentos |
+| `barcodes.json` | Sequências i7/i5 de cada placa + poço de barcode (conjunto `alltype-384`: placa 01 = posições 1–96, 02 = 97–192, 03 = 193–288, 04 = 289–384) | entra outro kit de barcodes |
 
 O seletor **Protocolo** lista os kits; o app monta o protocolo juntando o fluxo do módulo com o kit escolhido. Também dá para editar pelo próprio app (**Editar protocolo** → abas Kit e Fluxo; **Cadastros**): as alterações valem logo naquele computador e o app oferece **Baixar** o arquivo atualizado para enviar ao GitHub.
 
@@ -107,7 +108,7 @@ O seletor **Protocolo** lista os kits; o app monta o protocolo juntando o fluxo 
 - Em `posPcr.limpezaAmplicons`, o volume de beads por poço é `razaoBeads × volumeAmostra`; os nomes em `reagentes` são os usados para escolher o lote. `excedenteEtanolPercentual` é a margem do etanol 75% (independente do excedente das beads).
 - Em `posPcr.quantificacao`: o app sugere quantificar os controles + `fracaoAmostragem` das amostras; `fracaoFaixa` delas na faixa de DNA inicial `faixaMin`–`faixaMax` ng/µL e o restante nos extremos (mais baixa e mais alta). Volume de amplicon = `massaAlvo` ÷ concentração, completado com `diluente` até `volumeFinal`; poços sem leitura usam a mediana das leituras.
 - Na quantificação, volumes calculados abaixo de `volumeMinimo` (1 µL) são arredondados para 1 µL (sem pré-diluição). A mediana usa os volumes calculados originais, sem arredondar, e só o resultado é arredondado para 1 µL quando ficar abaixo disso. Nos amplicons quantificados, o técnico marca “Usei o calculado”; desmarcado, o poço usa o volume da mediana.
-- Em `posPcr.mixLigacao`, `reagentes` é o mix comum; o `barcode` é adicionado à parte, um por poço (placa de `placas` + poço A1–H12). O app autopreenche a partir do primeiro poço informado (por coluna, passando para a próxima placa depois do H12), não aceita a mesma placa + poço em dois amplicons e registra, neste navegador, os barcodes já usados em rodadas anteriores.
+- Em `posPcr.mixLigacao`, `barcode.conjunto` aponta o conjunto de sequências em `barcodes.json`; `reagentes` é o mix comum; o `barcode` é adicionado à parte, um por poço (placa de `placas` + poço A1–H12). O app autopreenche a partir do primeiro poço informado (por coluna, passando para a próxima placa depois do H12), não aceita a mesma placa + poço em dois amplicons e registra, neste navegador, os barcodes já usados em rodadas anteriores.
 - Blocos de purificação (`limpezaAmplicons`, `selecaoTamanho`, `limpezaBiblioteca`, `limpezaPool`): `volumeBeads` fixa o volume de beads (senão, `razaoBeads × volumeAmostra`); `selecao` (`volumeBeadsNegativa`, `volumeTransferencia1`, `volumeBeadsPositiva`, `volumeDescarte`) faz a seleção dupla; `tuboUnico: true` trata a purificação como um tubo só (pool).
 - Blocos de mix do pós-PCR (`mixFragmentacao`, `mixLigacao`, `mixAmplificacao`) aceitam `termociclagem` (mesmo formato do pré-PCR), mostrada na etapa.
 - `pool`: `volumeMaximo` (µL da biblioteca menos concentrada), `volumeMinimoPool` e `concMinimaPool` (o Low TE só completa o pool até onde a concentração continua ≥ esse valor), `referencia` padrão (`min`, `tukey`, `p10`, `q1`; o técnico pode trocar na tela ou digitar um valor manual). O controle negativo entra com `volumeControleNegativo` (padrão: `volumeMaximo`).
@@ -120,7 +121,7 @@ O seletor **Protocolo** lista os kits; o app monta o protocolo juntando o fluxo 
 Lista `etapas`, cada uma com `id`, `nome`, `tipo` e checklist. Tipos: `intake` (bateria), `normalize`, `mastermix`, `plate` no pré-PCR; `handoff` (pacotes do pré-PCR), `cleanup` (purificação com beads), `quant` (quantificação e diluição), `barcode` (mix de ligação + barcode por poço), `pool` (Qubit HS de todas e pool equimolar), `poolqc` (quantificação final) e `mix` (mix com reagentes por poço, ex.: fragmentação) no pós-PCR. Nas etapas do pós-PCR, `"parametros"` aponta o sub-bloco de `posPcr` do kit.
 
 - Um item de texto é um passo de bancada que o técnico marca.
-- `{ "texto": "...", "auto": "<chave>" }` é marcado pelo app quando ele comprova a ação: `txt-loaded`, `maps-loaded`, `intake-ok`, `qas-generated`, `postrun-ok`, `lots-ok`, `cycler-set`, `handoff-done`, `pkg-loaded`, `pkg-ok`, `quant-sel`, `quant-done`, `bc-ok`, `pool-read`, `pool-ok`, `poolqc-read`.
+- `{ "texto": "...", "auto": "<chave>" }` é marcado pelo app quando ele comprova a ação: `txt-loaded`, `maps-loaded`, `intake-ok`, `qas-generated`, `postrun-ok`, `lots-ok`, `cycler-set`, `handoff-done`, `pkg-loaded`, `pkg-ok`, `quant-sel`, `quant-done`, `bc-ok`, `pool-read`, `pool-ok`, `poolqc-read`, `wells-done`.
 - `"quando": "has-manual"` faz o item aparecer só quando há poços a completar à mão.
 - `"timer": "ligacaoMin"` dá cronômetro ao item (chaves de `tempos` terminadas em `Min` são minutos; em `Seg`, segundos). `"alerta": true` destaca o item.
 - `"icone": "magneto"` (placa na rack magnética) ou `"icone": "gelo"` mostra o ícone ao lado do passo; a etapa exibe no topo os ícones dos seus passos. `"icones": ["gelo"]` na etapa força o ícone no topo.
@@ -149,9 +150,15 @@ No `reagentes.json`, use o mesmo nome do reagente no `kits.json` para o lote apa
 - Com uma bateria só, a placa nova pode **manter as posições** da placa de PCR ou ser **compactada**; com várias baterias, os poços são compactados em sequência, por coluna, e a etapa de purificação mostra a tabela origem → poço novo.
 - O app registra, neste navegador, quais poços de cada bateria já entraram em uma rodada. Ao carregar a mesma bateria numa rodada seguinte (Limpar → Nova corrida), esses poços vêm desmarcados e marcados como “já em outra rodada”. Remover a bateria da rodada libera os poços.
 
+## Progresso e execução por poço
+
+- O progresso é salvo neste navegador a cada ação (o cabeçalho mostra a hora do último salvamento). Ao tentar fechar a janela com uma corrida em andamento, o navegador pede confirmação.
+- **Corridas** lista as últimas 6 corridas com progresso neste navegador (dá para voltar a uma corrida depois de “Limpar”), baixa ou abre o arquivo da corrida e, no Chrome/Edge, liga o **salvamento automático em arquivo**: a cada alteração, a corrida é gravada num arquivo do computador. Use-o em computadores que apagam os dados do navegador ao fechar (janela anônima, perfil de convidado).
+- Nas etapas com transferência por poço (purificações, pipetagem da diluição, mixes, barcodes e pool), o mapa da placa é clicável: o técnico marca cada poço ao pipetar, por fase (por exemplo, “Diluente” e “Amplicon”). A chave automática `wells-done` comprova que todas as fases foram marcadas.
+
 ## Registro da biblioteca
 
-Na última etapa do pós-PCR, **Baixar registro (.json)** gera `<rodada>_biblioteca.json` (schema `bancada-ngs/biblioteca`): por poço, código IL_INICIAIS, bateria e poço de origem, DNA inicial, Qubit do amplicon, normalização usada, barcode (placa + poço), Qubit HS, volume no pool e massa relativa; mais a referência do pool, o pool final e os lotes de todos os reagentes.
+Na última etapa do pós-PCR, **Baixar registro (.json)** gera `<rodada>_biblioteca.json` (schema `bancada-ngs/biblioteca`): por poço, código IL_INICIAIS, bateria e poço de origem, DNA inicial, Qubit do amplicon, normalização usada, barcode (placa + poço, posição 1–384 e sequências i7/i5 com seus IDs), razão 260/280 do DNA, Qubit HS, volume no pool e massa relativa; mais a referência do pool, o pool final e os lotes de todos os reagentes.
 
 ## Código-fonte
 

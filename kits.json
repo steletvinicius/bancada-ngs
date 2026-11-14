@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "04/11/2026",
+  "atualizadoEm": "12/11/2026",
   "kits": [
     {
       "id": "alltype-ngs-11-loci-meia",
@@ -137,7 +137,8 @@
               "02",
               "03",
               "04"
-            ]
+            ],
+            "conjunto": "alltype-384"
           },
           "termociclagem": [
             { "etapa": "Etapa 1", "temperatura": "25 °C", "tempo": "15 min", "ciclos": "1" },
