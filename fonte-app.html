@@ -411,6 +411,7 @@ function composeProtocol(flow, kit) {
       }
       if (e.tipo === 'plate') st.config = { rows: 8, cols: 12 };
       if (['cleanup', 'handoff', 'quant', 'pool', 'poolqc'].includes(e.tipo)) st.config = clone(getPath(kit, 'posPcr.' + (e.parametros || '')) || {});
+      if (e.tipo === 'ficha') { const items = getPath(kit, 'fichaLotes.' + (e.parametros || (e.area === 'pos-pcr' ? 'pos' : 'pre'))) || []; st.config = { items: clone(items) }; }
       if (e.tipo === 'barcode') {   // mix de ligação + barcode específico por poço
         const q = getPath(kit, 'posPcr.' + (e.parametros || '')) || {}, comps = (q.reagentes || []).map(r => ({ name: r.nome, vol: +r.volumePorAmostra || 0 })), bc = q.barcode || {};
         st.post = true;
@@ -445,7 +446,7 @@ function validateKit(k) {
 }
 function validateFlow(f) {
   if (!f || !Array.isArray(f.etapas) || !f.etapas.length) return 'Falta a lista "etapas".';
-  const types = ['intake', 'normalize', 'mastermix', 'plate', 'placeholder', 'handoff', 'cleanup', 'quant', 'mix', 'barcode', 'pool', 'poolqc'];
+  const types = ['intake', 'normalize', 'mastermix', 'plate', 'placeholder', 'handoff', 'cleanup', 'quant', 'mix', 'barcode', 'pool', 'poolqc', 'ficha'];
   for (const e of f.etapas) { if (!e.id || !e.nome) return 'Toda etapa precisa de "id" e "nome".'; if (!types.includes(e.tipo)) return `Etapa "${e.id}": tipo "${e.tipo}" desconhecido.`; }
   if (new Set(f.etapas.map(e => e.id)).size !== f.etapas.length) return 'Há etapas com "id" repetido.';
   return null;
@@ -555,7 +556,7 @@ const stepById = id => proto().steps.find(s => s.id === id);
 const stepIndex = id => proto().steps.findIndex(s => s.id === id);
 function newRun(pid, demo) {
   const p = protocols.find(x => x.id === pid) || protocols[0];
-  return { id: uid(), protocolId: p.id, meta: { name: '', nameAuto: true, operator: '', date: today() }, steps: {}, current: p.steps[0].id, demo: !!demo };
+  return { id: uid(), protocolId: p.id, meta: { name: '', nameAuto: true, operator: '', date: today() }, steps: {}, current: (demo ? p.steps.find(x => x.type !== 'ficha') || p.steps[0] : p.steps[0]).id, demo: !!demo };
 }
 let run = null;
 let pendingProtocol = null;
@@ -566,7 +567,7 @@ function st(id) {
 }
 function save() { afterSave(store.set(RUN_KEY, run)); }
 function seedDemo() {
-  const first = proto().steps[0];
+  const first = proto().steps.find(x => x.type !== 'ficha');
   if (first.type === 'handoff') {
     const s = st(first.id), codes = DEMO_MAPS.flatMap(m => m.rows).map(r => [r.id, r.id + '_' + r.ini]);
     const concs = DEMO_MAPS.flatMap(m => m.rows).map(r => r.conc ?? null);
@@ -588,7 +589,7 @@ const templateXml = () => qasTpl.xml || expandTemplate(QAS_TEMPLATE_COMPACT);
 /* ============ cálculo por etapa ============ */
 function prevStep(id) {
   const steps = proto().steps; let i = stepIndex(id) - 1;
-  while (i >= 0 && steps[i].type === 'placeholder' && !st(steps[i].id).rows.length) i--;
+  while (i >= 0 && (steps[i].type === 'ficha' || (steps[i].type === 'placeholder' && !st(steps[i].id).rows.length))) i--;
   return i >= 0 ? steps[i] : null;
 }
 function findStep(id, type) { const steps = proto().steps; for (let i = stepIndex(id) - 1; i >= 0; i--) if (steps[i].type === type) return steps[i]; return null; }
@@ -737,7 +738,9 @@ function autoCheck(step, key) {
     case 'intake-ok': { const I = intakeState(step); return I.rows.length > 0 && !I.issues.some(x => x[0] === 'bad'); }
     case 'qas-generated': return !!s.qasAt;
     case 'postrun-ok': { if (!s.postRun) return false; const N = normState(step); return validatePostRun(N.items, s.postRun.rep, N.c, qasFileName()).level !== 'bad'; }
-    case 'lots-ok': { const L = lotStatus(step); return L.list.length > 0 && !L.missing && !L.expired; }
+    case 'lots-ok': { if (fichaStep()) { const F = fichaStatus(); return F.list.length > 0 && !F.missing && !F.expired; } const L = lotStatus(step); return L.list.length > 0 && !L.missing && !L.expired; }
+    case 'ficha-op': return !!run.meta.operator;
+    case 'ficha-ok': { const F = fichaStatus(); return F.list.length > 0 && !F.missing && !F.expired; }
     case 'cycler-set': return !!cyclerFor(s.cycler);
     case 'handoff-done': return !!s.handoffAt;
     case 'pkg-loaded': migratePkg(s); return !!(s.pkgs || []).length;
@@ -754,14 +757,14 @@ function autoCheck(step, key) {
 }
 const itemDone = (step, it) => it.auto ? autoCheck(step, it.auto) : !!st(step.id).checks[it.k];
 function checkCount(step) { return procItems(step).filter(it => itemDone(step, it)).length; }
-function stepCount(step) { return step.type === 'intake' || step.type === 'handoff' ? outputOf(step).length : st(step.id).rows.length; }
+function stepCount(step) { if (step.type === 'ficha') return fichaStatus().filled; return step.type === 'intake' || step.type === 'handoff' ? outputOf(step).length : st(step.id).rows.length; }
 function stepDone(step) { const n = procItems(step).length; return step.type !== 'placeholder' && n > 0 && checkCount(step) >= n && stepCount(step) > 0; }
 function renderRail() {
   let html = '', zone = null;
   proto().steps.forEach((s, i) => {
     if (s.zone !== zone) { zone = s.zone; html += `<div class="zone-h ${zone}">${zone === 'post' ? 'Área pós-PCR' : 'Área pré-PCR'}</div>`; }
     const n = procItems(s).length;
-    const sub = s.type === 'placeholder' ? 'A definir' : `${stepCount(s)} itens · ${checkCount(s)}/${n} passos`;
+    const sub = s.type === 'placeholder' ? 'A definir' : s.type === 'ficha' ? `${fichaStatus().filled}/${fichaItems().length} lotes · ${checkCount(s)}/${n} passos` : `${stepCount(s)} itens · ${checkCount(s)}/${n} passos`;
     html += `<button class="stp ${s.zone === 'post' ? 'post' : ''} ${run.current === s.id ? 'active' : ''} ${stepDone(s) ? 'done' : ''} ${s.type === 'placeholder' ? 'locked' : ''}" data-act="go" data-id="${esc(s.id)}" ${run.current === s.id ? 'aria-current="step"' : ''}>
       <span class="ix">${i + 1}</span><span><b>${esc(s.name)}</b><small>${sub}</small></span></button>`;
   });
@@ -807,6 +810,7 @@ function renderWork() {
   let body = '';
   if (step.type === 'intake') body = renderIntake(step);
   else if (step.type === 'handoff') body = renderHandoff(step);
+  else if (step.type === 'ficha') body = renderFicha(step);
   else {
     if (p && s.importedHash && s.importedHash !== hash(JSON.stringify(outputOf(p))))
       html += `<div class="banner warn"><span>A etapa “${esc(p.name)}” mudou depois da importação desta lista.</span><button class="btn small" data-act="import-prev">Reimportar</button></div>`;
@@ -936,7 +940,7 @@ async function loadPkg(files) {
     try {
       const o = JSON.parse(await f.text());
       if (o.schema !== 'bancada-ngs/pre-pcr-handoff' || !o.plate?.wells?.length) { toast(`${f.name}: não é um pacote do pré-PCR`); continue; }
-      if (run.demo) { releaseClaims(run.id); run = newRun(run.protocolId, false); }
+      if (run.demo) { const cur = run.current; releaseClaims(run.id); run = newRun(run.protocolId, false); run.current = cur; }
       const s = st(run.current); migratePkg(s); s.pkgs ||= []; s.excl ||= {};
       const key = pkgKeyOf(o);
       if (s.pkgs.some(p => p.key === key)) { toast(`${o.run?.batch || f.name} já está carregada`); continue; }
@@ -1453,6 +1457,7 @@ function libraryRecord() {
     protocol: { id: P.id, name: P.name, version: P.version || '' }, round: { name: run.meta.name, operator: run.meta.operator, date: run.meta.date },
     batches: (h ? st(h.id).pkgs || [] : []).map(p => ({ batch: p.pkg.run?.batch, generatedAt: p.pkg.generatedAt, wells: (p.pkg.plate?.wells || []).length })),
     pool: PS ? { reference: PS.cfg.ref, referenceConc: rnd(PS.ref), maxVol: PS.cfg.vmax, sumVol: rnd(PS.P.sumV), lowTE: PS.P.te, finalVol: rnd(PS.P.finalVol), expectedConc: rnd(PS.P.conc) } : null,
+    lotSheets: { pre: (h ? st(h.id).pkgs || [] : []).map(p => ({ batch: p.pkg.run?.batch, ...(p.pkg.lotSheet || {}) })), pos: fichaExport() },
     finalPool: F ? { conc: F.conc, sizeBp: F.bp || null, nM: rnd(F.nM) } : null,
     reagents: steps.flatMap(x => stepReagents(x).length ? lotStatus(x).list.map(l => ({ step: x.id, ...l })) : []),
     wells: (h ? pkgState(h)?.rows || [] : []).map(r => { const k = rk(r), qq = qm[k], b = bm[k], p = pm[k];
@@ -1566,6 +1571,165 @@ function readingsFrom(lines, items) {
     const v = /^\d+(?:[.,]\d+)?$/.test(ln) ? numBR(ln) : null; if (v != null && items[i]) out.push([items[i].key, v]); i++;
   });
   return out;
+}
+/* ---------- ficha da corrida: operador + lotes e validades por item do kit (manual ou por planilha) ---------- */
+const FICHA_LAST = 'bancadaNGS.fichaUltima.v1';
+const fichaStep = () => proto().steps.find(x => x.type === 'ficha') || null;
+const fichaItems = () => fichaStep()?.config.items || [];
+const fichaVals = () => (fichaStep() ? st(fichaStep().id).ficha ||= {} : {});
+function fichaFor(step, name) {   // qual item da ficha cobre este reagente desta etapa (null = lote não controlado)
+  const nk = normName(name);
+  return fichaItems().find(i => (i.reagentes || []).some(r => normName(r) === nk)) || fichaItems().find(i => (i.etapas || []).includes(step.id)) || null;
+}
+function fichaStatus() {
+  const v = fichaVals(), out = { missing: 0, expired: 0, soon: 0, filled: 0, list: [] };
+  fichaItems().forEach(i => { const x = v[i.id] || {}, ok = x.lot && x.expiry;
+    if (!ok) out.missing++; else { out.filled++; const e = expiryState(x.expiry, run.meta.date); if (e[0] === 'bad') out.expired++; else if (e[0] === 'warn') out.soon++; }
+    out.list.push({ item: i.id, name: i.nome, kind: i.tipo || 'Lote', lot: x.lot || null, expiry: x.expiry || null }); });
+  return out;
+}
+const fichaExport = () => fichaStep() ? { module: MODULE, kit: proto().id, operator: run.meta.operator || null, items: fichaStatus().list } : null;
+const fichaKey = () => MODULE + '|' + proto().id;
+function fichaRemember() { const F = fichaStatus(); if (F.missing) return; const all = store.get(FICHA_LAST) || {}; all[fichaKey()] = { at: stamp(), operator: run.meta.operator, items: clone(fichaVals()) }; store.set(FICHA_LAST, all); }
+function renderFicha(step) {
+  const F = fichaStatus(), v = fichaVals(), last = (store.get(FICHA_LAST) || {})[fichaKey()], names = reg.techs.map(t => t.name), op = run.meta.operator;
+  if (!fichaItems().length) return `<section class="panel"><div class="empty"><strong>Kit sem ficha de lotes para este módulo</strong><span>Defina os itens em <span class="mono">kits.json → fichaLotes.${MODULE === 'pos' ? 'pos' : 'pre'}</span>.</span></div></section>`;
+  const sug = i => { const nk = normName(i.nome); return reg.reagents.filter(r => normName(r.name) === nk || normName(r.name).includes(nk) || nk.includes(normName(r.name))); };
+  let h = `<section class="panel"><div class="panel-h"><h3>Ficha da corrida</h3><span class="hint">${esc(proto().name)} · ${MODULE === 'pos' ? 'pós-PCR' : 'pré-PCR'} · corrida de ${isoToBR(run.meta.date)}</span></div>
+    <p class="hint">Preencha aqui ou pela planilha: baixe o modelo, preencha no Excel e carregue o arquivo. Os lotes valem para todas as etapas deste módulo.</p>
+    <div class="row"><button class="btn" data-act="ficha-tpl">Baixar modelo da planilha (.xlsx)</button><label class="btn">Carregar planilha preenchida<input type="file" id="f-ficha" accept=".xlsx,.csv,.txt" hidden></label>
+      ${last ? `<button class="btn" data-act="ficha-last" title="Preenchida em ${esc(last.at)}">Repetir os lotes da última corrida</button>` : ''}<button class="btn ghost" data-act="ficha-clear">Limpar ficha</button></div>
+    <div class="ctrls"><label class="field"><span class="label">Operador</span><select id="ficha-op">${`<option value="">— selecionar —</option>` + names.map(n => `<option ${n === op ? 'selected' : ''}>${esc(n)}</option>`).join('') + (op && !names.includes(op) ? `<option selected>${esc(op)}</option>` : '')}</select></label></div>
+    <div class="tbl"><table><thead><tr><th>Item</th><th>Lote / batch</th><th>Validade</th><th></th><th>Cobre</th></tr></thead><tbody>
+    ${fichaItems().map(i => { const x = v[i.id] || {}, list = sug(i);
+      return `<tr><td><b>${esc(i.nome)}</b></td>
+        <td><input class="cell" id="fl-${esc(i.id)}" data-ficha="${esc(i.id)}" data-f="lot" style="width:170px" value="${esc(x.lot || '')}" placeholder="${esc(i.tipo || 'Lote')}" list="dl-${esc(i.id)}" autocomplete="off">
+          <datalist id="dl-${esc(i.id)}">${list.map(r => `<option value="${esc(r.lot)}">${esc(r.name)} · val. ${isoToBR(r.expiry)}</option>`).join('')}</datalist></td>
+        <td><input class="cell num" id="fv-${esc(i.id)}" data-ficha="${esc(i.id)}" data-f="exp" style="width:118px" value="${esc(isoToBR(x.expiry || ''))}" placeholder="dd/mm/aaaa" maxlength="10"></td>
+        <td>${x.lot && x.expiry ? chip(expiryState(x.expiry, run.meta.date)) : chip(['warn', 'Pendente'])}</td>
+        <td class="muted">${esc(i.cobre || [...(i.reagentes || []), ...(i.etapas || []).map(e => stepById(e)?.name || e)].join(', '))}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    ${F.expired ? `<div class="banner bad"><span>${F.expired} item(ns) com validade <b>vencida</b> na data da corrida (${isoToBR(run.meta.date)}).</span></div>` : F.missing ? `<div class="banner warn"><span>Faltam ${F.missing} item(ns) da ficha.</span></div>`
+      : F.soon ? `<div class="banner warn"><span>${F.soon} item(ns) vence(m) em até 30 dias.</span></div>` : '<div class="banner ok"><span>Ficha completa e dentro da validade.</span></div>'}
+    ${st(step.id).fichaFrom ? `<p class="hint">Última importação: ${esc(st(step.id).fichaFrom)}</p>` : ''}</section>`;
+  return h;
+}
+/* planilha do modelo: coluna A (oculta) com a chave de cada linha; o operador preenche a coluna C */
+function fichaRows() {
+  return [['kit', 'Kit', proto().id, 'Não altere: identifica o kit do modelo'], ['modulo', 'Módulo', MODULE === 'pos' ? 'pós-PCR' : 'pré-PCR', 'Não altere'],
+    ['operador', 'Operador', run.meta.operator || '', 'Nome como no cadastro de técnicos'],
+    ...fichaItems().flatMap(i => [[i.id + '.lote', `${i.nome} · ${(i.tipo || 'Lote').toLowerCase()}`, fichaVals()[i.id]?.lot || '', ''], [i.id + '.validade', `${i.nome} · validade`, isoToBR(fichaVals()[i.id]?.expiry || ''), 'dd/mm/aaaa']])];
+}
+function fichaTemplate() {
+  const title = `Ficha de lotes · ${MODULE === 'pos' ? 'Pós-PCR' : 'Pré-PCR'} · ${proto().name}`;
+  const rows = [[{ v: title, s: 1 }], [{ v: 'Preencha só a coluna Valor (datas em dd/mm/aaaa), salve e carregue o arquivo no app: Ficha da corrida → Carregar planilha preenchida.', s: 3 }], [],
+    [{ v: 'chave', s: 1 }, { v: 'Campo', s: 1 }, { v: 'Valor', s: 1 }, { v: 'Observação', s: 1 }], ...fichaRows().map((r, i) => [{ v: r[0], s: 3 }, { v: r[1] }, { v: r[2], s: i < 2 ? 3 : 2 }, { v: r[3], s: 3 }])];
+  return xlsxWrite('Ficha', rows, [{ w: 14, hidden: true }, { w: 46 }, { w: 24 }, { w: 40 }]);
+}
+function fichaApply(table, fileName) {   // table: linhas [A, B, C, ...] já como texto/número
+  const s = st(fichaStep().id), v = (s.ficha ||= {}), byLabel = Object.fromEntries(fichaRows().map(r => [normName(r[1]), r[0]]));
+  let n = 0, kit = null, op = null; const bad = [];
+  table.forEach(r => {
+    const key = String(r[0] ?? '').trim() || byLabel[normName(r[1] ?? '')], val = r[2];
+    if (!key || val == null || String(val).trim() === '') return;
+    if (key === 'kit') { kit = String(val).trim(); return; }
+    if (key === 'operador') { op = String(val).trim(); return; }
+    const m = key.match(/^(.+)\.(lote|validade)$/); if (!m || !fichaItems().some(i => i.id === m[1])) return;
+    const x = (v[m[1]] ||= {});
+    if (m[2] === 'lote') { x.lot = String(val).trim(); n++; } else { const iso = cellDate(val); if (iso) { x.expiry = iso; n++; } else bad.push(`${m[1]}: validade “${val}”`); }
+  });
+  if (kit && kit !== proto().id) toast(`Atenção: o modelo é do kit ${kit}; a corrida usa ${proto().id}`);
+  if (op) run.meta.operator = op;
+  s.fichaFrom = `${fileName} · ${stamp()}`;
+  fichaRemember(); render();
+  toast(bad.length ? `${n} campo(s) lidos; confira: ${bad.join('; ')}` : `${n} campo(s) lidos da planilha`);
+}
+function cellDate(v) {   // aceita dd/mm/aaaa, aaaa-mm-dd ou número de série de data do Excel
+  if (typeof v === 'number' || /^\d{5}(\.\d+)?$/.test(String(v).trim())) { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(+v) * 86400000); return d.toISOString().slice(0, 10); }
+  const t = String(v).trim(); if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10);
+  const m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/); if (!m) return null;
+  return brToISO(`${m[1]}/${m[2]}/${m[3].length === 2 ? '20' + m[3] : m[3]}`);
+}
+async function fichaImport(file) {
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    let table;
+    if (/\.xlsx$/i.test(file.name) || (buf[0] === 0x50 && buf[1] === 0x4B)) table = await xlsxRead(buf);
+    else { let text; try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder('windows-1252').decode(buf); }
+      const sep = (text.match(/;/g) || []).length >= (text.match(/,/g) || []).length ? ';' : text.includes('\t') ? '\t' : ',';
+      table = text.replace(/^﻿/, '').split(/\r?\n/).map(l => l.split(sep).map(c => c.replace(/^"|"$/g, '').trim())); }
+    fichaApply(table, file.name);
+  } catch (e) { console.error(e); toast('Não foi possível ler a planilha: ' + e.message); }
+}
+/* ---------- XLSX mínimo: escrita (zip sem compressão) e leitura (zip com deflate, via DecompressionStream) ---------- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(entries) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const le = (n, size) => { const b = new Uint8Array(size); for (let i = 0; i < size; i++) b[i] = (n >>> (8 * i)) & 0xFF; return b; };
+  entries.forEach(({ name, data }) => {
+    const bytes = typeof data === 'string' ? enc.encode(data) : data, nb = enc.encode(name), crc = crc32(bytes);
+    const head = [le(0x04034b50, 4), le(20, 2), le(0x0800, 2), le(0, 2), le(0, 2), le(0x21, 2), le(crc, 4), le(bytes.length, 4), le(bytes.length, 4), le(nb.length, 2), le(0, 2), nb];
+    central.push(le(0x02014b50, 4), le(20, 2), le(20, 2), le(0x0800, 2), le(0, 2), le(0, 2), le(0x21, 2), le(crc, 4), le(bytes.length, 4), le(bytes.length, 4), le(nb.length, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(off, 4), nb);
+    head.forEach(h => { parts.push(h); off += h.length; }); parts.push(bytes); off += bytes.length;
+  });
+  const cs = central.reduce((a, b) => a + b.length, 0), all = [...parts, ...central, le(0x06054b50, 4), le(0, 2), le(0, 2), le(entries.length, 2), le(entries.length, 2), le(cs, 4), le(off, 4), le(0, 2)];
+  const out = new Uint8Array(all.reduce((a, b) => a + b.length, 0)); let p = 0; all.forEach(b => { out.set(b, p); p += b.length; }); return out;
+}
+const xmlE = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function xlsxWrite(sheetName, rows, cols) {   // rows: [[{v, s}]] · s: 0 normal, 1 negrito, 2 campo a preencher (texto), 3 cinza
+  const col = i => String.fromCharCode(65 + i);
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.w}" customWidth="1"${c.hidden ? ' hidden="1"' : ''}/>`).join('')}</cols><sheetData>`
+    + rows.map((r, ri) => `<row r="${ri + 1}">${r.map((c, ci) => c && c.v !== undefined ? `<c r="${col(ci)}${ri + 1}" t="inlineStr"${c.s ? ` s="${c.s}"` : ''}><is><t xml:space="preserve">${xmlE(c.v)}</t></is></c>` : '').join('')}</row>`).join('') + `</sheetData></worksheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF666666"/><name val="Calibri"/></font></fonts>`
+    + `<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF6D6"/><bgColor indexed="64"/></patternFill></fill></fills>`
+    + `<borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
+    + `<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="0" fillId="2" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>`
+    + `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  return zipStore([
+    { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>` },
+    { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xmlE(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>` },
+    { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { name: 'xl/styles.xml', data: styles }, { name: 'xl/worksheets/sheet1.xml', data: sheet }]);
+}
+async function unzipEntries(buf) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), dec = new TextDecoder();
+  let e = buf.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('arquivo .xlsx inválido');
+  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true), out = {};
+  for (let k = 0; k < n; k++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), loc = dv.getUint32(p + 42, true);
+    const name = dec.decode(buf.subarray(p + 46, p + 46 + nlen)); p += 46 + nlen + xlen + clen;
+    const start = loc + 30 + dv.getUint16(loc + 26, true) + dv.getUint16(loc + 28, true), raw = buf.subarray(start, start + csize);
+    out[name] = async () => {
+      if (method === 0) return dec.decode(raw);
+      if (method !== 8 || typeof DecompressionStream === 'undefined') throw new Error('este navegador não lê .xlsx compactado; salve como .csv');
+      const ds = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return await new Response(ds).text();
+    };
+  }
+  return out;
+}
+async function xlsxRead(buf) {   // primeira planilha → linhas de células (texto ou número)
+  const z = await unzipEntries(buf);
+  const shared = z['xl/sharedStrings.xml'] ? [...(await z['xl/sharedStrings.xml']()).matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => [...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(t => t[1]).join('')) : [];
+  const sheetName = Object.keys(z).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0]; if (!sheetName) throw new Error('planilha vazia');
+  const xml = await z[sheetName](), unesc = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+  const rows = [];
+  [...xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].forEach(rm => {
+    const row = [];
+    [...rm[1].matchAll(/<c ([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)].forEach(cm => {
+      const a = cm[1], body = cm[2] || '', ref = (a.match(/r="([A-Z]+)\d+"/) || [])[1] || '', t = (a.match(/t="(\w+)"/) || [])[1];
+      const ci = [...ref].reduce((s, ch) => s * 26 + ch.charCodeAt(0) - 64, 0) - 1; if (ci < 0) return;
+      let v = null;
+      if (t === 's') v = shared[+((body.match(/<v>([\s\S]*?)<\/v>/) || [])[1])] ?? '';
+      else if (t === 'inlineStr') v = [...body.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join('');
+      else { const raw = (body.match(/<v>([\s\S]*?)<\/v>/) || [])[1]; v = raw == null ? null : t === 'str' || t === 'b' ? raw : +raw; }
+      row[ci] = typeof v === 'string' ? unesc(v) : v;
+    });
+    rows.push(row);
+  });
+  return rows;
 }
 /* cronômetro dos passos do checklist (incubações, esperas) */
 const TIMERS = {};
@@ -1830,6 +1994,13 @@ function stepReagents(step) {
   return [];
 }
 function lotStatus(step) {
+  if (fichaStep()) {   // modo ficha: o lote vem do item da ficha que cobre o reagente; reagentes sem item não têm lote controlado
+    const v = fichaVals(), out = { missing: 0, expired: 0, soon: 0, list: [], ficha: true };
+    stepReagents(step).forEach(({ name, mix }) => { const it = fichaFor(step, name); if (!it) return; const x = v[it.id] || {};
+      if (!x.lot || !x.expiry) out.missing++; else { const e = expiryState(x.expiry, run.meta.date); if (e[0] === 'bad') out.expired++; else if (e[0] === 'warn') out.soon++; }
+      out.list.push({ mix, component: name, reagent: it.nome, lot: x.lot || null, expiry: x.expiry || null, item: it.id }); });
+    return out;
+  }
   const lots = st(step.id).lots || {}, out = { missing: 0, expired: 0, soon: 0, list: [] };
   stepReagents(step).forEach(({ key, name, mix }) => { const rg = reagentFor(lots[key]);
     if (!rg) out.missing++; else { const e = expiryState(rg.expiry, run.meta.date); if (e[0] === 'bad') out.expired++; else if (e[0] === 'warn') out.soon++; }
@@ -1837,6 +2008,8 @@ function lotStatus(step) {
   return out;
 }
 function lotCell(step, key, name) {
+  if (fichaStep()) { const it = fichaFor(step, name); if (!it) return '<span class="muted">não controlado</span>'; const x = fichaVals()[it.id] || {};
+    return x.lot ? `<span class="row" style="flex-wrap:nowrap"><span class="mono">${esc(x.lot)}</span><span class="muted">val. ${isoToBR(x.expiry)}</span>${x.expiry ? chip(expiryState(x.expiry, run.meta.date)) : ''}</span>` : `<button class="btn small ghost" data-act="go" data-id="${esc(fichaStep().id)}">Preencher na ficha</button>`; }
   const sel = (st(step.id).lots || {})[key], rg = reagentFor(sel), nk = normName(name);
   const match = reg.reagents.filter(r => normName(r.name) === nk || normName(r.name).includes(nk) || nk.includes(normName(r.name)));
   const opts = (match.length ? match : reg.reagents).slice().sort((a, b) => (a.expiry || '').localeCompare(b.expiry || ''));
@@ -1844,6 +2017,11 @@ function lotCell(step, key, name) {
 }
 function lotBanner(step) {
   const L = lotStatus(step);
+  if (L.ficha) { if (!L.list.length) return '';
+    const items = [...new Set(L.list.map(x => x.reagent))].join(', ');
+    if (L.expired) return `<div class="banner bad"><span>Lote <b>vencido</b> na ficha da corrida (${esc(items)}).</span><button class="btn small" data-act="go" data-id="${esc(fichaStep().id)}">Abrir ficha</button></div>`;
+    if (L.missing) return `<div class="banner warn"><span>Os lotes desta etapa vêm da ficha da corrida: falta preencher ${esc(items)}.</span><button class="btn small" data-act="go" data-id="${esc(fichaStep().id)}">Abrir ficha</button></div>`;
+    return `<div class="banner ok"><span>Lotes da ficha da corrida (${esc(items)}): dentro da validade${L.soon ? ', mas vence(m) em até 30 dias' : ''}.</span></div>`; }
   if (L.expired) return `<div class="banner bad"><span>${L.expired} reagente${L.expired > 1 ? 's' : ''} com lote <b>vencido</b> na data da corrida (${isoToBR(run.meta.date)}). Troque o lote antes de montar o mix.</span></div>`;
   if (L.missing) return `<div class="banner warn"><span>Registre o lote e a validade de ${L.missing} componente${L.missing > 1 ? 's' : ''}.${reg.reagents.length ? '' : ' Nenhum reagente cadastrado ainda.'}</span><button class="btn small" data-act="reg-open" data-k="reagents">Cadastrar reagentes</button></div>`;
   if (L.soon) return `<div class="banner warn"><span>${L.soon} lote${L.soon > 1 ? 's' : ''} vence${L.soon > 1 ? 'm' : ''} em até 30 dias.</span></div>`;
@@ -1898,6 +2076,12 @@ function makeQas(step) {
   const N = normState(step);
   return buildQas(templateXml(), N.items, N.plates, { target: N.c.target, finalVol: N.c.finalVol, allowBelow: N.c.allowBelow, autoAdjust: N.c.autoAdjust });
 }
+async function saveBinary(name, bytes, altName, altText) {   // .xlsx no site; na prévia do Claude (só texto), cai para o .csv
+  let dl = null; try { dl = window.claude?.use ? await window.claude.use('downloads') : null; } catch (e) {}
+  if (dl && altName) { toast('Nesta prévia o modelo sai em .csv (abre no Excel)'); return saveFile(altName, altText()); }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+  catch (e) { if (altName) saveFile(altName, altText()); }
+}
 async function saveFile(name, text) {
   let dl = null; try { dl = window.claude?.use ? await window.claude.use('downloads') : null; } catch (e) {}
   if (dl) {
@@ -1942,6 +2126,7 @@ function handoff() {
     run: { name: run.meta.name, batch: run.meta.name, operator: run.meta.operator, date: run.meta.date },
     thermocycler: pStep && cyclerFor(st(pStep.id).cycler) ? { id: cyclerFor(st(pStep.id).cycler).code, description: cyclerFor(st(pStep.id).cycler).desc } : null,
     reagents: mStep ? lotStatus(mStep).list : [],
+    lotSheet: fichaExport(),
     batch: { mapCodes: intake ? [...new Set(st(intake.id).maps.map(m => m.code).filter(Boolean))] : [], qasFile: N?.c.mode === 'qiagility' ? qasFileName() : null },
     normalization: N ? { mode: N.c.mode, targetConc: N.c.target, finalVol: N.c.finalVol, minVol: N.c.mode === 'bench' ? N.c.minVolBench : N.c.minVolAuto,
       postRun: pr ? { file: pr.file, result: V.level, qasFile: pr.rep.info.qasFile, robotSerial: pr.rep.info.serial, start: pr.rep.info.start, stop: pr.rep.info.stop } : null } : null,
@@ -2139,6 +2324,9 @@ document.addEventListener('click', async e => {
     case 'tpl-reset': qasTpl = { name: 'Modelo do laboratório (QIAgility 4.18.1)', xml: null, builtin: true }; store.set(TPL_KEY, null); s.overrides.slots = {}; render(); break;
     case 'export-csv': textDialog(`CSV · ${step.name}`, csvFor(step), `${slug(run.meta.name) || 'corrida'}_${step.id}.csv`); break;
     case 'runs': runsDialog(); break;
+    case 'ficha-tpl': { const name = `ficha-lotes_${MODULE === 'pos' ? 'pos-pcr' : 'pre-pcr'}_${proto().id}`; await saveBinary(name + '.xlsx', fichaTemplate(), name + '.csv', () => '\uFEFF' + [['chave', 'Campo', 'Valor', 'Observação'], ...fichaRows()].map(r => r.join(';')).join('\r\n') + '\r\n'); break; }
+    case 'ficha-last': { const L = (store.get(FICHA_LAST) || {})[fichaKey()]; if (!L) break; st(step.id).ficha = clone(L.items); if (L.operator && !run.meta.operator) run.meta.operator = L.operator; st(step.id).fichaFrom = 'última corrida (' + L.at + ')'; render(); toast('Lotes da última corrida aplicados: confira as validades'); break; }
+    case 'ficha-clear': st(step.id).ficha = {}; st(step.id).fichaFrom = null; render(); break;
     case 'auto-pick': await pickAuto(); break;
     case 'auto-off': AUTO.handle = null; AUTO.at = null; runsDialog(); afterSave(true); break;
     case 'hist-open': { const e2 = (store.get(HIST_KEY) || []).find(x => x.id === el.dataset.id); if (!e2) break; snapshotNow();
@@ -2204,6 +2392,10 @@ document.addEventListener('change', async e => {
   if (el.id === 'f-reg-import' && el.files?.length) { try { const o = JSON.parse(await el.files[0].text()), f = regFromFiles(o, o, o); editReg();
       if (o.tecnicos) reg.techs = f.techs; if (o.reagentes) reg.reagents = f.reagents; if (o.termocicladores) reg.cyclers = f.cyclers;
       if (!o.tecnicos && !o.reagentes && !o.termocicladores) throw 0; saveReg(); regDialog(regTab); render(); toast('Arquivo importado'); } catch (e) { toast('Arquivo inválido: use tecnicos.json, reagentes.json ou termocicladores.json'); } el.value = ''; return; }
+  if (el.dataset.ficha) { const x = ((st(fichaStep().id).ficha ||= {})[el.dataset.ficha] ||= {});
+    if (el.dataset.f === 'lot') x.lot = el.value.trim(); else { const iso = el.value.trim() ? cellDate(el.value) : null; if (el.value.trim() && !iso) { toast('Validade no formato dd/mm/aaaa'); return; } x.expiry = iso; }
+    fichaRemember(); save(); setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0); return; }
+  if (el.id === 'ficha-op') { run.meta.operator = el.value; fichaRemember(); render(); return; }
   if (el.dataset.bcp != null || el.dataset.bcw != null) { const k = el.dataset.bcp ?? el.dataset.bcw, a = ((s.bc ||= {})[k] ||= {});
     if (el.dataset.bcp != null) a.plate = el.value; else { const w = bcNorm(el.value); a.well = w || el.value.trim().toUpperCase(); if (!w && el.value.trim()) toast('Poço inválido: use A1 a H12'); }
     a.edited = true; save(); setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0); return; }
@@ -2232,6 +2424,7 @@ document.addEventListener('change', async e => {
         qasTpl = { name: el.files[0].name + ` (QIAgility ${info.version})`, xml: text, builtin: false }; store.set(TPL_KEY, qasTpl); s.overrides.slots = {}; render(); toast('Modelo carregado'); }
       catch (err) { toast('Arquivo .QAS não reconhecido: ' + err.message); }
     }
+    else if (el.id === 'f-ficha' && el.files[0]) await fichaImport(el.files[0]);
     else if (el.id === 'f-openrun') { try { const o = JSON.parse(await el.files[0].text()); const r = o.run || o; snapshotNow(); if ($('#dlg').open) $('#dlg').close(); if (!protocols.some(p => p.id === r.protocolId)) { toast('Protocolo desta corrida não existe neste navegador'); return; } run = r; render(); toast('Corrida aberta'); } catch (err) { toast('Arquivo de corrida inválido'); } }
     else if (el.id === 'f-posrun') await loadPostRun(el.files[0]);
     else if (el.id === 'f-pkg') await loadPkg(el.files);

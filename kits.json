@@ -1,16 +1,12 @@
 {
-  "atualizadoEm": "12/11/2026",
+  "atualizadoEm": "11/12/2026",
   "kits": [
     {
       "id": "alltype-ngs-11-loci-meia",
       "nome": "Altype NGS 11 Loci - meia receita",
       "versao": "0.3",
       "descricao": "Genotipagem de 11 loci HLA (HLA-A, -B, -C, -DRB1, -DRB345, -DQB1, -DPB1, -DQA1, -DPA1) com amplificação multiplex) - (meia receita).",
-      "qc": {
-        "concMinima": 7,
-        "razao260280Min": 1.6,
-        "razao260280Max": 2.1
-      },
+      "qc": { "concMinima": 7, "razao260280Min": 1.6, "razao260280Max": 2.1 },
       "normalizacao": {
         "concAlvo": 7,
         "volumeFinal": 4.3,
@@ -20,11 +16,7 @@
         "abaixoDoAlvoUsarPuro": true,
         "ajusteAutomatico": true,
         "itensManuaisNoFim": true,
-        "bancada": {
-          "volumePreparo": 20,
-          "volumeMinimo": 1,
-          "volumeMaximo": 100
-        }
+        "bancada": { "volumePreparo": 20, "volumeMinimo": 1, "volumeMaximo": 100 }
       },
       "masterMix": {
         "nome": "Alltype multiplex",
@@ -46,9 +38,7 @@
         { "etapa": "Extensão final", "temperatura": "68 °C", "tempo": "10 min", "ciclos": "1" },
         { "etapa": "Manutenção", "temperatura": "4 °C", "tempo": "∞", "ciclos": "" }
       ],
-      "avisos": [
-        "Reagentes, volumes e termociclagem de exemplo: substitua pelos do kit validado."
-      ],
+      "avisos": ["Reagentes, volumes e termociclagem de exemplo: substitua pelos do kit validado."],
       "posPcr": {
         "limpezaAmplicons": {
           "nome": "Purificação AMPure 0,6×",
@@ -60,17 +50,8 @@
           "volumeEluicao": 13.5,
           "volumeTransferencia": 12.5,
           "excedentePercentual": 10,
-          "reagentes": {
-            "beads": "AMPure XP beads",
-            "etanol": "Etanol absoluto",
-            "eluicao": "Low TE"
-          },
-          "tempos": {
-            "ambientarBeadsMin": 30,
-            "ligacaoMin": 5,
-            "etanolSeg": 30,
-            "eluicaoMin": 1
-          },
+          "reagentes": { "beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE" },
+          "tempos": { "ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1 },
           "excedenteEtanolPercentual": 20
         },
         "quantificacao": {
@@ -86,19 +67,9 @@
           "fracaoFaixa": 0.15,
           "faixaMin": 20,
           "faixaMax": 50,
-          "qubit": {
-            "padroes": 2,
-            "volumePadrao": 10,
-            "volumeTrabalho": 200,
-            "diluicaoReagente": 200,
-            "excedentePercentual": 10
-          },
-          "reagentes": {
-            "kit": "Qubit dsDNA BR Assay Kit"
-          },
-          "tempos": {
-            "incubacaoMin": 2
-          }
+          "qubit": { "padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10 },
+          "reagentes": { "kit": "Qubit dsDNA BR Assay Kit" },
+          "tempos": { "incubacaoMin": 2 }
         },
         "mixFragmentacao": {
           "nome": "Mix de fragmentação",
@@ -132,12 +103,7 @@
           "barcode": {
             "nome": "AllType Barcode",
             "volumePorAmostra": 2.0,
-            "placas": [
-              "01",
-              "02",
-              "03",
-              "04"
-            ],
+            "placas": ["01", "02", "03", "04"],
             "conjunto": "alltype-384"
           },
           "termociclagem": [
@@ -162,17 +128,8 @@
           "volumeTransferencia": 12.5,
           "excedentePercentual": 10,
           "excedenteEtanolPercentual": 20,
-          "reagentes": {
-            "beads": "AMPure XP beads",
-            "etanol": "Etanol absoluto",
-            "eluicao": "Low TE"
-          },
-          "tempos": {
-            "ambientarBeadsMin": 30,
-            "ligacaoMin": 5,
-            "etanolSeg": 30,
-            "eluicaoMin": 1
-          }
+          "reagentes": { "beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE" },
+          "tempos": { "ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1 }
         },
         "mixAmplificacao": {
           "nome": "Mix de amplificação secundária",
@@ -203,17 +160,8 @@
           "volumeTransferencia": 12.5,
           "excedentePercentual": 10,
           "excedenteEtanolPercentual": 20,
-          "reagentes": {
-            "beads": "AMPure XP beads",
-            "etanol": "Etanol absoluto",
-            "eluicao": "Low TE"
-          },
-          "tempos": {
-            "ambientarBeadsMin": 30,
-            "ligacaoMin": 5,
-            "etanolSeg": 30,
-            "eluicaoMin": 1
-          }
+          "reagentes": { "beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE" },
+          "tempos": { "ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1 }
         },
         "pool": {
           "nome": "Pool equimolar",
@@ -226,19 +174,9 @@
           "concMinimaPool": 1.4,
           "referencia": "q1",
           "diluente": "Low TE",
-          "qubit": {
-            "padroes": 2,
-            "volumePadrao": 10,
-            "volumeTrabalho": 200,
-            "diluicaoReagente": 200,
-            "excedentePercentual": 10
-          },
-          "reagentes": {
-            "kit": "Qubit dsDNA HS Assay Kit"
-          },
-          "tempos": {
-            "incubacaoMin": 2
-          }
+          "qubit": { "padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10 },
+          "reagentes": { "kit": "Qubit dsDNA HS Assay Kit" },
+          "tempos": { "incubacaoMin": 2 }
         },
         "limpezaPool": {
           "nome": "Purificação do pool",
@@ -253,36 +191,41 @@
           "volumeTransferencia": 23,
           "excedentePercentual": 10,
           "excedenteEtanolPercentual": 20,
-          "reagentes": {
-            "beads": "AMPure XP beads",
-            "etanol": "Etanol absoluto",
-            "eluicao": "Low TE"
-          },
-          "tempos": {
-            "ambientarBeadsMin": 30,
-            "ligacaoMin": 5,
-            "etanolSeg": 30,
-            "eluicaoMin": 1
-          }
+          "reagentes": { "beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE" },
+          "tempos": { "ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1 }
         },
         "poolFinal": {
           "metodo": "Qubit dsDNA HS",
           "volumeInput": 1,
           "alvoNm": 4,
-          "qubit": {
-            "padroes": 2,
-            "volumePadrao": 10,
-            "volumeTrabalho": 200,
-            "diluicaoReagente": 200,
-            "excedentePercentual": 10
-          },
-          "reagentes": {
-            "kit": "Qubit dsDNA HS Assay Kit"
-          },
-          "tempos": {
-            "incubacaoMin": 2
-          }
+          "qubit": { "padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10 },
+          "reagentes": { "kit": "Qubit dsDNA HS Assay Kit" },
+          "tempos": { "incubacaoMin": 2 }
         }
+      },
+      "fichaLotes": {
+        "pre": [
+          {
+            "id": "primer",
+            "nome": "Primer",
+            "tipo": "Lote",
+            "reagentes": ["AllType Primer"]
+          },
+          {
+            "id": "caixa",
+            "nome": "Caixa do kit (primer e demais reagentes)",
+            "tipo": "Batch",
+            "etapas": ["pcr-mm"]
+          }
+        ],
+        "pos": [
+          {
+            "id": "caixa-biblioteca",
+            "nome": "Caixa de reagentes de preparo de biblioteca",
+            "tipo": "Lote",
+            "etapas": ["mix-fragmentacao", "ligacao-barcodes", "amplificacao-secundaria"]
+          }
+        ]
       }
     },
     {
@@ -290,9 +233,7 @@
       "nome": "NGSgo 6 loci - meia receita",
       "versao": "0.2",
       "descricao": "Protocolo para amplificação de 6 genes HLA (HLA-A, -B, -C, -DRB1, -DQB1, -DPB1).",
-      "qc": {
-        "concMinima": 5
-      },
+      "qc": { "concMinima": 5 },
       "normalizacao": {
         "concAlvo": 15,
         "volumeFinal": 4.13,
@@ -302,11 +243,7 @@
         "abaixoDoAlvoUsarPuro": true,
         "ajusteAutomatico": true,
         "itensManuaisNoFim": true,
-        "bancada": {
-          "volumePreparo": 10,
-          "volumeMinimo": 1,
-          "volumeMaximo": 100
-        }
+        "bancada": { "volumePreparo": 10, "volumeMinimo": 1, "volumeMaximo": 100 }
       },
       "masterMix": {
         "nome": "Painel",
@@ -328,9 +265,23 @@
         { "etapa": "Extensão final", "temperatura": "68 °C", "tempo": "10 min", "ciclos": "1" },
         { "etapa": "Manutenção", "temperatura": "4 °C", "tempo": "∞", "ciclos": "" }
       ],
-      "avisos": [
-        "Kit de exemplo."
-      ]
+      "avisos": ["Kit de exemplo."],
+      "fichaLotes": {
+        "pre": [
+          {
+            "id": "primer",
+            "nome": "Primer",
+            "tipo": "Lote",
+            "reagentes": ["NGSgo-Mx6-1 primer"]
+          },
+          {
+            "id": "caixa",
+            "nome": "Caixa do kit (primer e demais reagentes)",
+            "tipo": "Batch",
+            "etapas": ["pcr-mm"]
+          }
+        ]
+      }
     }
   ]
 }

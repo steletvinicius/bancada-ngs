@@ -1,7 +1,18 @@
 {
-  "atualizadoEm": "31/10/2026",
+  "atualizadoEm": "11/12/2026",
   "descricao": "Estrutura comum a todos os protocolos pré-PCR. O que muda entre kits fica em kits.json.",
   "etapas": [
+    {
+      "id": "ficha-pre",
+      "nome": "Ficha da corrida",
+      "tipo": "ficha",
+      "descricao": "Operador e lotes/validades dos reagentes deste módulo, preenchidos à mão ou por planilha. Vale para todas as etapas seguintes.",
+      "checklist": [
+        { "texto": "Operador definido", "auto": "ficha-op" },
+        { "texto": "Lotes e validades preenchidos, nenhum vencido", "auto": "ficha-ok" },
+        "Conferir os lotes da ficha com as caixas que estão na bancada."
+      ]
+    },
     {
       "id": "bateria",
       "nome": "Bateria de testes",
@@ -46,11 +57,17 @@
       "descricao": "Master mix do kit selecionado. O número de reações vem da bateria (amostras + controles) mais o excedente.",
       "checklist": [
         "Trabalhar em cabine limpa, com UV prévio, na área pré-PCR.",
-        { "texto": "Manter a polimerase no freezer (−20 °C) até o momento do uso; ao retirar, manter no gelo.", "icone": "gelo" },
-        { "texto": "Descongelar os demais reagentes em temperatura ambiente. Depois de descongelados, vortexar, dar spin rápido e manter no gelo até o uso.", "icone": "gelo" },
+        {
+          "texto": "Manter a polimerase no freezer (−20 °C) até o momento do uso; ao retirar, manter no gelo.",
+          "icone": "gelo"
+        },
+        {
+          "texto": "Descongelar os demais reagentes em temperatura ambiente. Depois de descongelados, vortexar, dar spin rápido e manter no gelo até o uso.",
+          "icone": "gelo"
+        },
         "Montar o master mix: água primeiro, polimerase por último.",
         "Homogeneizar por pipetagem suave e centrifugar brevemente.",
-        { "texto": "Lotes e validades registrados, nenhum vencido", "auto": "lots-ok" }
+        { "texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok" }
       ]
     },
     {

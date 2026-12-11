@@ -119,10 +119,10 @@ O seletor **Protocolo** lista os kits; o app monta o protocolo juntando o fluxo 
 
 ### `fluxo-pre-pcr.json` e `fluxo-pos-pcr.json`
 
-Lista `etapas`, cada uma com `id`, `nome`, `tipo` e checklist. Tipos: `intake` (bateria), `normalize`, `mastermix`, `plate` no pré-PCR; `handoff` (pacotes do pré-PCR), `cleanup` (purificação com beads), `quant` (quantificação e diluição), `barcode` (mix de ligação + barcode por poço), `pool` (Qubit HS de todas e pool equimolar), `poolqc` (quantificação final) e `mix` (mix com reagentes por poço, ex.: fragmentação) no pós-PCR. Nas etapas do pós-PCR, `"parametros"` aponta o sub-bloco de `posPcr` do kit.
+Lista `etapas`, cada uma com `id`, `nome`, `tipo` e checklist. Tipos: `ficha` (ficha da corrida, primeira etapa de cada módulo), `intake` (bateria), `normalize`, `mastermix`, `plate` no pré-PCR; `handoff` (pacotes do pré-PCR), `cleanup` (purificação com beads), `quant` (quantificação e diluição), `barcode` (mix de ligação + barcode por poço), `pool` (Qubit HS de todas e pool equimolar), `poolqc` (quantificação final) e `mix` (mix com reagentes por poço, ex.: fragmentação) no pós-PCR. Nas etapas do pós-PCR, `"parametros"` aponta o sub-bloco de `posPcr` do kit.
 
 - Um item de texto é um passo de bancada que o técnico marca.
-- `{ "texto": "...", "auto": "<chave>" }` é marcado pelo app quando ele comprova a ação: `txt-loaded`, `maps-loaded`, `intake-ok`, `qas-generated`, `postrun-ok`, `lots-ok`, `cycler-set`, `handoff-done`, `pkg-loaded`, `pkg-ok`, `quant-sel`, `quant-done`, `bc-ok`, `pool-read`, `pool-ok`, `poolqc-read`, `wells-done`.
+- `{ "texto": "...", "auto": "<chave>" }` é marcado pelo app quando ele comprova a ação: `txt-loaded`, `maps-loaded`, `intake-ok`, `qas-generated`, `postrun-ok`, `lots-ok`, `cycler-set`, `handoff-done`, `pkg-loaded`, `pkg-ok`, `quant-sel`, `quant-done`, `bc-ok`, `pool-read`, `pool-ok`, `poolqc-read`, `wells-done`, `ficha-op`, `ficha-ok`.
 - `"quando": "has-manual"` faz o item aparecer só quando há poços a completar à mão.
 - `"timer": "ligacaoMin"` dá cronômetro ao item (chaves de `tempos` terminadas em `Min` são minutos; em `Seg`, segundos). `"alerta": true` destaca o item.
 - `"icone": "magneto"` (placa na rack magnética) ou `"icone": "gelo"` mostra o ícone ao lado do passo; a etapa exibe no topo os ícones dos seus passos. `"icones": ["gelo"]` na etapa força o ícone no topo.
@@ -150,6 +150,29 @@ No `reagentes.json`, use o mesmo nome do reagente no `kits.json` para o lote apa
 - Carregue um ou mais pacotes `_pre-pcr.json`. Em cada placa, clique nos poços, nas colunas ou nas filas para escolher o que entra na rodada; os botões Todos, Só pendentes e Nenhum ajudam.
 - Com uma bateria só, a placa nova pode **manter as posições** da placa de PCR ou ser **compactada**; com várias baterias, os poços são compactados em sequência, por coluna, e a etapa de purificação mostra a tabela origem → poço novo.
 - O app registra, neste navegador, quais poços de cada bateria já entraram em uma rodada. Ao carregar a mesma bateria numa rodada seguinte (Limpar → Nova corrida), esses poços vêm desmarcados e marcados como “já em outra rodada”. Remover a bateria da rodada libera os poços.
+
+## Ficha da corrida (lotes e operador)
+
+Cada módulo começa pela **Ficha da corrida**: operador e lote/validade dos itens que o kit define em `kits.json → fichaLotes`. Hoje, no AllType:
+
+- pré-PCR: **Primer** (lote e validade) e **Caixa do kit** (batch e validade; cobre os demais reagentes do master mix);
+- pós-PCR: **Caixa de reagentes de preparo de biblioteca** (lote e validade; cobre os mixes de fragmentação, ligação e amplificação e as placas de barcode).
+
+O preenchimento pode ser à mão ou por planilha: **Baixar modelo da planilha (.xlsx)**, preencher a coluna Valor no Excel (validade em dd/mm/aaaa ou como data) e **Carregar planilha preenchida** (.xlsx ou .csv). **Repetir os lotes da última corrida** reaproveita a última ficha completa deste navegador para o mesmo kit e módulo. As etapas mostram o lote vindo da ficha; reagentes que nenhum item cobre (beads, etanol, Qubit, Low TE) ficam como “não controlado”. A ficha vai no pacote do pré-PCR (`lotSheet`) e no registro da biblioteca (`lotSheets`).
+
+```json
+"fichaLotes": {
+  "pre": [
+    { "id": "primer", "nome": "Primer", "tipo": "Lote", "reagentes": ["AllType Primer"] },
+    { "id": "caixa", "nome": "Caixa do kit (primer e demais reagentes)", "tipo": "Batch", "etapas": ["pcr-mm"] }
+  ],
+  "pos": [
+    { "id": "caixa-biblioteca", "nome": "Caixa de reagentes de preparo de biblioteca", "tipo": "Lote", "etapas": ["mix-fragmentacao", "ligacao-barcodes", "amplificacao-secundaria"] }
+  ]
+}
+```
+
+`reagentes` lista os reagentes que o item cobre; `etapas`, as etapas cujos reagentes (os que não estão em outro item) ele cobre. Um kit sem `fichaLotes` volta ao registro de lote por reagente em cada etapa.
 
 ## Progresso e execução por poço
 

@@ -459,6 +459,7 @@ function genPackage(R, kit, n, batch, dateISO, quirks = new Set()) {
     protocol: { id: kit.id, name: kit.nome, version: kit.versao || '' }, run: { name: batch, batch, operator: 'Técnico simulado', date: dateISO },
     thermocycler: { id: 'TC-SIM', description: 'Termociclador simulado' },
     reagents: ((kit.masterMix || {}).reagentes || []).map(r => ({ mix: kit.masterMix.nome, component: r.nome, reagent: r.nome, lot: 'SIM' + R.int(100, 999), expiry: '2027-12-31' })),
+    lotSheet: { module: 'pre', kit: kit.id, operator: 'Técnico simulado', items: ((kit.fichaLotes || {}).pre || []).map(i => ({ item: i.id, name: i.nome, kind: i.tipo || 'Lote', lot: 'SIM' + R.int(1000, 9999), expiry: '2027-12-31' })) },
     batch: { mapCodes: [batch], qasFile: `${batch}.QAS` },
     normalization: { mode: 'qiagility', targetConc: T, finalVol: V, minVol: 1, postRun },
     pcr: { mix: [(kit.masterMix || {}).nome || ''], reactions: wells.length, reactionVol: (kit.masterMix || {}).volumeReacao || null },
