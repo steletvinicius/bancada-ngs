@@ -1159,7 +1159,7 @@ function renderQuant(step) {
     ${sel.length ? `<span class="label">Leituras do Qubit (concentração da amostra original, <span class="u">ng/µL</span>)</span>
     <p class="hint">No Qubit, informe ${fmtN(q.input)} <span class="u">µL</span> como volume de amostra para ler a concentração do amplicon. Enter passa para o próximo poço.</p>
     <div class="qgrid">${sel.map(i => `<label class="qcell ${i.qubit > 0 ? 'has' : ''}"><span class="well-tag">${i.destWell}</span><span class="mono qcode">${esc(i.code)}</span><input class="cell num" id="qv-${esc(slug(i.key))}" data-qv="${esc(i.key)}" value="${i.qubit != null ? fmt(i.qubit, 2) : ''}" inputmode="decimal" placeholder="${i.kind === 'cn' ? 'CN' : 'ng/µL'}" aria-label="Qubit ${esc(i.code)}"></label>`).join('')}</div>
-    <details class="importer"><summary>Colar leituras</summary><p class="hint">Uma leitura por linha, na ordem dos poços acima, ou no formato <span class="mono">A1;12,4</span>.</p><textarea id="paste-q" placeholder="12,4&#10;15,1&#10;…"></textarea><button class="btn small" data-act="q-paste">Usar leituras coladas</button></details>` : '<div class="empty"><strong>Nenhum amplicon selecionado</strong><span>Sem quantificação, não há mediana para calcular os volumes.</span></div>'}</section>`;
+    <details class="importer"><summary>Colar leituras</summary><p class="hint">Uma leitura por linha: só o valor (na ordem dos poços acima), poço e valor (<span class="mono">A1;12,4</span>) ou código da amostra e valor (<span class="mono">9001234_ABC;12,4</span>).</p><textarea id="paste-q" placeholder="12,4&#10;15,1&#10;…"></textarea><button class="btn small" data-act="q-paste">Usar leituras coladas</button></details>` : '<div class="empty"><strong>Nenhum amplicon selecionado</strong><span>Sem quantificação, não há mediana para calcular os volumes.</span></div>'}</section>`;
   // diluição
   const ready = Q.items.filter(i => i.vAmp != null), warns = Q.items.filter(i => i.status[0] === 'warn');
   h += `<section class="panel"><div class="panel-h"><h3>Diluição para ${fmtN(q.mass)} ng em ${fmtN(q.finalVol)} <span class="u">µL</span></h3><span class="hint">amplicon <span class="u">µL</span> = ${fmtN(q.mass)} ng ÷ concentração; ${esc(q.diluente)} completa ${fmtN(q.finalVol)} <span class="u">µL</span></span></div>
@@ -1198,21 +1198,23 @@ const BC_KEY = 'bancadaNGS.barcodesUsados.v1';
 const bcNorm = w => { const m = String(w || '').trim().toUpperCase().match(/^([A-H])\s*0?([1-9]|1[0-2])$/); return m ? m[1] + m[2] : null; };
 const bcId = (p, w) => p + '-' + w;
 const bcIndexOf = q => ({ position: q.posicao ?? null, i7Id: q.I7_Index_ID, i7: q.index, i5Id: q.I5_Index_ID, i5: q.index2 });
-function bcSet(step) { const id = (step.config.barcode || {}).conjunto; return id ? BARCODES.find(c => c.id === id) || null : null; }
+const bcSetId = step => st(step.id).bcSetId ?? (step.config.barcode || {}).conjunto ?? null;   // o técnico pode trocar o conjunto na etapa
+function bcSet(step) { const id = bcSetId(step); return id ? BARCODES.find(c => c.id === id) || null : null; }
 function bcSeq(step, plate, well) { const c = bcSet(step); return c && plate && well ? (c.placas?.[plate]?.[well] || null) : null; }
-function bcCfg(step) { const b = step.config.barcode || {}; return { set: bcSet(step), setId: b.conjunto || null, name: b.nome || 'Barcode', vol: +b.volumePorAmostra || 0, plates: (b.placas || ['01', '02', '03', '04']).map(String) }; }
-function bcOther(p, w) { const e = (store.get(BC_KEY) || {})[bcId(p, w)]; return e && e.runId !== run.id ? e : null; }
+function bcCfg(step) { const b = step.config.barcode || {}, set = bcSet(step); return { set, setId: bcSetId(step), name: b.nome || 'Barcode', vol: +b.volumePorAmostra || 0, plates: set ? Object.keys(set.placas || {}) : (b.placas || ['01', '02', '03', '04']).map(String) }; }
+const bcRegKey = (set, p, w) => (set ? set + ':' : '') + bcId(p, w);
+function bcOther(p, w, set) { const e = (store.get(BC_KEY) || {})[bcRegKey(set, p, w)]; return e && e.runId !== run.id ? e : null; }
 function syncBc(step) {
   const c = store.get(BC_KEY) || {}, B = bcState(step);
   Object.keys(c).forEach(k => { if (c[k].runId === run.id) delete c[k]; });
-  B.items.forEach(i => { if (i.ok && !i.dup) c[bcId(i.plate, i.well)] = { runId: run.id, name: run.meta.name || 'rodada sem nome', date: run.meta.date, code: i.code }; });
+  B.items.forEach(i => { if (i.ok && !i.dup) c[bcRegKey(B.cfg.setId, i.plate, i.well)] = { runId: run.id, name: run.meta.name || 'rodada sem nome', date: run.meta.date, code: i.code }; });
   store.set(BC_KEY, c);
 }
 function bcState(step) {
   const s = st(step.id), cfg = bcCfg(step), map = s.bc || {};
   const rows = plateItems(step).slice().sort((a, b) => a.dest - b.dest);
   const items = rows.map(r => { const key = rk(r), a = map[key] || {}, well = bcNorm(a.well), plate = a.plate || '';
-    return { ...r, key, plate, wellRaw: a.well || '', well, ok: !!(plate && well), edited: !!a.edited, other: plate && well ? bcOther(plate, well) : null, seq: bcSeq(step, plate, well) }; });
+    return { ...r, key, plate, wellRaw: a.well || '', well, ok: !!(plate && well), edited: !!a.edited, other: plate && well ? bcOther(plate, well, cfg.setId) : null, seq: bcSeq(step, plate, well) }; });
   const count = {}; items.forEach(i => { if (i.ok) count[bcId(i.plate, i.well)] = (count[bcId(i.plate, i.well)] || 0) + 1; });
   items.forEach(i => { i.dup = i.ok && count[bcId(i.plate, i.well)] > 1; });
   const issues = [], dups = items.filter(i => i.dup), empty = items.filter(i => !i.ok), other = items.filter(i => i.ok && i.other);
@@ -1231,7 +1233,7 @@ function bcAutofill(step, plate, well, skip) {
   let pi = Math.max(0, cfg.plates.indexOf(plate)), wi = wellIdxName(bcNorm(well) || 'A1'), n = 0;
   s.bc = {};
   for (const it of B.items) {
-    while (pi < cfg.plates.length && skip && bcOther(cfg.plates[pi], wellName(wi))) { if (++wi > 96) { wi = 1; pi++; } }
+    while (pi < cfg.plates.length && skip && bcOther(cfg.plates[pi], wellName(wi), cfg.setId)) { if (++wi > 96) { wi = 1; pi++; } }
     if (pi >= cfg.plates.length) break;
     s.bc[it.key] = { plate: cfg.plates[pi], well: wellName(wi) }; n++;
     if (++wi > 96) { wi = 1; pi++; }
@@ -1242,7 +1244,7 @@ function bcMini(B, plate) {
   const by = {}; B.items.filter(i => i.ok && i.plate === plate).forEach(i => (by[wellIdxName(i.well)] ||= []).push(i));
   let h = `<div class="bcplate"><div class="bcplate-h"><b>Placa ${esc(plate)}</b><span class="hint">${Object.keys(by).length} poço(s)</span></div><div class="mp"><span></span>${Array.from({ length: 12 }, (_, c) => `<span class="mh">${c + 1}</span>`).join('')}`;
   for (let r = 0; r < 8; r++) { h += `<span class="mh">${'ABCDEFGH'[r]}</span>`;
-    for (let c = 0; c < 12; c++) { const idx = c * 8 + r + 1, list = by[idx], w = wellName(idx), o = bcOther(plate, w);
+    for (let c = 0; c < 12; c++) { const idx = c * 8 + r + 1, list = by[idx], w = wellName(idx), o = bcOther(plate, w, B.cfg.setId);
       h += `<span class="d ${list ? 'on' : ''} ${list && list.length > 1 ? 'dupw' : ''} ${!list && o ? 'usedw' : ''}" style="--pc:var(--post)" title="${esc(plate + ' · ' + w + (list ? ' → ' + list.map(i => i.destWell + ' ' + i.code).join(', ') : o ? ' · usado em ' + o.name : ''))}"></span>`; } }
   return h + '</div></div>';
 }
@@ -1250,9 +1252,10 @@ function renderBarcode(step) {
   const B = bcState(step), cfg = B.cfg, S = B.start, bad = B.issues.some(i => i[0] === 'bad');
   const shown = [...new Set([...B.plates, S.plate])].filter(Boolean).sort();
   let h = renderMix(step);
-  h += `<section class="panel"><div class="panel-h"><h3>Barcodes por amplicon</h3><span class="hint">${esc(cfg.name)} · ${fmtN(cfg.vol)} <span class="u">µL</span> por poço · placas ${cfg.plates.map(esc).join(', ')}</span></div>
+  h += `<section class="panel"><div class="panel-h"><h3>Barcodes por amplicon</h3><span class="hint">${esc(cfg.set ? cfg.set.nome : cfg.name)} · ${fmtN(cfg.vol)} <span class="u">µL</span> por poço · placas ${cfg.plates.map(esc).join(', ')}</span></div>
     <p class="hint">Informe a placa e o primeiro poço de barcode usados: o app associa os amplicons em sequência (por coluna: A1, B1 … H1, A2 …), passando para a próxima placa depois do H12. Depois, ajuste na tabela se precisar.</p>
-    <div class="ctrls bcctl"><label class="field"><span class="label">Placa de barcode inicial</span><select id="bc-plate">${cfg.plates.map(p => `<option ${p === S.plate ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
+    <div class="ctrls bcctl"><label class="field"><span class="label">Conjunto de barcodes</span><select id="bc-set">${BARCODES.map(c => `<option value="${esc(c.id)}" ${c.id === cfg.setId ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}<option value="" ${!cfg.setId ? 'selected' : ''}>Sem sequências (só placa + poço)</option></select></label>
+      <label class="field"><span class="label">Placa de barcode inicial</span><select id="bc-plate">${cfg.plates.map(p => `<option ${p === S.plate ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
       <label class="field"><span class="label">Primeiro poço</span><input id="bc-well" class="num" value="${esc(S.well)}" maxlength="3" size="4" autocomplete="off"></label>
       <label class="check"><input type="checkbox" id="bc-skip" ${S.skip !== false ? 'checked' : ''}>Pular barcodes já usados em outras rodadas</label>
       <span class="row"><button class="btn primary" data-act="bc-fill">Autopreencher</button><button class="btn" data-act="bc-clear">Limpar</button></span></div>
@@ -1383,7 +1386,7 @@ function renderPool(step) {
     <div class="tbl"><table><thead><tr><th>Reagente</th><th>Lote · validade</th></tr></thead><tbody>${stepReagents(step).map(r => `<tr><td>${esc(r.name)}</td><td>${lotCell(step, r.key, r.name)}</td></tr>`).join('')}</tbody></table></div>
     <span class="label">Leituras (concentração da biblioteca, <span class="u">ng/µL</span>)</span>
     <div class="qgrid">${S.items.map(i => `<label class="qcell ${i.qhs > 0 ? 'has' : ''} ${i.inPool ? '' : 'off'}"><span class="well-tag">${i.destWell}</span><span class="mono qcode">${esc(i.code)}</span><input class="cell num" id="pv-${esc(slug(i.key))}" data-pv="${esc(i.key)}" value="${i.qhs != null ? fmt(i.qhs, 2) : ''}" inputmode="decimal" placeholder="${i.kind === 'cn' ? 'CN' : 'ng/µL'}" aria-label="Qubit HS ${esc(i.code)}"></label>`).join('')}</div>
-    <details class="importer"><summary>Colar leituras</summary><p class="hint">Uma leitura por linha, na ordem dos poços acima, ou no formato <span class="mono">A1;12,4</span>.</p><textarea id="paste-pv" placeholder="12,4&#10;15,1&#10;…"></textarea><button class="btn small" data-act="pv-paste">Usar leituras coladas</button></details></section>`;
+    <details class="importer"><summary>Colar leituras</summary><p class="hint">Uma leitura por linha: só o valor (na ordem dos poços acima), poço e valor (<span class="mono">A1;12,4</span>) ou código da amostra e valor (<span class="mono">9001234_ABC;12,4</span>).</p><textarea id="paste-pv" placeholder="12,4&#10;15,1&#10;…"></textarea><button class="btn small" data-act="pv-paste">Usar leituras coladas</button></details></section>`;
   h += `<section class="panel"><div class="panel-h"><h3>Referência de normalização</h3><span class="hint">volume = ${fmtN(cfg.vmax)} µL × referência ÷ concentração (máx. ${fmtN(cfg.vmax)} µL por biblioteca)</span></div>
     <div class="seg refseg" role="group" aria-label="Referência">${Object.entries(POOL_REFS).map(([k, [lab]]) => `<button data-act="pref" data-k="${k}" aria-pressed="${cfg.ref === k}">${lab}<small>${k === 'manual' ? (cfg.manual ? fmtN(cfg.manual) + ' ng/µL' : 'digitar') : S.R[k] != null ? fmtN(roundTo(S.R[k], 2)) + ' ng/µL' : '—'}</small></button>`).join('')}</div>
     <p class="hint">${esc(POOL_REFS[cfg.ref]?.[1] || '')}. Bibliotecas abaixo da referência entram com ${fmtN(cfg.vmax)} µL e contribuem com menos massa (menos leituras); as demais recebem a mesma massa (${S.ref ? fmtN(roundTo(cfg.vmax * S.ref, 1)) + ' ng' : '—'}).${S.R.outliers ? ` Há ${S.R.outliers} outlier(s) baixo(s) entre as amostras.` : ''}</p>
@@ -1551,6 +1554,19 @@ function runsDialog() {
 }
 window.addEventListener('beforeunload', e => { if (hasProgress()) { snapshotNow(); e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && run) { save(); snapshotNow(); } });
+/* leituras coladas: "A1;12,4" (poço), "9001234_ABC;12,4" ou "9001234;12,4" (amostra) ou só o valor, na ordem dos poços */
+function readingsFrom(lines, items) {
+  const out = [], used = new Set(); let i = 0;
+  lines.forEach(ln => {
+    const w = ln.match(/^([A-H])\s*0?(\d{1,2})\s*[;\t,]\s*(\d+(?:[.,]\d+)?)\s*$/i);
+    if (w) { const it = items.find(x => x.destWell === w[1].toUpperCase() + (+w[2])); if (it) out.push([it.key, numBR(w[3])]); return; }
+    const c = ln.match(/^(\d{1,10})(_[A-Z0-9]*)?\s*[;\t,]\s*(\d+(?:[.,]\d+)?)\s*$/i);
+    if (c && (c[2] || c[1].length >= 5 || c[1] === '0')) {   // código repetido (ex.: CN de duas baterias): vai para o próximo poço com esse código ainda sem leitura
+      const it = items.find(x => !used.has(x.key) && (c[2] ? x.code === (c[1] + c[2]).toUpperCase() : String(+x.id) === String(+c[1]))); if (it) { used.add(it.key); out.push([it.key, numBR(c[3])]); } return; }
+    const v = /^\d+(?:[.,]\d+)?$/.test(ln) ? numBR(ln) : null; if (v != null && items[i]) out.push([items[i].key, v]); i++;
+  });
+  return out;
+}
 /* cronômetro dos passos do checklist (incubações, esperas) */
 const TIMERS = {};
 function timerSeconds(step, it) {
@@ -2081,9 +2097,7 @@ document.addEventListener('click', async e => {
     case 'pref': s.pref = el.dataset.k; render(); break;
     case 'p-in': { const k = el.dataset.k; (s.pexcl ||= {})[k] = !el.checked; render(); break; }
     case 'pv-paste': { const S = poolState(step), lines = $('#paste-pv').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean); let n = 0; s.pv ||= {};
-      lines.forEach((ln, i) => { const m = ln.match(/^([A-H])\s*0?(\d{1,2})\s*[;\t, ]\s*(\d+(?:[.,]\d+)?)/i);
-        if (m) { const it = S.items.find(x => x.destWell === m[1].toUpperCase() + (+m[2])); if (it) { s.pv[it.key] = numBR(m[3]); n++; } }
-        else { const v = numBR((ln.match(/\d+(?:[.,]\d+)?/) || [])[0]); if (v != null && S.items[i]) { s.pv[S.items[i].key] = v; n++; } } });
+      readingsFrom(lines, S.items).forEach(([k, v]) => { s.pv[k] = v; n++; });
       render(); toast(`${n} leitura(s) registrada(s)`); break; }
     case 'lib-record': saveFile(`${slug(run.meta.name) || 'biblioteca'}_biblioteca.json`, JSON.stringify(libraryRecord(), null, 2)); break;
     case 'wphase': s.wphase = el.dataset.ph; render(); break;
@@ -2101,9 +2115,7 @@ document.addEventListener('click', async e => {
       else { s.qsel = {}; s.qwhy ||= {}; rows.forEach(r => { const k = rk(r), on = m === 'all' || (m === 'ctl' && r.kind !== 'sample'); if (on) { s.qsel[k] = true; s.qwhy[k] = r.kind !== 'sample' ? 'controle' : (s.qwhy[k] && s.qwhy[k] !== 'controle' ? s.qwhy[k] : 'manual'); } }); }
       render(); break; }
     case 'q-paste': { const Q = quantState(step), lines = $('#paste-q').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean); let n = 0; s.qv ||= {};
-      lines.forEach((ln, i) => { const m = ln.match(/^([A-H])\s*0?(\d{1,2})\s*[;\t, ]\s*(\d+(?:[.,]\d+)?)/i);
-        if (m) { const it = Q.selected.find(x => x.destWell === m[1].toUpperCase() + (+m[2])); if (it) { s.qv[it.key] = numBR(m[3]); n++; } }
-        else { const v = numBR((ln.match(/\d+(?:[.,]\d+)?/) || [])[0]); if (v != null && Q.selected[i]) { s.qv[Q.selected[i].key] = v; n++; } } });
+      readingsFrom(lines, Q.selected).forEach(([k, v]) => { s.qv[k] = v; n++; });
       render(); toast(`${n} leitura(s) registrada(s)`); break; }
     case 'timer': { const id = el.dataset.id, t = TIMERS[id];
       if (t && !t.fired) { delete TIMERS[id]; render(); break; }
@@ -2195,6 +2207,7 @@ document.addEventListener('change', async e => {
   if (el.dataset.bcp != null || el.dataset.bcw != null) { const k = el.dataset.bcp ?? el.dataset.bcw, a = ((s.bc ||= {})[k] ||= {});
     if (el.dataset.bcp != null) a.plate = el.value; else { const w = bcNorm(el.value); a.well = w || el.value.trim().toUpperCase(); if (!w && el.value.trim()) toast('Poço inválido: use A1 a H12'); }
     a.edited = true; save(); setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0); return; }
+  if (el.id === 'bc-set') { const had = Object.keys(s.bc || {}).length; s.bcSetId = el.value; s.bc = {}; s.bcStart = null; render(); if (had) toast('Conjunto trocado: associe os barcodes de novo'); return; }
   if (el.id === 'bc-plate' || el.id === 'bc-skip') { s.bcStart = { ...(s.bcStart || {}), plate: $('#bc-plate').value, well: bcNorm($('#bc-well').value) || 'A1', skip: $('#bc-skip').checked }; save(); return; }
   if (el.dataset.pv != null || el.dataset.pman != null || el.dataset.fq != null) { const raw = el.value.trim(), v = raw === '' ? null : numBR(raw); if (raw !== '' && (v == null || v < 0)) { toast('Valor inválido'); return; }
     if (el.dataset.pv != null) (s.pv ||= {})[el.dataset.pv] = v; else if (el.dataset.pman != null) s.pman = v; else s.fq = v;

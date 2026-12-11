@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Simulador Bancada NGS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: página de ferramentas em coluna única. Cada seção gera um tipo de arquivo de teste: cenário → parâmetros → arquivos + roteiro do que conferir */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --sunk:#F5F7F9; --ink:#14202A; --muted:#566573; --line:#D3DCE3;
+  --pre:#0A6A86; --pre-bg:#E2F0F5; --post:#AE3A2D; --post-bg:#F8E6E3; --sim:#5B4BA8; --sim-bg:#ECE9F8;
+  --ok:#2E7D4F; --ok-bg:#E3F2E9; --warn:#9A6400; --warn-bg:#FBF0DA; --bad:#B3261E; --bad-bg:#FBE4E2;
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#0E141A; --surface:#16202A; --sunk:#111A22; --ink:#E3EAF0; --muted:#94A3B0; --line:#2A3743; --pre:#5BB8D6; --pre-bg:#123040; --post:#EC8174; --post-bg:#3A1D1A; --sim:#B3A6F2; --sim-bg:#261F45; --ok:#6FCF97; --ok-bg:#16301F; --warn:#E6B45C; --warn-bg:#352A12; --bad:#F28B82; --bad-bg:#3A1A18; color-scheme:dark; }}
+:root[data-theme="dark"]{ --bg:#0E141A; --surface:#16202A; --sunk:#111A22; --ink:#E3EAF0; --muted:#94A3B0; --line:#2A3743; --pre:#5BB8D6; --pre-bg:#123040; --post:#EC8174; --post-bg:#3A1D1A; --sim:#B3A6F2; --sim-bg:#261F45; --ok:#6FCF97; --ok-bg:#16301F; --warn:#E6B45C; --warn-bg:#352A12; --bad:#F28B82; --bad-bg:#3A1A18; color-scheme:dark; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+main{max-width:1040px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--f-display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:28px} h2{font-size:20px} h3{font-size:16px}
+a{color:var(--pre)}
+.home{font-size:13px;font-weight:700;text-decoration:none}
+.lede{color:var(--muted);margin:4px 0 0;max-width:72ch}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:4px;background:var(--sim-bg);color:var(--sim)}
+.tag.pre{background:var(--pre-bg);color:var(--pre)} .tag.post{background:var(--post-bg);color:var(--post)}
+section.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel-h{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between}
+.hint{color:var(--muted);font-size:13.5px;margin:0}
+.label{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.scen{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.scen label{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;background:var(--surface)}
+.scen label:has(input:checked){border-color:var(--sim);background:var(--sim-bg)}
+.scen input{margin-top:3px;accent-color:var(--sim)}
+.scen b{display:block;font-size:14px} .scen small{color:var(--muted);font-size:12.5px;line-height:1.35;display:block}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+input[type=number],input[type=text],select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);min-width:0}
+input[type=number]{width:96px}
+.check{display:flex;gap:6px;align-items:center;font-size:14px}
+.btn{font:inherit;font-weight:700;font-size:14px;padding:7px 14px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn:hover{border-color:var(--sim)}
+.btn.primary{background:var(--sim);border-color:var(--sim);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#14112A}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .btn.primary{color:#14112A} }
+.btn.small{font-size:13px;padding:4px 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.files{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px}
+.files li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.files li:first-child{border-top:0}
+.files .fn{font-family:var(--f-mono);font-size:13px;word-break:break-all}
+.files small{color:var(--muted)}
+.guide{border-left:4px solid var(--sim);background:var(--sunk);border-radius:6px;padding:10px 14px}
+.guide ol,.guide ul{margin:6px 0 0;padding-left:20px} .guide li{margin:3px 0}
+.drop{border:1.5px dashed var(--line);border-radius:8px;padding:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--sunk)}
+.drop.over{border-color:var(--sim)}
+textarea{font-family:var(--f-mono);font-size:12.5px;width:100%;min-height:150px;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--surface);color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.mono{font-family:var(--f-mono);font-size:13px}
+.banner{border-radius:6px;padding:8px 12px;font-size:14px}
+.banner.warn{background:var(--warn-bg);color:var(--warn)} .banner.ok{background:var(--ok-bg);color:var(--ok)} .banner.bad{background:var(--bad-bg);color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.tbl{overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;font-weight:700;font-size:14px;z-index:10;max-width:calc(100vw - 32px)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="home" href="index.html" data-home>← Início · Bancada NGS</a>
+    <h1>Simulador de testes</h1>
+    <p class="lede">Gera arquivos fictícios para testar o pré-PCR e o pós-PCR: lista do LIMS, mapas de trabalho em PDF, relatório pós-corrida do QIAgility, pacotes do pré-PCR e leituras do Qubit. Os nomes e os números IL (sempre começando por 9) são inventados; os mapas trazem a marca “DADOS SIMULADOS”.</p>
+  </header>
+
+  <section class="panel" id="sec-pre">
+    <div class="panel-h"><div><span class="tag pre">Pré-PCR · 1</span><h2>Bateria de testes: lista do LIMS e mapas</h2></div><span class="hint">Carregue os arquivos na etapa “Bateria de testes” do pré-PCR</span></div>
+    <div class="scen" id="pre-scen"></div>
+    <div class="ctrls">
+      <label class="field"><span class="label">Amostras</span><input type="number" id="pre-n" min="1" max="94" value="30"></label>
+      <label class="field"><span class="label">Mapas (PDF)</span><input type="number" id="pre-maps" min="1" max="4" value="2"></label>
+      <label class="field"><span class="label">Placas de estoque</span><input type="number" id="pre-plates" min="1" max="4" value="2"></label>
+      <label class="field"><span class="label">Data da bateria</span><input type="text" id="pre-date" size="10"></label>
+      <label class="field"><span class="label">Semente</span><input type="number" id="pre-seed" value="1"></label>
+      <button class="btn primary" data-act="gen-pre">Gerar arquivos</button>
+    </div>
+    <div id="pre-out"></div>
+  </section>
+
+  <section class="panel" id="sec-rep">
+    <div class="panel-h"><div><span class="tag pre">Pré-PCR · 2</span><h2>Relatório pós-corrida do QIAgility</h2></div><span class="hint">A partir do .QAS que o app gerou na normalização</span></div>
+    <p class="hint">Gere o .QAS no pré-PCR, carregue-o aqui e escolha o resultado da corrida. O relatório (.htm) segue o formato do QIAgility e usa a mesma regra do robô: mínimo de 1 µL de DNA e de diluente, DNA puro quando a amostra está abaixo do alvo.</p>
+    <div class="drop" id="drop-qas"><label class="btn">Escolher .QAS<input type="file" id="f-qas" accept=".qas,.QAS,.txt,.xml" hidden></label><span class="hint" id="qas-name">Nenhum arquivo carregado.</span></div>
+    <div class="scen" id="rep-scen"></div>
+    <div class="ctrls"><label class="check"><input type="checkbox" id="rep-virtual">Marcar como “modo virtual”</label><label class="field"><span class="label">Semente</span><input type="number" id="rep-seed" value="1"></label><button class="btn primary" data-act="gen-rep">Gerar relatório</button></div>
+    <div id="rep-out"></div>
+  </section>
+
+  <section class="panel" id="sec-pkg">
+    <div class="panel-h"><div><span class="tag post">Pós-PCR · 1</span><h2>Pacotes do pré-PCR</h2></div><span class="hint">Carregue na etapa “Amplicons da PCR” do pós-PCR</span></div>
+    <p class="hint">Atalho para testar o pós-PCR sem passar pelo pré-PCR. Os pacotes seguem o formato <span class="mono">bancada-ngs/pre-pcr-handoff</span> v1, com concentração e 260/280 do DNA.</p>
+    <div class="scen" id="pkg-scen"></div>
+    <div class="ctrls">
+      <label class="field"><span class="label">Kit</span><select id="pkg-kit"></select></label>
+      <label class="field"><span class="label">Amostras por bateria</span><input type="number" id="pkg-n" min="1" max="94" value="94"></label>
+      <label class="field"><span class="label">Semente</span><input type="number" id="pkg-seed" value="1"></label>
+      <button class="btn primary" data-act="gen-pkg">Gerar pacotes</button>
+    </div>
+    <div id="pkg-out"></div>
+  </section>
+
+  <section class="panel" id="sec-qubit">
+    <div class="panel-h"><div><span class="tag post">Pós-PCR · 2</span><h2>Leituras do Qubit</h2></div><span class="hint">Cole em “Colar leituras” nas etapas de quantificação</span></div>
+    <p class="hint">As leituras saem no formato <span class="mono">código;valor</span>, então valem para qualquer arranjo da placa da rodada. Usa os pacotes gerados acima ou os que você carregar aqui (inclusive pacotes reais do pré-PCR).</p>
+    <div class="drop" id="drop-pkg"><label class="btn">Carregar pacotes<input type="file" id="f-pkg" accept=".json,application/json" multiple hidden></label><span class="hint" id="pkg-src">Nenhum pacote ainda.</span></div>
+    <div class="ctrls">
+      <label class="field"><span class="label">Qubit BR (amplicons purificados)</span><select id="q-br"><option value="normal">Distribuição típica</option><option value="extremos">Com extremos (volumes &lt; 1 µL e &gt; 17,5 µL)</option></select></label>
+      <label class="field"><span class="label">Qubit HS (bibliotecas, pool)</span><select id="q-hs"><option value="homogeneo">Homogêneo</option><option value="outlier">Um outlier baixo</option><option value="cauda">Cauda baixa (vários abaixo de Q1)</option><option value="baixos">Muitas baixas (pool não chega a 1,4 ng/µL)</option></select></label>
+      <label class="field"><span class="label">Semente</span><input type="number" id="q-seed" value="1"></label>
+      <button class="btn primary" data-act="gen-qubit">Gerar leituras</button>
+    </div>
+    <div id="qubit-out"></div>
+  </section>
+</main>
+<script>
+/* ===== Bancada NGS · núcleo (parsers, consolidação, normalização, QIAgility) ===== */
+const ROWS8 = 'ABCDEFGH';
+const numBR = v => { if (v == null || v === '') return null; const n = parseFloat(String(v).trim().replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : null; };
+const wellName = (idx, rows = 8) => ROWS8[(idx - 1) % rows] + (Math.floor((idx - 1) / rows) + 1);           // 1-based, por coluna
+const wellIndex = (row, col, rows = 8) => (Number(col) - 1) * rows + (ROWS8.indexOf(String(row).toUpperCase()) + 1);
+
+/* ---------- sigilo: código IL_INICIAIS ---------- */
+/* regra do laboratório: inicial de TODAS as palavras, inclusive preposições (ANA DE SOUZA → ADS) */
+function initials(name) {
+  return String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9\s'-]/g, ' ')
+    .split(/[\s'-]+/).filter(Boolean).map(w => w[0]).join('');
+}
+const sampleCode = (il, ini) => String(il).padStart(7, '0') + (ini ? '_' + ini : '');
+
+/* ---------- lista do LIMS (TXT) ---------- */
+function controlKind(id, name) {
+  // Só o NOME INTEIRO identifica controle; palavras soltas (ex.: sobrenome "BRANCO") não contam.
+  const n = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+  if (String(id) === '0' || /^(CONTROLE NEGATIVO|CN|NTC|BRANCO|BRANCO DE REACAO)$/.test(n)) return 'cn';
+  if (/^(CONTROLE POSITIVO|CP)$/.test(n)) return 'cp';
+  if (/^CONTROLE\b/.test(n)) return 'ctl';
+  return 'sample';
+}
+function parseLimsTxt(text) {
+  const out = [], bad = [];
+  text.replace(/^﻿/, '').split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim(); if (!line) return;
+    const m = line.match(/^(\d+)\s*[_;\t,]\s*(.*)$/);
+    if (!m) { bad.push({ line: i + 1, text: line }); return; }
+    out.push({ id: m[1], ini: initials(m[2]), kind: controlKind(m[1], m[2]) });  // o nome completo é descartado aqui
+  });
+  return { entries: out, bad };
+}
+
+/* ---------- mapa de trabalho (PDF) ---------- */
+/* items: [{str, x, y, w}] com y crescendo para BAIXO (normalizado antes de chamar) */
+function itemsToRows(items, tol = 3) {
+  const sorted = items.filter(i => i.str && i.str.trim()).slice().sort((a, b) => a.y - b.y || a.x - b.x);
+  const rows = [];
+  sorted.forEach(it => {
+    const L = rows.find(l => Math.abs(l.y - it.y) <= tol);
+    if (L) L.items.push(it); else rows.push({ y: it.y, items: [it] });
+  });
+  return rows.sort((a, b) => a.y - b.y).map(l => {
+    l.items.sort((a, b) => a.x - b.x);
+    let s = '', end = null;
+    l.items.forEach(it => { if (end != null) s += (it.x - end > 1.2 ? ' ' : ''); s += it.str; end = it.x + (it.w || 0); });
+    return { y: l.y, items: l.items, text: s };
+  });
+}
+const itemsToLines = (items, tol) => itemsToRows(items, tol).map(r => r.text);
+function parseMapRow(line) {
+  const t = line.replace(/\|/g, ' ').split(/\s+/).filter(Boolean);
+  if (t.length < 8 || !/^\d{1,3}$/.test(t[0])) return null;
+  let k = -1; for (let i = t.length - 1; i > 0; i--) if (/^(PLACA|CAIXA|RACK|TUBO)$/i.test(t[i])) { k = i; break; }
+  if (k < 0 || t.length < k + 4) return null;
+  const firstAlpha = t.findIndex((x, i) => i > 0 && /^[^\d]+$/.test(x));
+  if (firstAlpha < 2 || !/^\d{3,10}$/.test(t[firstAlpha - 1])) return null;
+  let j = k - 1; while (j > firstAlpha && /^[xX]$/.test(t[j])) j--;
+  const seq2 = /^\d{1,3}$/.test(t[j]) ? t[j--] : null;
+  const nums = []; while (j > firstAlpha && /^\d+([.,]\d+)?$/.test(t[j])) nums.unshift(t[j--]);
+  const donor = /^[SN]$/i.test(t[j]) ? t[j--].toUpperCase() : '';
+  const name = t.slice(firstAlpha, j + 1).join(' ');
+  return {
+    seq: parseInt(t[0], 10), amostra: t.slice(1, firstAlpha - 1).join(' '), id: t[firstAlpha - 1], ini: initials(name), donor,
+    conc: nums.length ? numBR(nums[0]) : null, r260: nums.length > 1 ? numBR(nums[1]) : null, seq2,
+    storeType: t[k].toUpperCase(), storeNum: t[k + 1], col: t[k + 2], row: (t[k + 3] || '').toUpperCase(),
+    kit: t.slice(k + 4).join(' ')
+  };
+}
+function parseMapLines(lines) {
+  let code = '';
+  for (const l of lines) { const m = l.match(/\b([A-Z]{2,8}\d{6,8}[A-Z0-9]*)\b/); if (m) { code = m[1]; break; } }
+  const rows = lines.map(parseMapRow).filter(Boolean);
+  return { code, rows };
+}
+
+/* ---------- consolidação ---------- */
+function consolidate(txt, maps, manual = {}) {
+  const issues = [];
+  const pdfRows = []; maps.forEach(m => m.rows.forEach(r => pdfRows.push({ ...r, mapCode: m.code, file: m.file })));
+  const byId = new Map(); pdfRows.forEach(r => { if (byId.has(r.id)) issues.push(['bad', `Amostra ${r.id} aparece em mais de um mapa.`]); byId.set(r.id, r); });
+  const seqs = pdfRows.map(r => r.seq).sort((a, b) => a - b);
+  if (new Set(seqs).size !== seqs.length) issues.push(['bad', 'Há números SEQ repetidos entre os mapas.']);
+  else if (seqs.length && seqs[seqs.length - 1] - seqs[0] + 1 !== seqs.length) issues.push(['warn', `A numeração SEQ dos mapas não é consecutiva (${seqs.join(', ')}).`]);
+  const entries = txt.length ? txt : pdfRows.slice().sort((a, b) => a.seq - b.seq).map(r => ({ id: r.id, ini: r.ini, kind: 'sample' }));
+  const seen = new Set();
+  const rows = entries.map((e, i) => {
+    const p = byId.get(e.id), m = manual[e.id] || {};
+    seen.add(e.id);
+    const ini = e.ini || p?.ini || '', kind = m.kind || e.kind;
+    const r = { pos: i + 1, id: e.id, ini, code: sampleCode(e.id, ini), kind, origKind: e.kind, kindEdited: !!m.kind && m.kind !== e.kind, donor: p?.donor || '',
+      conc: m.conc ?? p?.conc ?? null, r260: p?.r260 ?? null, storeType: m.storeType ?? p?.storeType ?? '', storeNum: m.storeNum ?? p?.storeNum ?? '',
+      col: m.col ?? p?.col ?? '', row: m.row ?? p?.row ?? '', mapCode: p?.mapCode || '', kit: p?.kit || '', pdfSeq: p?.seq ?? null,
+      found: !!p, edited: ['conc', 'storeNum', 'col', 'row'].some(k => m[k] != null), source: m.source || (kind === 'cn' ? 'diluent' : (p || m.storeNum ? 'stock' : (kind === 'sample' ? 'stock' : kind === 'cp' ? 'tube' : 'manual'))) };
+    if (r.source === 'tube' && (r.conc == null || r.conc <= 0)) issues.push(['bad', `${r.code}: informe a concentração (ng/µL) do microtubo no bloco R1.`]);
+    if (r.kindEdited) issues.push(['warn', `${r.code}: tipo alterado manualmente${m.kindBy ? ' (' + m.kindBy + ')' : ''}.`]);
+    if (p && p.seq !== i + 1) issues.push(['warn', `${e.id}: posição ${i + 1} no TXT, SEQ ${p.seq} no mapa.`]);
+    if (!p && kind === 'sample' && r.source === 'stock' && !m.storeNum) issues.push(['bad', `${e.id}: não encontrada nos mapas PDF. Informe placa, posição e concentração.`]);
+    if (p && e.ini && p.ini && e.ini !== p.ini) issues.push(['warn', `${e.id}: iniciais diferentes entre TXT (${e.ini}) e mapa (${p.ini}).`]);
+    return r;
+  });
+  pdfRows.forEach(p => { if (!seen.has(p.id)) issues.push(['bad', `${p.id} (SEQ ${p.seq}) está no mapa ${p.mapCode} mas não na lista TXT.`]); });
+  return { rows, issues };
+}
+const norm = s => String(s).normalize('NFD').replace(/[^\w]/g, '').toUpperCase();
+
+/* ---------- normalização ---------- */
+const brNum = (n, d = 2) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
+function normalizeAuto(r, c) {
+  // QIAgility: DNA + diluente direto no poço de reação, volume final fixo.
+  // Comportamento observado no relatório pós-corrida: abaixo do volume mínimo o robô pipeta o mínimo
+  // e completa com diluente; a concentração final fica acima do alvo (poço marcado com *).
+  const o = { vDNA: null, vDil: null, finalConc: null, adjusted: false, status: ['bad', 'Sem concentração'] };
+  if (r.source === 'diluent') return { ...o, vDNA: 0, vDil: c.finalVol, finalConc: 0, status: ['ok', 'Diluente'] };
+  if (r.source === 'manual') return { ...o, status: ['warn', 'Adicionar manualmente'] };
+  if (r.conc == null || r.conc <= 0) return o;
+  if (r.conc <= c.target) return c.allowBelow
+    ? { ...o, vDNA: c.finalVol, vDil: 0, finalConc: r.conc, status: ['warn', 'Abaixo do alvo: DNA puro'] }
+    : { ...o, status: ['bad', 'Abaixo do alvo'] };
+  const vDNA = c.target * c.finalVol / r.conc;
+  if (vDNA < c.minVol) {
+    if (!c.autoAdjust) return { ...o, vDNA, vDil: c.finalVol - vDNA, finalConc: c.target, status: ['bad', `DNA < ${brNum(c.minVol)} µL sem ajuste automático`] };
+    const fc = r.conc * c.minVol / c.finalVol;
+    return { ...o, vDNA: c.minVol, vDil: c.finalVol - c.minVol, finalConc: fc, adjusted: true, status: ['warn', `Ajustado: final ${brNum(fc)} ng/µL`] };
+  }
+  // O mesmo limite vale para o diluente: se faltaria menos que o mínimo, o robô pipeta só DNA (puro)
+  // no volume final e a concentração final fica igual à do estoque (poço marcado com *).
+  if (c.finalVol - vDNA > 0 && c.finalVol - vDNA < c.minVol) {
+    if (!c.autoAdjust) return { ...o, vDNA, vDil: c.finalVol - vDNA, finalConc: c.target, status: ['bad', `Diluente < ${brNum(c.minVol)} µL sem ajuste automático`] };
+    return { ...o, vDNA: c.finalVol, vDil: 0, finalConc: r.conc, adjusted: true, status: ['warn', `Ajustado: diluente < ${brNum(c.minVol)} µL, DNA puro (${brNum(r.conc)} ng/µL)`] };
+  }
+  return { ...o, vDNA, vDil: c.finalVol - vDNA, finalConc: c.target, status: ['ok', 'OK'] };
+}
+function normalizeBench(r, c) {
+  // Bancada: diluição intermediária em tubo, respeitando o volume mínimo de pipetagem (DNA e água)
+  const o = { vDNA: null, vDil: null, vPrep: null, predil: 0, finalConc: null, status: ['bad', 'Sem concentração'] };
+  if (r.source === 'diluent') return { ...o, vDNA: 0, vDil: c.useVol, finalConc: 0, status: ['ok', 'Água / diluente'] };
+  if (r.source === 'manual') return { ...o, status: ['warn', 'Adicionar manualmente'] };
+  if (r.conc == null || r.conc <= 0) return o;
+  const neat = msg => c.allowBelow ? { ...o, vDNA: null, vDil: 0, finalConc: r.conc, status: ['warn', msg] } : { ...o, status: ['bad', 'Abaixo do alvo'] };
+  if (r.conc <= c.target) return neat('Abaixo do alvo: usar DNA puro');
+  const solve = conc => {
+    let vp = Math.max(c.prepVol, c.minVol * conc / c.target);
+    if (vp - c.target * vp / conc < c.minVol) vp = Math.max(vp, c.minVol / (1 - c.target / conc));
+    vp = Math.ceil(vp * 10 - 1e-9) / 10;
+    return vp <= c.maxVol ? { vPrep: vp, vDNA: c.target * vp / conc, vDil: vp - c.target * vp / conc } : null;
+  };
+  let x = solve(r.conc);
+  if (x) return { ...o, ...x, finalConc: c.target, status: x.vPrep > c.prepVol ? ['warn', `Preparar ${String(x.vPrep).replace('.', ',')} µL`] : ['ok', 'OK'] };
+  if (c.minVol * r.conc / c.target <= c.maxVol) return neat('Próximo do alvo: usar DNA puro');   // limitação é a água, não o DNA
+  for (const f of [2, 5, 10, 20, 50]) {
+    if (r.conc / f <= c.target) break;
+    x = solve(r.conc / f);
+    if (x) return { ...o, ...x, predil: f, finalConc: c.target, status: ['warn', `Pré-diluir 1:${f} (${String(c.minVol).replace('.', ',')} µL DNA + ${String(c.minVol * (f - 1)).replace('.', ',')} µL água)`] };
+  }
+  return { ...o, status: ['bad', 'Fora da faixa: diluir manualmente'] };
+}
+/* posições na placa de reação: itens do robô na ordem do TXT; manuais no fim (ou na ordem) */
+function assignReactionWells(rows, manualAtEnd) {
+  const robot = rows.filter(r => r.source !== 'manual'), man = rows.filter(r => r.source === 'manual');
+  const order = manualAtEnd ? [...robot, ...man] : rows.slice();
+  return order.map((r, i) => ({ ...r, dest: i + 1, destWell: wellName(i + 1) }));
+}
+
+/* ---------- QIAgility: relatório pós-corrida (Post-Run Report) ---------- */
+const VOL_RE = /^(\d+(?:[.,]\d+)?)\s*(?:[µμu\uFFFD]|ï¿½|Âµ)?l\s+(.+)$/i;  // µl pode chegar como µ, μ, u ou caractere inválido (codificação do Windows)
+function parsePostRun(rows) {
+  const all = rows.map(r => r.text).join('\n');
+  const g = re => ((all.match(re) || [])[1] || '').trim();
+  const info = {
+    qasFile: g(/([\w.\-]+\.QAS)\b/i), user: g(/Username\s*:\s*(\S+)/), version: g(/QIAgility Version\s*([\d.]+(?:\s*\(Build\s*\d+\))?)/),
+    serial: g(/serial number\s*:\s*(\S+)/i), start: g(/Start time\s*:\s*([^\n]*?(?:AM|PM))/i), stop: g(/Stop Time\s*:\s*([^\n]*?(?:AM|PM))/i),
+    duration: g(/Duration\s*:\s*([\d:]+)/), position: g(/Position\s*:\s*([^\n]+)/), reportName: g(/^(\S+ Report \d{4}-\d{2}-\d{2}_[\d-]+)/m)
+  };
+  const hi = rows.findIndex(r => /\bExpected\b/.test(r.text) && /\bActual\b/.test(r.text));
+  const wells = [];
+  if (hi >= 0) {
+    const H = rows[hi].items, hx = w => (H.find(i => i.str.startsWith(w)) || {}).x;
+    const X = { id: hx('ID'), exp: hx('Expected'), act: hx('Actual'), conc: hx('Conc'), max: hx('Max') };
+    if (X.id == null || X.exp == null || X.act == null) return { info, wells, tasks: [], error: 'Cabeçalho da tabela não reconhecido' };
+    const b1 = (X.id + X.exp) / 2, b2 = (X.exp + X.act) / 2, b3 = (X.act + (X.conc ?? X.act + 100)) / 2, b4 = ((X.conc ?? b3) + (X.max ?? b3 + 50)) / 2;
+    let end = rows.findIndex((r, i) => i > hi && /Indicates wells|Reaction steps|Task list/i.test(r.text)); if (end < 0) end = rows.length;
+    const region = rows.slice(hi + 1, end).filter(r => !/Report \d{4}-|^file:\/\/|Page \d+ of/.test(r.text));
+    const first = region.findIndex(r => /[µμ]l\b/.test(r.text) || r.items.some(i => i.x < b1 && /^[A-P]\d{1,2}$/.test(i.str)));
+    if (first > 0) region.splice(0, first);
+    const anchors = region.filter(r => r.items.some(i => i.x < b1 && /^[A-P]\d{1,2}$/.test(i.str)));
+    anchors.forEach(a => wells.push({ anchor: a, rows: [] }));
+    region.forEach(r => {
+      if (!wells.length) return;
+      let best = wells[0]; wells.forEach(w => { if (Math.abs(w.anchor.y - r.y) < Math.abs(best.anchor.y - r.y)) best = w; });
+      best.rows.push(r);
+    });
+    wells.forEach(w => {
+      const its = w.rows.sort((a, b) => a.y - b.y).flatMap(r => r.items.map(i => ({ ...i, ry: r.y })));
+      const zone = (lo, hi2) => its.filter(i => i.x >= lo && i.x < hi2);
+      const left = zone(-1e9, b1); w.well = (left.find(i => /^[A-P]\d{1,2}$/.test(i.str)) || {}).str;
+      w.id = left.filter(i => !/^[A-P]\d{1,2}$/.test(i.str) || i.ry !== w.anchor.y || i !== left.find(j => /^[A-P]\d{1,2}$/.test(j.str))).map(i => i.str).join('');
+      const contents = list => { const out = []; let cur = null, y = null;
+        list.forEach(i => { if (i.ry !== y) { if (cur) out.push(cur); cur = { text: i.str }; y = i.ry; } else cur.text += ' ' + i.str; });
+        if (cur) out.push(cur);
+        const res = []; out.forEach(o => { const m = o.text.match(VOL_RE); if (m) res.push({ vol: numBR(m[1]), name: m[2].replace(/\s+/g, '') }); else if (res.length) res[res.length - 1].name += o.text.replace(/\s+/g, ''); });
+        return res; };
+      w.expected = contents(zone(b1, b2)); w.actual = contents(zone(b2, b3));
+      const cz = zone(b3, b4); w.conc = numBR((cz.find(i => /^\d+[.,]\d+$/.test(i.str)) || {}).str); w.adjusted = cz.some(i => i.str === '*');
+      const rz = zone(b4, 1e9); const nums = rz.filter(i => /^\d+([.,]\d+)?$/.test(i.str)).map(i => numBR(i.str));
+      w.maxVol = nums[0] ?? null; w.finalVol = nums[1] ?? null;
+      w.status = rz.filter(i => /^[A-Za-z]/.test(i.str) && !/^[µμu]l$/i.test(i.str)).map(i => i.str).join(' ');
+      delete w.anchor; delete w.rows;
+    });
+  }
+  const ti = rows.findIndex(r => /Task list/i.test(r.text)), te = rows.findIndex((r, i) => i > ti && /Program Settings/i.test(r.text));
+  const tasks = ti < 0 ? [] : rows.slice(ti + 1, te < 0 ? undefined : te).map(r => r.text.trim()).filter(t => t && !/Report \d{4}-|^file:\/\/|Page \d+ of/.test(t));
+  return { info, wells: wells.filter(w => w.well), tasks };
+}
+/* Relatório pós-corrida em HTML (.htm salvo pelo QIAgility): tabela estruturada, leitura direta das células */
+function htmlText(h) {
+  return String(h || '').replace(/\s+/g, ' ').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/[ \t\r]+/g, ' ')
+    .split('\n').map(x => x.trim()).join('\n').trim();
+}
+function parsePostRunHtml(html) {
+  const text = htmlText(html);
+  const g = re => ((text.match(re) || [])[1] || '').trim();
+  const info = {
+    qasFile: g(/([\w.\-]+\.QAS)\b/i), user: g(/Username\s*:\s*(\S+)/), version: g(/QIAgility Version\s*([\d.]+(?:\s*\(Build\s*\d+\))?)/),
+    serial: g(/serial number\s*:\s*(\S+)/i) || (/virtual mode/i.test(text) ? 'modo virtual' : ''),
+    start: g(/Start time\s*:\s*([^\n]*?(?:AM|PM))/i), stop: g(/Stop Time\s*:\s*([^\n]*?(?:AM|PM))/i),
+    duration: g(/Duration\s*:\s*([\d:]+)/), position: g(/Position\s*:\s*(.+?\))/), reportName: (html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '',
+    virtual: /virtual mode/i.test(text)
+  };
+  const wells = [];
+  const start = html.search(/Expected\s+Contents/i);
+  if (start >= 0) {
+    const end = html.indexOf('</TABLE>', start) >= 0 ? html.toUpperCase().indexOf('</TABLE>', start) : html.length;
+    const rows = html.slice(start, end).split(/<tr[\s>]/i).slice(1);
+    rows.forEach(r => {
+      const cells = [...r.matchAll(/<td[^>]*>([\s\S]*?)(?=<\/td>|<td[\s>]|$)/gi)].map(m => htmlText(m[1]));
+      if (cells.length < 8 || !/^[A-P]\d{1,2}$/.test(cells[0])) return;
+      const contents = t => t.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(VOL_RE); return m ? { vol: numBR(m[1]), name: m[2].replace(/\s+/g, '') } : null; }).filter(Boolean);
+      wells.push({ well: cells[0], id: cells[1].trim(), expected: contents(cells[2]), actual: contents(cells[3]),
+        conc: numBR((cells[4].match(/\d+(?:[.,]\d+)?/) || [])[0]), adjusted: cells[4].includes('*'),
+        maxVol: numBR((cells[5].match(/\d+(?:[.,]\d+)?/) || [])[0]), finalVol: numBR((cells[6].match(/\d+(?:[.,]\d+)?/) || [])[0]), status: cells[7].trim() });
+    });
+  }
+  const ti = html.search(/Task list/i);
+  const tasks = ti < 0 ? [] : [...html.slice(ti, html.search(/Program Settings/i) > ti ? html.search(/Program Settings/i) : undefined).matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)]
+    .map(m => htmlText(m[1]).replace(/\s+/g, ' ').replace(/(\d)\s*(?:\uFFFD|ï¿½|Âµ|μ)l\b/g, '$1 µl')).filter(t => t && !/<table/i.test(t));
+  return { info, wells, tasks, format: 'html' };
+}
+const ilOf = s => { const m = String(s || '').match(/^(\d+)/); return m ? String(+m[1]) : ''; };
+function validatePostRun(items, rep, c, expectedFile) {
+  const out = [], general = [], byWell = {}; rep.wells.forEach(w => byWell[w.well] = w);
+  const tolV = 0.05, tolC = 0.01;
+  if (expectedFile && rep.info.qasFile && rep.info.qasFile.toUpperCase() !== expectedFile.toUpperCase()) general.push(['warn', `Arquivo executado: ${rep.info.qasFile}; o app gerou ${expectedFile}.`]);
+  if (!rep.wells.length) general.push(['bad', 'Nenhum poço encontrado no relatório.']);
+  if (rep.info.virtual) general.push(['warn', 'Relatório gerado em modo virtual (simulação), não em uma corrida real do robô.']);
+  const robot = items.filter(r => r.source === 'stock' || r.source === 'tube' || r.source === 'diluent');
+  robot.forEach(r => {
+    const w = byWell[r.destWell], notes = [];
+    if (!w) { out.push({ item: r, w: null, result: 'bad', notes: ['Poço ausente no relatório'] }); return; }
+    const isDil = r.source === 'diluent';
+    const expDNA = w.expected.find(e => !/^diluent$/i.test(e.name)), expDil = w.expected.find(e => /^diluent$/i.test(e.name));
+    const actDNA = w.actual.find(e => !/^diluent$/i.test(e.name)), actDil = w.actual.find(e => /^diluent$/i.test(e.name));
+    let bad = false, warn = false;
+    if (!isDil) {
+      if (ilOf(w.id) !== ilOf(r.id)) { bad = true; notes.push(`Amostra no poço: ${w.id || '—'}`); }
+      else if (r.code && w.id !== r.code) { warn = true; notes.push(`ID no robô sem o código ${r.code}`); }
+      if (!expDNA) { bad = true; notes.push('Sem DNA esperado'); }
+      else if (r.vDNA != null && Math.abs(expDNA.vol - r.vDNA) > tolV) { warn = true; notes.push(`DNA previsto ${brNum(r.vDNA)} µL, robô ${brNum(expDNA.vol)} µL`); }
+      if (!!w.adjusted !== !!r.adjusted) { warn = true; notes.push(w.adjusted ? 'Robô ajustou o volume (não previsto)' : 'Ajuste previsto não ocorreu'); }
+      if (w.conc != null && r.finalConc && Math.abs(w.conc - r.finalConc) / r.finalConc > tolC) { warn = true; notes.push(`Conc. final ${brNum(w.conc)} vs prevista ${brNum(r.finalConc)} ng/µL`); }
+    } else if (expDNA || w.id) { bad = true; notes.push('Esperado só diluente'); }
+    const same = (a, b) => (!a && !b) || (a && b && Math.abs(a.vol - b.vol) < 0.005 && a.name === b.name);
+    if (!same(expDNA, actDNA) || !same(expDil, actDil)) { bad = true; notes.push('Executado diferente do esperado'); }
+    if (w.finalVol == null || Math.abs(w.finalVol - c.finalVol) > 0.01) { bad = true; notes.push(`Volume final ${w.finalVol ?? '—'} µL`); }
+    if (!/^OK$/i.test(w.status || '')) { bad = true; notes.push(`Status do robô: ${w.status || '—'}`); }
+    out.push({ item: r, w, result: bad ? 'bad' : warn ? 'warn' : 'ok', notes });
+  });
+  const exp = new Set(robot.map(r => r.destWell));
+  rep.wells.filter(w => !exp.has(w.well)).forEach(w => out.push({ item: null, w, result: 'bad', notes: ['Poço executado sem estar previsto'] }));
+  const pending = items.filter(r => r.source === 'manual');
+  const level = general.some(g => g[0] === 'bad') || out.some(o => o.result === 'bad') ? 'bad' : (general.length || out.some(o => o.result === 'warn')) ? 'warn' : 'ok';
+  return { level, rows: out, general, pending };
+}
+
+/* ---------- QIAgility (.QAS) ---------- */
+function qasInfo(xml) {
+  const sockets = [...xml.matchAll(/<Socket>([\s\S]*?)<\/Socket>/g)].map((m, i) => {
+    const b = m[1];
+    return { idx: i + 1, plateId: (b.match(/<PlateID>(.*?)<\/PlateID>/) || [])[1] || '', plateCode: (b.match(/<PlateCode>(.*?)<\/PlateCode>/) || [])[1] || '',
+      roles: [...b.matchAll(/<Role>(.*?)<\/Role>/g)].map(x => x[1]) };
+  });
+  let g = 0; const sampleSlots = [];
+  sockets.forEach(s => s.roles.forEach((role, si) => { if (role === 'Sample') { g++; sampleSlots.push({ group: g, socket: s.idx, plateId: s.plateId, plateCode: s.plateCode, segment: si + 1, wholePlate: s.roles.length === 1 }); } }));
+  const groups = [...xml.matchAll(/<SampleGroup><Index>(\d+)<\/Index>([\s\S]*?)<\/SampleGroup>/g)].map(m => ({ index: +m[1], size: (m[2].match(/<Sample>/g) || []).length }));
+  sampleSlots.forEach(s => { s.size = (groups.find(x => x.index === s.group) || {}).size || (s.wholePlate ? 96 : 8); });
+  const app = xml.match(/<App><Title>(.*?)<\/Title>\s*<Major>(\d+)<\/Major>\s*<Minor>(\d+)<\/Minor>\s*<Revision>(\d+)/);
+  const banks = [...xml.matchAll(/<SampleBank>([\s\S]*?)<\/SampleBank>/g)].map(m => ({ name: (m[1].match(/<BankName>(.*?)<\/BankName>/) || [])[1], role: (m[1].match(/<Role>(.*?)<\/Role>/) || [])[1] }));
+  const rx = [...xml.matchAll(/<Reaction>(?=<ElementType>|<SourceBank>)([\s\S]*?)<\/Reaction>/g)].map(m => m[1]).filter(b => !/<ElementType>Filter/.test(b));
+  const val = (b, t) => ((b || '').match(new RegExp(`<${t}>(.*?)</${t}>`)) || [])[1];
+  const normRx = rx.find(b => val(b, 'NormaliseActive') === '-1');
+  return { sockets, sampleSlots, banks, version: app ? `${app[2]}.${app[3]}.${app[4]}` : '?',
+    defaults: normRx ? { target: numBR(val(normRx, 'NormaliseTo')), finalVol: numBR(val(normRx, 'TotalVol')) } : null,
+    diluentBank: banks.findIndex(b => b.role === 'Diluent') + 1 };
+}
+/* plates: [{key:'PLACA 586', code:'586', slot:<group>}]  items: linhas com dest, source, storeNum, col, row, conc, id */
+function buildQas(template, items, plates, c, now = new Date()) {
+  const nl = template.includes('\r\n') ? '\r\n' : '\n';
+  const info = qasInfo(template);
+  let xml = template;
+  // 1. códigos das placas nos sockets
+  const codeBySocket = {}; plates.forEach(p => { const s = info.sampleSlots.find(x => x.group === p.slot); if (s) codeBySocket[s.socket] = p.code; });
+  let si = 0;
+  xml = xml.replace(/<Socket>([\s\S]*?)<\/Socket>/g, (all, b) => {
+    si++; const slot = info.sampleSlots.find(s => s.socket === si && s.wholePlate);
+    if (!slot) return all;
+    return all.replace(/<PlateCode>.*?<\/PlateCode>/, `<PlateCode>${codeBySocket[si] || ''}</PlateCode>`);
+  });
+  // 2. bancos de amostra: mantém os que não são Sample, recria um banco por trecho contínuo de mesma placa
+  const blocks = [...xml.matchAll(/<SampleBank>[\s\S]*?<\/SampleBank>\r?\n?/g)];
+  const keep = blocks.filter(m => !/<Role>Sample<\/Role>/.test(m[0])).map(m => m[0]);
+  const robot = items.filter(r => r.source === 'stock' || r.source === 'tube').sort((a, b) => a.dest - b.dest);
+  const runs = [];
+  robot.forEach(r => {
+    const p = plates.find(x => x.key === plateKey(r)); const last = runs[runs.length - 1];
+    if (last && last.plate === p && r.dest === last.items[last.items.length - 1].dest + 1) last.items.push(r);
+    else runs.push({ plate: p, items: [r] });
+  });
+  const nameCount = {};
+  const newBanks = runs.map(run => {
+    const base = run.plate.bankBase || 'PL' + run.plate.code; nameCount[base] = (nameCount[base] || 0) + 1;
+    run.bankName = nameCount[base] > 1 ? `${base}_${nameCount[base]}` : base;
+    return `<SampleBank><BankName>${xmlEsc(run.bankName)}</BankName>${nl}<Role>Sample</Role>${nl}<RoleIdx>${run.plate.slot}</RoleIdx>${nl}` +
+      run.items.map(r => `<Sample>${srcIndex(r)}</Sample>${nl}`).join('') + `</SampleBank>${nl}`;
+  });
+  runs.forEach((run, i) => run.bankIndex = keep.length + i + 1);
+  const firstBank = blocks[0].index, lastBlock = blocks[blocks.length - 1], afterBanks = lastBlock.index + lastBlock[0].length;
+  xml = xml.slice(0, firstBank) + keep.join('') + newBanks.join('') + xml.slice(afterBanks);
+  // 3. grupos de amostras (concentrações nas posições da placa)
+  xml = xml.replace(/<SampleGroup><Index>(\d+)<\/Index>([\s\S]*?)<\/SampleGroup>/g, (all, idx) => {
+    const slot = info.sampleSlots.find(s => s.group === +idx); const size = slot?.size || (all.match(/<Sample>/g) || []).length;
+    const p = plates.find(x => x.slot === +idx);
+    const cells = Array.from({ length: size }, () => null);
+    if (p) robot.filter(r => plateKey(r) === p.key).forEach(r => { cells[srcIndex(r) - 1] = r; });
+    return `<SampleGroup><Index>${idx}</Index>${nl}` + cells.map(r => r
+      ? `<Sample><Name>${xmlEsc(r.code || r.id)}</Name>${nl}<ID>${xmlEsc(r.code || r.id)}</ID>${nl}<Conc>${fmtConc(r.conc)}</Conc>${nl}</Sample>${nl}`
+      : `<Sample><Name></Name>${nl}<ID></ID>${nl}<Conc>0</Conc>${nl}</Sample>${nl}`).join('') + `</SampleGroup>`;
+  });
+  // 4. reações
+  const rxBlocks = [...xml.matchAll(/<Reaction>(?=<ElementType>|<SourceBank>)[\s\S]*?<\/Reaction>\r?\n?/g)];
+  const filters = rxBlocks.filter(m => /<ElementType>Filter/.test(m[0]));
+  const steps = rxBlocks.filter(m => !/<ElementType>Filter/.test(m[0])).map(m => m[0]);
+  const tplNorm = steps.find(b => /<NormaliseActive>-1/.test(b)) || DEFAULT_RX;
+  const tplDil = steps.find(b => /<NormaliseActive>0</.test(b)) || tplNorm;
+  const set = (b, tag, v) => b.replace(new RegExp(`<${tag}>.*?</${tag}>`), `<${tag}>${v}</${tag}>`);
+  const out = runs.map(run => {
+    let b = set(tplNorm, 'SourceBank', run.bankIndex);
+    b = set(b, 'DestWell', run.items[0].dest); b = set(b, 'NormaliseActive', -1); b = set(b, 'NormaliseTo', fmtConc(c.target));
+    b = set(b, 'NormaliseAutoAdjust', c.autoAdjust ? -1 : 0); b = set(b, 'DoAllowConcLessThanTarget', c.allowBelow ? -1 : 0);
+    b = set(b, 'SampleVol', fmtConc(c.finalVol)); return set(b, 'TotalVol', fmtConc(c.finalVol));
+  });
+  items.filter(r => r.source === 'diluent').forEach(r => {
+    let b = set(tplDil, 'SourceBank', info.diluentBank || 2); b = set(b, 'DestWell', r.dest); b = set(b, 'NormaliseActive', 0);
+    b = set(b, 'SampleVol', fmtConc(c.finalVol)); out.push(set(b, 'TotalVol', fmtConc(c.finalVol)));
+  });
+  const ordered = out.map((b, i) => ({ b, d: +(b.match(/<DestWell>(\d+)/) || [])[1] })).sort((a, b) => a.d - b.d).map(x => x.b.replace(/\r?\n?$/, nl));
+  if (rxBlocks.length) {
+    const start = rxBlocks[0].index, last = rxBlocks[rxBlocks.length - 1], end = last.index + last[0].length;
+    const head = filters[0] ? filters[0][0] : '', tail = filters[1] ? filters[1][0] : '';
+    xml = xml.slice(0, start) + head + ordered.join('') + tail + xml.slice(end);
+  }
+  // 5. datas
+  const stamp = qasDate(now);
+  xml = xml.replace(/<Created>.*?<\/Created>/, `<Created>${stamp}</Created>`).replace(/<Modified>.*?<\/Modified>/, `<Modified>${stamp}</Modified>`);
+  return { xml, runs: runs.map(r => ({ bank: r.bankName, bankIndex: r.bankIndex, slot: r.plate.slot, first: r.items[0].dest, n: r.items.length })) };
+}
+const TUBE_KEY = 'TUBO R1';
+const plateKey = r => r.source === 'tube' ? TUBE_KEY : `${(r.storeType || 'PLACA').toUpperCase()} ${r.storeNum}`;
+const srcIndex = r => r.source === 'tube' ? (r.tubePos || 1) : wellIndex(r.row, r.col);   // posição dentro do grupo de amostras do QIAgility
+const xmlEsc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtConc = n => (n == null || !isFinite(n)) ? '0' : String(Math.round(n * 10000) / 10000);
+function qasDate(d) {
+  let h = d.getHours(); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()} ${h}:${p(d.getMinutes())}:${p(d.getSeconds())} ${ap}`;
+}
+const DEFAULT_RX = '<Reaction><SourceBank>19</SourceBank>\n<DestRole>Reaction</DestRole>\n<DestIdx>1</DestIdx>\n<DestWell>1</DestWell>\n<NormaliseActive>-1</NormaliseActive>\n<NormaliseTo>7</NormaliseTo>\n<NormaliseAutoAdjust>-1</NormaliseAutoAdjust>\n<DoAllowConcLessThanTarget>-1</DoAllowConcLessThanTarget>\n<PauseTime>0</PauseTime>\n<MagnetUse>0</MagnetUse>\n<MagnetPow>0</MagnetPow>\n<HeaterUse>0</HeaterUse>\n<HeaterPow>0</HeaterPow>\n<ResetDst>0</ResetDst>\n<EjectPos>-1</EjectPos>\n<TakePos>-1</TakePos>\n<ForceWet>0</ForceWet>\n<PreMixCount>1</PreMixCount>\n<ForceMix>0</ForceMix>\n<dstMix>-1</dstMix>\n<dstMixCount>5</dstMixCount>\n<WaitMsg></WaitMsg>\n<ForceNoPickupTip>0</ForceNoPickupTip>\n<Repeats>1</Repeats>\n<AltWithWater>0</AltWithWater>\n<PreserveWellIndices>0</PreserveWellIndices>\n<SampleVol>4.3</SampleVol>\n<TotalVol>4.3</TotalVol>\n</Reaction>\n';
+/* atribuição de placas aos sockets: mantém o socket se o modelo já tiver aquele código */
+function assignSlots(info, plateKeys) {
+  const slots = info.sampleSlots.filter(s => s.wholePlate);
+  const used = new Set(), res = [];
+  plateKeys.forEach(k => { const code = k.split(' ').pop(); const s = slots.find(x => x.plateCode === code && !used.has(x.group)); if (s) { used.add(s.group); res.push({ key: k, code, slot: s.group }); } else res.push({ key: k, code, slot: null }); });
+  res.forEach(p => { if (p.slot == null) { const s = slots.find(x => !used.has(x.group)); if (s) { used.add(s.group); p.slot = s.group; } } });
+  return res;
+}
+if (typeof module !== 'undefined') module.exports = { TUBE_KEY, srcIndex, itemsToRows, parsePostRun, parsePostRunHtml, validatePostRun, initials, sampleCode, parseLimsTxt, itemsToLines, parseMapLines, parseMapRow, consolidate, normalizeAuto, normalizeBench, assignReactionWells, qasInfo, buildQas, assignSlots, wellName, wellIndex, plateKey };
+
+const KITS_FILE = {"atualizadoEm": "12/11/2026", "kits": [{"id": "alltype-ngs-11-loci-meia", "nome": "Altype NGS 11 Loci - meia receita", "versao": "0.3", "descricao": "Genotipagem de 11 loci HLA (HLA-A, -B, -C, -DRB1, -DRB345, -DQB1, -DPB1, -DQA1, -DPA1) com amplificação multiplex) - (meia receita).", "qc": {"concMinima": 7, "razao260280Min": 1.6, "razao260280Max": 2.1}, "normalizacao": {"concAlvo": 7, "volumeFinal": 4.3, "modoPadrao": "qiagility", "volumeMinimoRobo": 1, "volumeMortoDiluente": 15, "abaixoDoAlvoUsarPuro": true, "ajusteAutomatico": true, "itensManuaisNoFim": true, "bancada": {"volumePreparo": 20, "volumeMinimo": 1, "volumeMaximo": 100}}, "masterMix": {"nome": "Alltype multiplex", "volumeReacao": 10, "volumeDNA": 4.3, "excedentePercentual": 15, "reagentes": [{"nome": "Alltype Buffer", "volumePorAmostra": 2}, {"nome": "AllType dNTP", "volumePorAmostra": 0.8}, {"nome": "AllType Primer", "volumePorAmostra": 2.5}, {"nome": "AllType Polimerase", "volumePorAmostra": 0.4}]}, "termociclagem": [{"etapa": "Desnaturação inicial", "temperatura": "95 °C", "tempo": "3 min", "ciclos": "1"}, {"etapa": "Desnaturação", "temperatura": "98 °C", "tempo": "20 s", "ciclos": "30"}, {"etapa": "Anelamento", "temperatura": "65 °C", "tempo": "15 s", "ciclos": ""}, {"etapa": "Extensão", "temperatura": "68 °C", "tempo": "6 min", "ciclos": ""}, {"etapa": "Extensão final", "temperatura": "68 °C", "tempo": "10 min", "ciclos": "1"}, {"etapa": "Manutenção", "temperatura": "4 °C", "tempo": "∞", "ciclos": ""}], "avisos": ["Reagentes, volumes e termociclagem de exemplo: substitua pelos do kit validado."], "posPcr": {"limpezaAmplicons": {"nome": "Purificação AMPure 0,6×", "volumeAmostra": 10, "razaoBeads": 0.6, "volumeEtanol": 50, "lavagensEtanol": 2, "etanolPercentual": 75, "volumeEluicao": 13.5, "volumeTransferencia": 12.5, "excedentePercentual": 10, "reagentes": {"beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE"}, "tempos": {"ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1}, "excedenteEtanolPercentual": 20}, "quantificacao": {"nome": "Quantificação dos amplicons purificados", "metodo": "Qubit dsDNA BR", "volumeInput": 1, "massaAlvo": 50, "volumeFinal": 17.5, "diluente": "Água livre de nuclease", "volumeMinimo": 1, "casasDecimais": 1, "fracaoAmostragem": 0.3, "fracaoFaixa": 0.15, "faixaMin": 20, "faixaMax": 50, "qubit": {"padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10}, "reagentes": {"kit": "Qubit dsDNA BR Assay Kit"}, "tempos": {"incubacaoMin": 2}}, "mixFragmentacao": {"nome": "Mix de fragmentação", "volumeAmostra": 17.5, "excedentePercentual": 15, "reagentes": [{"nome": "AllType Fragmentase", "volumePorAmostra": 4.5}, {"nome": "AllType Fragmentation Buffer", "volumePorAmostra": 2.5}], "avisos": ["Mix viscoso: homogeneizar bem por pipetagem no preparo e na dispensação.", "Reagentes e placa no gelo durante toda a manipulação."], "termociclagem": [{"etapa": "Etapa 1", "temperatura": "37 °C", "tempo": "6 min", "ciclos": "1"}, {"etapa": "Etapa 2", "temperatura": "70 °C", "tempo": "10 min", "ciclos": "1"}, {"etapa": "Etapa 3", "temperatura": "4 °C", "tempo": "∞", "ciclos": "1"}]}, "mixLigacao": {"nome": "Mix de ligação", "volumeAmostra": 24.5, "excedentePercentual": 15, "reagentes": [{"nome": "Água Ultrapura", "volumePorAmostra": 12.5}, {"nome": "Alltype Ligase buffer", "volumePorAmostra": 5.0}, {"nome": "Alltype dNTP Mix", "volumePorAmostra": 1.0}, {"nome": "Alltype Ligase Enzyme", "volumePorAmostra": 1.0}, {"nome": "Alltype Nick Repair Pol", "volumePorAmostra": 4.0}], "barcode": {"nome": "AllType Barcode", "volumePorAmostra": 2.0, "placas": ["01", "02", "03", "04"], "conjunto": "alltype-384"}, "termociclagem": [{"etapa": "Etapa 1", "temperatura": "25 °C", "tempo": "15 min", "ciclos": "1"}, {"etapa": "Etapa 2", "temperatura": "72 °C", "tempo": "5 min", "ciclos": "1"}, {"etapa": "Etapa 3", "temperatura": "4 °C", "tempo": "∞", "ciclos": "1"}]}, "selecaoTamanho": {"nome": "Seleção de tamanho (beads em duas etapas)", "volumeAmostra": 50, "selecao": {"volumeBeadsNegativa": 24.25, "volumeTransferencia1": 65.0, "volumeBeadsPositiva": 7.28, "volumeDescarte": 70.0}, "volumeEtanol": 50, "lavagensEtanol": 2, "etanolPercentual": 75, "volumeEluicao": 13.5, "volumeTransferencia": 12.5, "excedentePercentual": 10, "excedenteEtanolPercentual": 20, "reagentes": {"beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE"}, "tempos": {"ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1}}, "mixAmplificacao": {"nome": "Mix de amplificação secundária", "volumeAmostra": 12.5, "textoAmostra": "Biblioteca com tamanho selecionado", "excedentePercentual": 15, "reagentes": [{"nome": "AllType Library Amp Master Mix", "volumePorAmostra": 35.7}, {"nome": "AllType Library Amp Primer Mix", "volumePorAmostra": 1.8}], "termociclagem": [{"etapa": "Etapa 1", "temperatura": "95 °C", "tempo": "5 min", "ciclos": "1"}, {"etapa": "Etapa 2 · desnaturação", "temperatura": "95 °C", "tempo": "15 s", "ciclos": "8"}, {"etapa": "Etapa 2 · anelamento", "temperatura": "58 °C", "tempo": "15 s", "ciclos": ""}, {"etapa": "Etapa 2 · extensão", "temperatura": "70 °C", "tempo": "1 min", "ciclos": ""}, {"etapa": "Etapa 3", "temperatura": "4 °C", "tempo": "∞", "ciclos": "1"}]}, "limpezaBiblioteca": {"nome": "Purificação da biblioteca 1:1", "volumeAmostra": 50, "volumeBeads": 50, "razaoBeads": 1, "volumeEtanol": 50, "lavagensEtanol": 2, "etanolPercentual": 75, "volumeEluicao": 13.5, "volumeTransferencia": 12.5, "excedentePercentual": 10, "excedenteEtanolPercentual": 20, "reagentes": {"beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE"}, "tempos": {"ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1}}, "pool": {"nome": "Pool equimolar", "metodo": "Qubit dsDNA HS", "volumeInput": 1, "volumeMaximo": 10, "volumeMinimo": 1, "casasDecimais": 1, "volumeMinimoPool": 100, "concMinimaPool": 1.4, "referencia": "q1", "diluente": "Low TE", "qubit": {"padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10}, "reagentes": {"kit": "Qubit dsDNA HS Assay Kit"}, "tempos": {"incubacaoMin": 2}}, "limpezaPool": {"nome": "Purificação do pool", "tuboUnico": true, "volumeAmostra": 100, "volumeBeads": 80, "razaoBeads": 0.8, "volumeEtanol": 200, "lavagensEtanol": 2, "etanolPercentual": 75, "volumeEluicao": 25, "volumeTransferencia": 23, "excedentePercentual": 10, "excedenteEtanolPercentual": 20, "reagentes": {"beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE"}, "tempos": {"ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1}}, "poolFinal": {"metodo": "Qubit dsDNA HS", "volumeInput": 1, "alvoNm": 4, "qubit": {"padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10}, "reagentes": {"kit": "Qubit dsDNA HS Assay Kit"}, "tempos": {"incubacaoMin": 2}}}}, {"id": "ngsgo-mx6-meia-receita", "nome": "NGSgo 6 loci - meia receita", "versao": "0.2", "descricao": "Protocolo para amplificação de 6 genes HLA (HLA-A, -B, -C, -DRB1, -DQB1, -DPB1).", "qc": {"concMinima": 5}, "normalizacao": {"concAlvo": 15, "volumeFinal": 4.13, "modoPadrao": "qiagility", "volumeMinimoRobo": 1, "volumeMortoDiluente": 15, "abaixoDoAlvoUsarPuro": true, "ajusteAutomatico": true, "itensManuaisNoFim": true, "bancada": {"volumePreparo": 10, "volumeMinimo": 1, "volumeMaximo": 100}}, "masterMix": {"nome": "Painel", "volumeReacao": 7.5, "volumeDNA": 4.13, "excedentePercentual": 15, "reagentes": [{"nome": "GenDx LongMix (4x)", "volumePorAmostra": 1.87}, {"nome": "NGSgo-Mx6-1 primer", "volumePorAmostra": 0.75}, {"nome": "Enhancer", "volumePorAmostra": 0.75}, {"nome": "Água livre de nuclease", "volumePorAmostra": 0}]}, "termociclagem": [{"etapa": "Desnaturação inicial", "temperatura": "95 °C", "tempo": "3 min", "ciclos": "1"}, {"etapa": "Desnaturação", "temperatura": "98 °C", "tempo": "20 s", "ciclos": "30"}, {"etapa": "Anelamento", "temperatura": "65 °C", "tempo": "15 s", "ciclos": ""}, {"etapa": "Extensão", "temperatura": "68 °C", "tempo": "6 min", "ciclos": ""}, {"etapa": "Extensão final", "temperatura": "68 °C", "tempo": "10 min", "ciclos": "1"}, {"etapa": "Manutenção", "temperatura": "4 °C", "tempo": "∞", "ciclos": ""}], "avisos": ["Kit de exemplo."]}]};
+let KITS = KITS_FILE.kits;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+const pad2 = n => String(n).padStart(2, '0');
+const fmtBR = (v, d = 1) => v == null ? '' : v.toFixed(d).replace('.', ',');
+
+/* ---------- números aleatórios com semente (mesma semente → mesmos arquivos) ---------- */
+function rng(seed) {
+  let a = (seed >>> 0) || 1;
+  const next = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const R = {
+    next,
+    int: (lo, hi) => lo + Math.floor(next() * (hi - lo + 1)),
+    pick: list => list[Math.floor(next() * list.length)],
+    normal: () => { let u = 0, v = 0; while (!u) u = next(); while (!v) v = next(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); },
+    logn: (median, sd) => median * Math.exp(sd * R.normal()),
+    shuffle: list => { const a2 = list.slice(); for (let i = a2.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [a2[i], a2[j]] = [a2[j], a2[i]]; } return a2; }
+  };
+  return R;
+}
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/* ---------- nomes fictícios (combinações aleatórias) ---------- */
+const FIRST = ['ANA', 'BRUNO', 'CAMILA', 'DANIEL', 'ELISA', 'FABIO', 'GABRIELA', 'HELENA', 'IGOR', 'JULIANA', 'KAREN', 'LUCAS', 'MARINA', 'NATAN', 'OLIVIA', 'PAULO', 'RAFAELA', 'SAMUEL', 'TATIANA', 'VITOR', 'WALESKA', 'YURI', 'ZELIA', 'ANTONIO', 'BEATRIZ', 'CARLOS', 'DEBORA', 'EDUARDO', 'FERNANDA', 'GUSTAVO', 'ISABELA', 'JOAO', 'LETICIA', 'MATEUS', 'NICOLE', 'OTAVIO', 'PRISCILA', 'RODRIGO', 'SOFIA', 'TIAGO'];
+const MIDDLE = ['CRUZ', 'PAZ', 'LUZ', 'SALES', 'REIS', 'NERI', 'VALE', 'SENA'];
+const LAST = ['ALMEIDA', 'BARROS', 'CARVALHO', 'DIAS', 'FARIAS', 'GOMES', 'LIMA', 'MACHADO', 'NOGUEIRA', 'OLIVEIRA', 'PEREIRA', 'QUEIROZ', 'RIBEIRO', 'SANTOS', 'TEIXEIRA', 'VIEIRA', 'MOREIRA', 'CARDOSO', 'ARAUJO', 'COSTA', 'MONTEIRO', 'PINTO', 'ROCHA', 'SOARES', 'FREITAS', 'MEDEIROS', 'CAMPOS', 'BATISTA'];
+const PREP = ['DE', 'DA', 'DOS', 'DAS', 'DO'];
+function fakeName(R) {
+  const w = [R.pick(FIRST)];
+  if (R.next() < 0.35) w.push(R.pick(MIDDLE));
+  if (R.next() < 0.45) w.push(R.pick(PREP));
+  w.push(R.pick(LAST));
+  if (R.next() < 0.5) w.push(R.pick(LAST));
+  return w.join(' ');
+}
+
+/* ---------- arquivos: download e zip ---------- */
+const FILES = {};   // nome → { bytes: Uint8Array, mime }
+const utf8 = s => new TextEncoder().encode(s);
+const latin1 = s => Uint8Array.from(s, c => { const n = c.charCodeAt(0); return n < 256 ? n : 63; });
+function keep(name, bytes, mime) { FILES[name] = { bytes, mime }; return name; }
+function download(name) {
+  const f = FILES[name]; if (!f) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.bytes], { type: f.mime || 'application/octet-stream' })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(entries) {   // zip sem compressão (método "store"): simples e lido por qualquer sistema
+  const parts = [], central = []; let off = 0;
+  const le = (n, size) => { const b = new Uint8Array(size); for (let i = 0; i < size; i++) b[i] = (n >>> (8 * i)) & 0xFF; return b; };
+  entries.forEach(({ name, bytes }) => {
+    const nb = utf8(name), crc = crc32(bytes);
+    const head = [le(0x04034b50, 4), le(20, 2), le(0x0800, 2), le(0, 2), le(0, 2), le(0x21, 2), le(crc, 4), le(bytes.length, 4), le(bytes.length, 4), le(nb.length, 2), le(0, 2), nb];
+    const cen = [le(0x02014b50, 4), le(20, 2), le(20, 2), le(0x0800, 2), le(0, 2), le(0, 2), le(0x21, 2), le(crc, 4), le(bytes.length, 4), le(bytes.length, 4), le(nb.length, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(off, 4), nb];
+    head.forEach(h => { parts.push(h); off += h.length; }); parts.push(bytes); off += bytes.length; central.push(...cen);
+  });
+  const cenSize = central.reduce((a, b) => a + b.length, 0);
+  const end = [le(0x06054b50, 4), le(0, 2), le(0, 2), le(entries.length, 2), le(entries.length, 2), le(cenSize, 4), le(off, 4), le(0, 2)];
+  const all = [...parts, ...central, ...end], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0)); let p = 0; all.forEach(b => { out.set(b, p); p += b.length; });
+  return out;
+}
+function filesBlock(names, zipName, guide) {
+  if (zipName) keep(zipName, zip(names.map(n => ({ name: n, bytes: FILES[n].bytes }))), 'application/zip');
+  return `<ul class="files">${names.map(n => `<li><span><span class="fn">${esc(n)}</span><br><small>${(FILES[n].bytes.length / 1024).toFixed(1)} KB</small></span><button class="btn small" data-dl="${esc(n)}">Baixar</button></li>`).join('')}</ul>
+    ${zipName ? `<div class="row"><button class="btn primary" data-dl="${esc(zipName)}">Baixar tudo (.zip)</button><span class="hint">inclui o roteiro de teste (LEIA-ME.txt)</span></div>` : ''}
+    ${guide ? `<div class="guide"><b>O que conferir no app</b>${guide}</div>` : ''}`;
+}
+
+/* ---------- PDF mínimo (texto em posições fixas, fonte Helvetica) ---------- */
+function pdfText(s) { return '(' + [...s].map(c => { const n = c.charCodeAt(0); if (c === '(' || c === ')' || c === '\\') return '\\' + c; return n < 128 ? c : '\\' + (n < 256 ? n : 63).toString(8).padStart(3, '0'); }).join('') + ')'; }
+function makePdf(pages, W = 841.92, H = 595.32) {   // pages: [[{x, y (do topo), text, size, bold}]]
+  const objs = [];
+  const add = s => { objs.push(s); return objs.length; };
+  const fontR = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const fontB = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const pagesId = objs.length + 1 + pages.length * 2 + 0; // reservado abaixo
+  const pageIds = [];
+  pages.forEach(items => {
+    const body = items.map(i => `BT /${i.bold ? 'F2' : 'F1'} ${i.size || 8} Tf ${i.x.toFixed(2)} ${(H - i.y).toFixed(2)} Td ${pdfText(i.text)} Tj ET`).join('\n');
+    const cId = add(`<< /Length ${latin1(body).length} >>\nstream\n${body}\nendstream`);
+    pageIds.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${fontR} 0 R /F2 ${fontB} 0 R >> >> /Contents ${cId} 0 R >>`));
+  });
+  const pid = add(`<< /Type /Pages /Kids [${pageIds.map(i => i + ' 0 R').join(' ')}] /Count ${pageIds.length} >>`);
+  if (pid !== pagesId) throw new Error('pdf: índice de páginas');
+  const cat = add(`<< /Type /Catalog /Pages ${pid} 0 R >>`);
+  let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'; const offs = [];
+  objs.forEach((o, i) => { offs.push(latin1(out).length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = latin1(out).length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += `trailer\n<< /Size ${objs.length + 1} /Root ${cat} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return latin1(out);
+}
+
+/* ---------- PRÉ-PCR · 1: bateria (TXT do LIMS + mapas PDF) ---------- */
+const PRE_SCEN = {
+  completa: { t: 'Bateria completa', d: 'Amostras típicas, controle positivo (microtubo) e negativo. Inclui casos de ajuste do robô.', n: 30, maps: 2, plates: 2,
+    quirks: ['abaixo', 'diluente', 'branco'] },
+  cheia: { t: 'Placa cheia (94 + 2)', d: '96 reações: testa o limite da placa e várias placas de estoque.', n: 94, maps: 3, plates: 4, quirks: ['abaixo', 'diluente'] },
+  pequena: { t: 'Bateria pequena', d: '8 amostras num mapa e numa placa de estoque.', n: 8, maps: 1, plates: 1, quirks: [] },
+  pendencias: { t: 'Pendências da consolidação', d: 'Amostra só na lista, amostra só no mapa, iniciais diferentes, ordem trocada e IL repetido.', n: 20, maps: 2, plates: 2,
+    quirks: ['soTxt', 'soMapa', 'iniciais', 'ordem', 'duplicada'] },
+  qualidade: { t: 'Qualidade e ajustes do DNA', d: 'Concentrações abaixo do alvo, 260/280 fora da faixa, DNA < 1 µL e diluente < 1 µL.', n: 24, maps: 1, plates: 2,
+    quirks: ['abaixo', 'diluente', 'r260', 'altas'] }
+};
+const REP_SCEN = {
+  ok: { t: 'Corrida sem erros', d: 'Executado igual ao esperado em todos os poços.' },
+  desvios: { t: 'Com desvios', d: 'Um poço com volume diferente, um com status de erro, um ausente e duas amostras trocadas.' },
+  ajuste: { t: 'Ajuste não previsto', d: 'O robô marca * num poço que o app não previa (e o contrário em outro).' }
+};
+const PKG_SCEN = {
+  uma: { t: 'Uma bateria', d: 'Pacote completo, validação OK. Use também para testar rodadas parciais (ex.: 48 + 46).' },
+  duas: { t: 'Duas baterias para unir', d: 'Duas baterias pequenas do mesmo kit para unir numa rodada.', sizes: [20, 14] },
+  problemas: { t: 'Bateria com problemas', d: 'Poços com validação “conferir”/“erro”, poços manuais e sem relatório pós-corrida.' },
+  outroKit: { t: 'Kit diferente', d: 'Uma bateria do kit escolhido e outra de outro kit: o app deve avisar.', sizes: [12, 10] }
+};
+function scenRadios(el, scen, name, first) {
+  el.innerHTML = Object.entries(scen).map(([k, s], i) => `<label><input type="radio" name="${name}" value="${k}" ${(first ? k === first : i === 0) ? 'checked' : ''}><span><b>${esc(s.t)}</b><small>${esc(s.d)}</small></span></label>`).join('');
+}
+
+function genBatch(opts) {
+  const R = rng(opts.seed), q = new Set(opts.quirks || []);
+  const [dd, mm, yyyy] = opts.date.split('/');
+  const dcode = `${dd}${mm}${yyyy}`, n = opts.n;
+  const usedIL = new Set(), newIL = () => { let v; do v = String(R.int(9000000, 9999999)); while (usedIL.has(v)); usedIL.add(v); return v; };
+  // concentrações: lognormal em torno de 35 ng/µL (DNA extraído típico)
+  const samples = Array.from({ length: n }, () => ({ id: newIL(), name: fakeName(R), donor: R.next() < 0.5 ? 'S' : 'N',
+    conc: +clamp(R.logn(35, 0.6), 8.5, 160).toFixed(1), r260: +clamp(1.9 + 0.08 * R.normal(), 1.72, 2.08).toFixed(1) }));
+  const special = R.shuffle(samples.map((_, i) => i)); let sp = 0; const take = () => special[sp++ % n];
+  const notes = [];
+  if (q.has('abaixo') && n >= 3) { const a = take(), b = take(); samples[a].conc = 4.6; samples[b].conc = 6.1; notes.push(`DNA abaixo do alvo (usa puro, sem ajuste): ${samples[a].id} (4,6) e ${samples[b].id} (6,1 ng/µL).`); }
+  if (q.has('diluente') && n >= 3) { const a = take(), b = take(); samples[a].conc = 7.7; samples[b].conc = 7.3; notes.push(`Diluente < 1 µL → DNA puro e ajuste (*): ${samples[a].id} (7,7) e ${samples[b].id} (7,3 ng/µL).`); }
+  if (q.has('altas') && n >= 3) { const a = take(), b = take(); samples[a].conc = 182.4; samples[b].conc = 96.0; notes.push(`DNA < 1 µL → robô pipeta 1 µL e ajusta (*): ${samples[a].id} (182,4) e ${samples[b].id} (96,0 ng/µL).`); }
+  if (q.has('r260') && n >= 3) { const a = take(), b = take(); samples[a].r260 = 1.4; samples[b].r260 = 2.4; notes.push(`260/280 fora da faixa: ${samples[a].id} (1,4) e ${samples[b].id} (2,4).`); }
+  if (q.has('branco') && n >= 2) { const a = take(); samples[a].name = `${R.pick(FIRST)} DE ${R.pick(LAST)} BRANCO`; notes.push(`Sobrenome BRANCO: ${samples[a].id} deve continuar como amostra (não é controle).`); }
+  // estoque: placas 901, 902… preenchidas por coluna a partir de uma posição sorteada
+  const per = Math.ceil(n / opts.plates);
+  samples.forEach((s, i) => { s.store = { type: 'PLACA', num: String(901 + Math.floor(i / per)) }; });
+  for (let p = 0; p < opts.plates; p++) {
+    const group = samples.filter(s => s.store.num === String(901 + p)), start = R.int(0, Math.max(0, 96 - group.length));
+    group.forEach((s, j) => { const w = wellName(start + j + 1); s.store.row = w[0]; s.store.col = w.slice(1); });
+  }
+  // mapas: SEQ contínua, amostras divididas em blocos
+  const mapCodes = Array.from({ length: opts.maps }, (_, i) => `SIM${dcode}${opts.maps === 1 ? 'PL01' : ['CT', 'PL', 'EX', 'AM'][i] + pad2(i + 1)}`);
+  const perMap = Math.ceil(n / opts.maps);
+  const mapRows = mapCodes.map(() => []);
+  samples.forEach((s, i) => { s.seq = i + 1; s.map = Math.floor(i / perMap); mapRows[s.map].push(s); });
+  // lista do LIMS: mesma ordem + controles no fim
+  let txt = samples.map(s => ({ id: s.id, name: s.name }));
+  if (q.has('soTxt') && n >= 4) { const s = samples[n - 1]; mapRows[s.map] = mapRows[s.map].filter(x => x !== s); notes.push(`${s.id} está só na lista do LIMS: o app pede placa, posição e concentração.`); }
+  if (q.has('soMapa') && n >= 4) { const s = samples[n - 2]; txt = txt.filter(x => x.id !== s.id); notes.push(`${s.id} está só no mapa: o app aponta como pendência.`); }
+  if (q.has('iniciais') && n >= 4) { const s = samples[2]; const t = txt.find(x => x.id === s.id); if (t) t.name = t.name.split(' ').filter((_, i, a) => i === 0 || i === a.length - 1).join(' ') + ' JUNIOR'; notes.push(`${s.id}: iniciais diferentes entre lista e mapa.`); }
+  if (q.has('ordem') && n >= 6) { const i = 4; [txt[i], txt[i + 1]] = [txt[i + 1], txt[i]]; notes.push(`Ordem trocada na lista: ${txt[i].id} e ${txt[i + 1].id} (posição × SEQ).`); }
+  if (q.has('duplicada') && n >= 6 && opts.maps > 1) { const s = samples[0]; mapRows[opts.maps - 1].push({ ...s, seq: n + 1 }); notes.push(`${s.id} aparece em dois mapas (e com SEQ fora da sequência).`); }
+  const cp = { id: newIL(), conc: 50 };
+  txt.push({ id: cp.id, name: 'CONTROLE POSITIVO' }, { id: '0', name: 'CONTROLE NEGATIVO' });
+  notes.unshift(`Controle positivo ${cp.id} (microtubo no bloco R1): informe ${cp.conc} ng/µL quando o app pedir. Controle negativo: só diluente.`);
+  return { dcode, mapCodes, mapRows, txt, samples, cp, notes };
+}
+function mapPdf(code, rows, R) {
+  const pages = [], per = 30;
+  const X = { seq: 22, am: 44, il: 104, name: 150, don: 352, conc: 378, r: 414, seq2: 450, mk: [472, 486, 500, 518, 534], type: 552, num: 590, col: 622, row: 648, kit: 668 };
+  for (let p = 0; p * per < Math.max(rows.length, 1); p++) {
+    const it = [
+      { x: 22, y: 36, text: 'DADOS SIMULADOS PARA TESTE - NAO SAO PACIENTES', size: 11, bold: true },
+      { x: 22, y: 52, text: 'Laboratorio de demonstracao - Bancada NGS', size: 9 },
+      { x: 22, y: 70, text: 'Rotina de Trabalho de Amplificacao (simulada)', size: 9 }, { x: 640, y: 70, text: code, size: 11, bold: true },
+      { x: 22, y: 92, text: 'SEQ', size: 7.5, bold: true }, { x: 44, y: 92, text: 'NºAmostra', size: 7.5, bold: true }, { x: 104, y: 92, text: 'IL', size: 7.5, bold: true },
+      { x: 150, y: 92, text: 'Identificação', size: 7.5, bold: true }, { x: 346, y: 92, text: 'Doador', size: 7.5, bold: true }, { x: 378, y: 92, text: 'ng/ul', size: 7.5, bold: true },
+      { x: 410, y: 92, text: '260/280', size: 7.5, bold: true }, { x: 450, y: 92, text: 'SEQ', size: 7.5, bold: true }, { x: 472, y: 92, text: 'A  B  DRB1  C  DQB1', size: 7.5, bold: true },
+      { x: 552, y: 92, text: 'Caixa/Placa', size: 7.5, bold: true }, { x: 588, y: 92, text: 'Número', size: 7.5, bold: true }, { x: 616, y: 92, text: 'Col.', size: 7.5, bold: true },
+      { x: 644, y: 92, text: 'Fila', size: 7.5, bold: true }, { x: 672, y: 92, text: 'Kit', size: 7.5, bold: true }];
+    rows.slice(p * per, p * per + per).forEach((s, i) => {
+      const y = 110 + i * 15, seq = pad2(s.seq);
+      it.push({ x: X.seq, y, text: seq }, { x: X.am, y, text: `SIM${String(s.id).slice(-5)}${s.store.row}${s.store.col}` }, { x: X.il, y, text: s.id }, { x: X.name, y, text: s.name },
+        { x: X.don, y, text: s.donor }, { x: X.conc, y, text: fmtBR(s.conc) }, { x: X.r, y, text: fmtBR(s.r260) }, { x: X.seq2, y, text: seq });
+      X.mk.forEach((x, j) => { if (j < 3 || R.next() < 0.8) it.push({ x, y, text: 'X' }); });
+      it.push({ x: X.type, y, text: s.store.type }, { x: X.num, y, text: s.store.num }, { x: X.col, y, text: s.store.col }, { x: X.row, y, text: s.store.row }, { x: X.kit, y, text: 'EXTRATOR-SIM' });
+    });
+    it.push({ x: 22, y: 575, text: `Página ${p + 1} · arquivo gerado pelo simulador da Bancada NGS`, size: 7 });
+    pages.push(it);
+  }
+  return makePdf(pages);
+}
+function genPre() {
+  const scen = document.querySelector('input[name=pre]:checked').value, S = PRE_SCEN[scen];
+  const opts = { seed: +$('#pre-seed').value || 1, n: clamp(+$('#pre-n').value || S.n, 1, 94), maps: clamp(+$('#pre-maps').value || S.maps, 1, 4), plates: clamp(+$('#pre-plates').value || S.plates, 1, 4), date: $('#pre-date').value || todayBR(), quirks: S.quirks };
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(opts.date)) { toast('Data no formato dd/mm/aaaa'); return; }
+  const B = genBatch(opts), R = rng(opts.seed + 7);
+  Object.keys(FILES).filter(k => /^(IMPORTAR_|MAPA_|simulado_SIM|LEIA-ME\.txt$)/.test(k)).forEach(k => delete FILES[k]);
+  const names = [];
+  const batchName = B.mapCodes.reduce((acc, c, i) => i === 0 ? c : acc + c.replace(`SIM${B.dcode}`, ''), '');
+  names.push(keep(`IMPORTAR_${batchName}.txt`, latin1(B.txt.map(t => `${t.id}_${t.name}`).join('\r\n') + '\r\n'), 'text/plain'));
+  B.mapCodes.forEach((c, i) => names.push(keep(`MAPA_${c}.pdf`, mapPdf(c, B.mapRows[i], R), 'application/pdf')));
+  const guide = `<ol><li>No pré-PCR, comece uma corrida real e carregue a lista (.txt) e ${B.mapCodes.length > 1 ? 'os ' + B.mapCodes.length + ' mapas' : 'o mapa'} (.pdf) na etapa “Bateria de testes”.</li>${B.notes.map(n => `<li>${esc(n)}</li>`).join('')}
+    <li>Na normalização, gere o .QAS e traga-o para a seção 2 desta página para simular o relatório do robô.</li></ol>`;
+  names.push(keep('LEIA-ME.txt', utf8(`Cenário: ${S.t}\nSemente: ${opts.seed} · ${opts.n} amostras · ${opts.maps} mapa(s) · ${opts.plates} placa(s)\n\n` + ['Carregue a lista e os mapas na etapa Bateria de testes do pré-PCR.', ...B.notes, 'Gere o .QAS na normalização e use a seção 2 do simulador para o relatório pós-corrida.'].map(x => '- ' + x).join('\n') + '\n'), 'text/plain'));
+  $('#pre-out').innerHTML = filesBlock(names.filter(n => n !== 'LEIA-ME.txt'), `simulado_${batchName}.zip`, guide);
+  FILES[`simulado_${batchName}.zip`] = { bytes: zip(names.map(n => ({ name: n, bytes: FILES[n].bytes }))), mime: 'application/zip' };
+}
+
+/* ---------- PRÉ-PCR · 2: relatório pós-corrida a partir do .QAS ---------- */
+let QAS = null;
+function parseQas(xml) {
+  const tag = (b, t) => ((b.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`)) || [])[1] || '').trim();
+  const groups = {}; [...xml.matchAll(/<SampleGroup><Index>(\d+)<\/Index>([\s\S]*?)<\/SampleGroup>/g)].forEach(m => {
+    groups[+m[1]] = [...m[2].matchAll(/<Sample>([\s\S]*?)<\/Sample>/g)].map(x => ({ name: tag(x[1], 'Name'), id: tag(x[1], 'ID'), conc: numBR(tag(x[1], 'Conc')) })); });
+  const banks = [...xml.matchAll(/<SampleBank>([\s\S]*?)<\/SampleBank>/g)].map(m => ({ name: tag(m[1], 'BankName'), role: tag(m[1], 'Role'), roleIdx: +tag(m[1], 'RoleIdx'),
+    samples: [...m[1].matchAll(/<Sample>\s*(\d+)\s*<\/Sample>/g)].map(x => +x[1]) }));
+  const rx = [...xml.matchAll(/<Reaction>(?=<ElementType>|<SourceBank>)([\s\S]*?)<\/Reaction>/g)].map(m => m[1]).filter(b => !/<ElementType>Filter/.test(b))
+    .map(b => ({ bank: +tag(b, 'SourceBank'), dest: +tag(b, 'DestWell'), norm: tag(b, 'NormaliseActive') === '-1', target: numBR(tag(b, 'NormaliseTo')), vol: numBR(tag(b, 'SampleVol')), total: numBR(tag(b, 'TotalVol')),
+      auto: tag(b, 'NormaliseAutoAdjust') === '-1', below: tag(b, 'DoAllowConcLessThanTarget') === '-1' }));
+  const wells = [];
+  rx.forEach(r => {
+    const bank = banks[r.bank - 1]; if (!bank) return;
+    if (!r.norm) { wells.push({ dest: r.dest, id: '', dil: r.total, dna: 0, conc: null, adjusted: false, total: r.total }); return; }
+    bank.samples.forEach((pos, k) => {
+      const s = (groups[bank.roleIdx] || [])[pos - 1] || { id: '?', conc: 0 };
+      wells.push({ dest: r.dest + k, bank: bank.name, ...robotNormalize(s, r) });
+    });
+  });
+  const tasks = [...new Set(rx.filter(r => r.norm).map(r => banks[r.bank - 1]?.name))].map(n => `Normalize samples of ${n} to conc ${fmtNum(rx[0]?.target ?? 0)} `);
+  const dil = rx.filter(r => !r.norm); if (dil.length) tasks.push(`Inserting ${fmtNum(dil[0].total)} µl Diluent`);
+  return { wells: wells.sort((a, b) => a.dest - b.dest), tasks, banks, n: wells.length };
+}
+const fmtNum = v => String(Math.round(v * 100) / 100);
+// regra do robô (conferida no relatório real): mínimo de 1 µL para DNA e diluente; abaixo do alvo, DNA puro sem ajuste
+function robotNormalize(s, r, minVol = 1) {
+  const T = r.target, V = r.total, c = s.conc;
+  if (!(c > 0) || c <= T) return { id: s.id, dna: V, dil: 0, conc: c || 0, adjusted: false, total: V };
+  let dna = Math.round(T * V / c * 100) / 100;
+  if (dna < minVol) return { id: s.id, dna: minVol, dil: Math.round((V - minVol) * 100) / 100, conc: c * minVol / V, adjusted: true, total: V };
+  if (V - dna < minVol) return { id: s.id, dna: V, dil: 0, conc: c, adjusted: true, total: V };
+  return { id: s.id, dna, dil: Math.round((V - dna) * 100) / 100, conc: T, adjusted: false, total: V };
+}
+function genReport() {
+  if (!QAS) { toast('Carregue um arquivo .QAS'); return; }
+  const scen = document.querySelector('input[name=rep]:checked').value, R = rng(+$('#rep-seed').value || 1), virtual = $('#rep-virtual').checked;
+  const P = parseQas(QAS.xml), wells = P.wells.map(w => ({ ...w, act: { dna: w.dna, dil: w.dil }, status: 'OK', show: true, expAdj: w.adjusted }));
+  const notes = [], samp = R.shuffle(wells.filter(w => w.id));
+  if (scen === 'desvios' && samp.length >= 4) {
+    const [a, b, c, d] = samp;
+    a.act = { dna: Math.max(0, Math.round((a.dna - 0.6) * 100) / 100), dil: a.dil }; a.status = 'Error'; notes.push(`${wellName(a.dest)}: volume executado diferente do esperado e status de erro → “Erro”.`);
+    b.status = 'Liquid level error'; notes.push(`${wellName(b.dest)}: status do robô diferente de OK → “Erro”.`);
+    c.show = false; notes.push(`${wellName(c.dest)}: poço ausente no relatório → “Erro”.`);
+    if (samp[4]) { const e = samp[4]; [d.id, e.id] = [e.id, d.id]; notes.push(`${wellName(d.dest)} e ${wellName(e.dest)}: amostras trocadas → “Erro” por amostra diferente no poço.`); }
+  }
+  if (scen === 'ajuste' && samp.length >= 2) {
+    const a = samp.find(w => !w.adjusted), b = samp.find(w => w.adjusted);
+    if (a) { a.adjusted = true; notes.push(`${wellName(a.dest)}: robô marca ajuste (*) não previsto → “Conferir”.`); }
+    if (b) { b.adjusted = false; notes.push(`${wellName(b.dest)}: ajuste previsto não ocorreu → “Conferir”.`); }
+  }
+  if (!notes.length) notes.push('Todos os poços devem sair “OK”. Poços com * são os ajustes previstos pelo app (DNA < 1 µL ou diluente < 1 µL).');
+  if (virtual) notes.push('O app avisa que o relatório é de modo virtual.');
+  const now = new Date(), stamp = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}_${pad2(now.getHours())}-${pad2(now.getMinutes())}-${pad2(now.getSeconds())}`;
+  const base = QAS.name.replace(/\.(qas|txt|xml)$/i, '').replace(/\.QAS$/i, ''), title = `${base} Report ${stamp}`;
+  const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const t12 = d => { const h = d.getHours() % 12 || 12; return `${pad2(d.getDate())} ${mon[d.getMonth()]} ${d.getFullYear()} ${pad2(h)}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())} ${d.getHours() < 12 ? 'AM' : 'PM'}`; };
+  const startT = new Date(now.getTime() - (60 + wells.length * 20) * 1000), dur = Math.round((now - startT) / 1000);
+  const ul = v => `${fmtNum(v)} µl`;
+  const contents = (dna, dil, id) => [dil > 0 ? `${ul(dil)} Diluent` : '', dna > 0 ? `${ul(dna)} ${id}` : ''].filter(Boolean).join('<BR>');
+  const rowsHtml = wells.filter(w => w.show).map(w => `        <TR align=center>
+          <TD>${wellName(w.dest)}</TD>
+          <TD>${w.id ? esc(w.id) : '&nbsp;'}</TD>
+          <TD align=left>${contents(w.dna, w.dil, w.id)}</TD>
+          <TD align=left>${contents(w.act.dna, w.act.dil, w.id)}</TD>
+          <TD>${w.id ? (w.conc.toFixed(4) + (w.adjusted ? ' *' : '')) : '&nbsp;'}</TD>
+          <TD>${ul(w.total)}</TD>
+          <TD>${ul(w.total)}</TD>
+          <TD>${esc(w.status)}</TD>
+        </TR>`).join('\n');
+  const html = `<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<!-- ARQUIVO SIMULADO pelo simulador da Bancada NGS (formato do relatório pós-corrida do QIAgility), apenas para teste -->
+<HTML><HEAD><TITLE>${esc(title)}</TITLE>
+<META content="text/html; charset=windows-1252" http-equiv=Content-Type></HEAD>
+<BODY>
+<TABLE width="100%" align=center><TBODY><TR><TH vAlign=bottom align=left>Post-Run Report (SIMULADO)</TH></TR></TBODY></TABLE>
+<TABLE width="90%" align=center><TBODY>
+  <TR><TD width="20%">Runfile</TD><TD>Filename : C:\\Simulador\\${esc(QAS.name)} <BR>Report : C:\\Simulador\\Reports\\${esc(title)}.htm <BR>Username : <B>sim</B> </TD></TR>
+  <TR><TD>Software Version</TD><TD>Simulador Bancada NGS (formato QIAgility Version 4.18.1 (Build 06)) </TD></TR>
+  <TR><TD>Instrument Details</TD><TD>${virtual ? '<B>Running in virtual mode</B>' : 'Instrument serial number : SIM-0001'}</TD></TR>
+  <TR><TD>Run Time</TD><TD>Start time : ${t12(startT)} <BR>Stop Time : ${t12(now)} <BR>Duration : ${pad2(Math.floor(dur / 3600))}:${pad2(Math.floor(dur / 60) % 60)}:${pad2(dur % 60)}</TD></TR>
+</TBODY></TABLE>
+<TABLE class=section width="90%" align=center><TBODY><TR><TH colSpan=4 align=left><H2>Reaction Results</H2></TH></TR><TR><TD>
+      <TABLE class=plate width="100%" align=center><TBODY>
+        <TR><TH colSpan=10 align=left><H3>Position : B1 - 96 well plate (vertical) </H3></TH></TR>
+        <TR align=center vAlign=top><TD width="5%"><B>Well</B></TD><TD width="10%"><B>ID</B></TD><TD><B>Expected Contents</B></TD><TD><B>Actual Contents</B></TD><TD width="8%"><B>Conc.</B></TD><TD width="8%"><B>Max Working<BR>Volume</B></TD><TD width="8%"><B>Final<BR>Volume</B></TD><TD width="7%"><B>Status</B></TD></TR>
+${rowsHtml}
+      </TBODY></TABLE>
+<BR>* Indicates wells with adjusted volumes<BR></TD></TR></TBODY></TABLE>
+<TABLE class=section width="90%" align=center><TBODY><TR><TH align=left><H2>Reaction steps / Task list</H2></TH></TR><TR><TD><TABLE class=insert><TBODY>
+${['Turning HEPA Air Filter on', ...P.tasks, 'Turning HEPA Air Filter off'].map(t => `        <TR><TD>${esc(t)}</TD></TR>`).join('\n')}
+</TBODY></TABLE></TD></TR></TBODY></TABLE>
+<TABLE class=section width="90%" align=center><TBODY><TR><TH colSpan=3 align=left><H2>Program Settings</H2></TH></TR></TBODY></TABLE>
+</BODY></HTML>
+`;
+  const name = `${title}.htm`;
+  Object.keys(FILES).filter(k => / Report /.test(k)).forEach(k => delete FILES[k]);
+  keep(name, latin1(html), 'text/html');
+  $('#rep-out').innerHTML = `<div class="banner ok">${P.n} poço(s) lidos do .QAS: ${wells.filter(w => w.id).length} com DNA, ${wells.filter(w => !w.id).length} só diluente, ${wells.filter(w => w.expAdj).length} com ajuste previsto.</div>`
+    + filesBlock([name], null, `<ol><li>No pré-PCR, na etapa de normalização, carregue este relatório (.htm).</li>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ol>`);
+}
+
+/* ---------- PÓS-PCR · 1: pacotes do pré-PCR ---------- */
+let PKGS = [];   // pacotes em uso para as leituras do Qubit
+function genPackage(R, kit, n, batch, dateISO, quirks = new Set()) {
+  const nz = kit.normalizacao || {}, T = +nz.concAlvo || 7, V = +nz.volumeFinal || 4.3;
+  const usedIL = new Set(), newIL = () => { let v; do v = String(R.int(9000000, 9999999)); while (usedIL.has(v)); usedIL.add(v); return v; };
+  const wells = [];
+  for (let i = 0; i < n; i++) {
+    const il = newIL(), conc = +clamp(R.logn(35, 0.6), 3, 160).toFixed(1), rr = robotNormalize({ id: il, conc }, { target: T, total: V });
+    wells.push({ well: wellName(i + 1), pos: i + 1, code: sampleCode(il, initials(fakeName(R))), il, type: 'sample', source: 'stock', stockConc: conc, ratio260280: +clamp(1.9 + 0.08 * R.normal(), 1.7, 2.1).toFixed(1),
+      dnaVol: rr.dna, diluentVol: rr.dil, finalConc: +rr.conc.toFixed(4), adjusted: rr.adjusted, validation: 'ok' });
+  }
+  const cpIL = newIL();
+  wells.push({ well: wellName(n + 1), pos: n + 1, code: sampleCode(cpIL, 'CP'), il: cpIL, type: 'cp', source: 'tube', stockConc: 50, ratio260280: null, dnaVol: 1, diluentVol: +(V - 1).toFixed(2), finalConc: +(50 / V).toFixed(4), adjusted: true, validation: 'ok' });
+  wells.push({ well: wellName(n + 2), pos: n + 2, code: sampleCode('0', 'CN'), il: '0', type: 'cn', source: 'diluent', stockConc: null, ratio260280: null, dnaVol: 0, diluentVol: V, finalConc: 0, adjusted: false, validation: 'ok' });
+  let postRun = { file: `${batch} Report ${dateISO}_10-00-00.htm`, result: 'ok', qasFile: `${batch}.QAS`, robotSerial: 'SIM-0001', start: '', stop: '' };
+  const notes = [];
+  if (quirks.has('problemas')) {
+    const idx = R.shuffle(wells.filter(w => w.type === 'sample').map(w => w.pos - 1)).slice(0, 4);
+    wells[idx[0]].validation = 'warn'; wells[idx[1]].validation = 'bad'; wells[idx[2]].source = 'manual'; wells[idx[2]].validation = 'manual'; wells[idx[3]].source = 'manual'; wells[idx[3]].validation = 'manual';
+    postRun = null;
+    notes.push(`${batch}: ${wells[idx[0]].well} “conferir”, ${wells[idx[1]].well} “erro”, ${wells[idx[2]].well} e ${wells[idx[3]].well} manuais, sem relatório pós-corrida.`);
+  }
+  return { pkg: { schema: 'bancada-ngs/pre-pcr-handoff', version: 1, generatedAt: new Date(Date.now() - R.int(1, 99) * 60000).toISOString(),
+    protocol: { id: kit.id, name: kit.nome, version: kit.versao || '' }, run: { name: batch, batch, operator: 'Técnico simulado', date: dateISO },
+    thermocycler: { id: 'TC-SIM', description: 'Termociclador simulado' },
+    reagents: ((kit.masterMix || {}).reagentes || []).map(r => ({ mix: kit.masterMix.nome, component: r.nome, reagent: r.nome, lot: 'SIM' + R.int(100, 999), expiry: '2027-12-31' })),
+    batch: { mapCodes: [batch], qasFile: `${batch}.QAS` },
+    normalization: { mode: 'qiagility', targetConc: T, finalVol: V, minVol: 1, postRun },
+    pcr: { mix: [(kit.masterMix || {}).nome || ''], reactions: wells.length, reactionVol: (kit.masterMix || {}).volumeReacao || null },
+    plate: { format: 96, order: 'column', wells },
+    steps: [{ id: 'bateria', name: 'Bateria de testes', done: 4, total: 4 }], simulado: true }, notes };
+}
+function genPkgs() {
+  const scen = document.querySelector('input[name=pkg]:checked').value, S = PKG_SCEN[scen], R = rng(+$('#pkg-seed').value || 1);
+  const kit = KITS.find(k => k.id === $('#pkg-kit').value) || KITS[0], other = KITS.find(k => k !== kit);
+  const d = new Date(), iso = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`, dc = `${pad2(d.getDate())}${pad2(d.getMonth() + 1)}${d.getFullYear()}`;
+  const n = clamp(+$('#pkg-n').value || 94, 1, 94), out = [];
+  if (scen === 'uma') out.push(genPackage(R, kit, n, `SIM${dc}A01`, iso));
+  if (scen === 'duas') S.sizes.forEach((m, i) => out.push(genPackage(R, kit, m, `SIM${dc}${['A', 'B'][i]}0${i + 1}`, iso)));
+  if (scen === 'problemas') out.push(genPackage(R, kit, Math.min(n, 40), `SIM${dc}P01`, iso, new Set(['problemas'])));
+  if (scen === 'outroKit') { out.push(genPackage(R, kit, S.sizes[0], `SIM${dc}K01`, iso)); if (other) out.push(genPackage(R, other, S.sizes[1], `SIM${dc}K02`, iso)); }
+  PKGS = out.map(o => o.pkg);
+  Object.keys(FILES).filter(k => k.endsWith('_pre-pcr.json')).forEach(k => delete FILES[k]);
+  const names = PKGS.map(p => keep(`${p.run.batch}_pre-pcr.json`, utf8(JSON.stringify(p, null, 2)), 'application/json'));
+  const g = { uma: ['Carregue o pacote no pós-PCR e siga todas as etapas.', 'Rodada parcial: escolha só as colunas 1–6 (48 poços), conclua; depois Limpar → Nova corrida, carregue o mesmo pacote: os poços já feitos vêm desmarcados.'],
+    duas: ['Carregue os dois pacotes na mesma rodada: o app compacta os poços em sequência e mostra a tabela origem → poço novo na purificação.'],
+    problemas: ['O app lista as divergências da bateria ao carregar o pacote.'], outroKit: ['O app avisa que os pacotes são de kits diferentes.'] }[scen];
+  const notes = [...g, ...out.flatMap(o => o.notes), 'Depois, gere as leituras do Qubit na seção abaixo (usa estes pacotes).'];
+  const zipName = `simulado_pacotes_${scen}.zip`;
+  keep('LEIA-ME-pos.txt', utf8(`Cenário: ${S.t}\n\n` + notes.map(x => '- ' + x).join('\n') + '\n'), 'text/plain');
+  keep(zipName, zip([...names, 'LEIA-ME-pos.txt'].map(n2 => ({ name: n2, bytes: FILES[n2].bytes }))), 'application/zip');
+  $('#pkg-out').innerHTML = filesBlock(names, null, `<ol>${notes.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`) + `<div class="row"><button class="btn primary" data-dl="${zipName}">Baixar tudo (.zip)</button></div>`;
+  $('#pkg-src').textContent = `${PKGS.length} pacote(s) gerado(s) nesta página: ${PKGS.map(p => p.run.batch).join(', ')}.`;
+}
+
+/* ---------- PÓS-PCR · 2: leituras do Qubit ---------- */
+function genQubit() {
+  if (!PKGS.length) { toast('Gere ou carregue pacotes primeiro'); return; }
+  const R = rng(+$('#q-seed').value || 1), br = $('#q-br').value, hs = $('#q-hs').value;
+  const wells = PKGS.flatMap(p => (p.plate?.wells || []).map(w => ({ ...w, code: w.code || sampleCode(w.il, ''), type: w.type || 'sample' })));
+  const samples = wells.filter(w => w.type !== 'cn');
+  // BR: concentração do amplicon purificado acompanha (com ruído) o DNA de entrada
+  const brv = {}; samples.forEach(w => { const base = 22 + 0.35 * Math.min(w.stockConc ?? 35, 90); brv[w.code] = clamp(R.logn(base, 0.28), 4, 75); });
+  const notesBR = [];
+  if (br === 'extremos' && samples.length >= 6) { const s = R.shuffle(samples);
+    [s[0], s[1], s[2]].forEach((w, i) => brv[w.code] = [96.5, 120.2, 143.8][i]); [s[3], s[4]].forEach((w, i) => brv[w.code] = [2.1, 1.6][i]);
+    notesBR.push(`Altas (volume calculado < 1 µL → arredondado para 1 µL): ${s.slice(0, 3).map(w => w.code).join(', ')}.`, `Baixas (volume > 17,5 µL → amplicon puro, massa abaixo de 50 ng): ${s.slice(3, 5).map(w => w.code).join(', ')}.`, 'Só os poços marcados para quantificar recebem leitura: se algum destes não estiver entre eles, marque-o em “Amplicons a quantificar” antes de colar.'); }
+  wells.filter(w => w.type === 'cn').forEach(w => brv[w.code] = 0.12);
+  // HS: bibliotecas finais
+  const hsv = {}; samples.forEach(w => hsv[w.code] = clamp(R.logn(12, hs === 'homogeneo' ? 0.18 : 0.32), 2.5, 40));
+  const s2 = R.shuffle(samples), notesHS = [];
+  if (hs === 'outlier' && s2.length) { hsv[s2[0].code] = 0.9; notesHS.push(`Outlier baixo: ${s2[0].code} (0,9 ng/µL). Compare “Menor concentração” com “Menor sem outliers” e “Q1”.`); }
+  if (hs === 'cauda') { const k = Math.max(2, Math.round(s2.length * 0.18)); s2.slice(0, k).forEach(w => hsv[w.code] = clamp(R.logn(3.2, 0.3), 1.6, 5)); notesHS.push(`${k} bibliotecas na cauda baixa (2–5 ng/µL): Q1 deixa estas sub-representadas.`); }
+  if (hs === 'baixos') { samples.forEach(w => hsv[w.code] = clamp(R.logn(1.4, 0.35), 0.4, 3.5)); notesHS.push('Concentrações baixas: completar até 100 µL deixaria o pool abaixo de 1,4 ng/µL; o app deve avisar.'); }
+  wells.filter(w => w.type === 'cn').forEach(w => hsv[w.code] = 0.06);
+  const fmt2 = v => v.toFixed(2).replace('.', ',');
+  const brText = wells.map(w => `${w.code};${fmt2(brv[w.code])}`).join('\n'), hsText = wells.map(w => `${w.code};${fmt2(hsv[w.code])}`).join('\n');
+  const final = clamp(R.logn(16, 0.25), 6, 40);
+  keep('qubit_BR_amplicons.txt', utf8(brText + '\n'), 'text/plain'); keep('qubit_HS_bibliotecas.txt', utf8(hsText + '\n'), 'text/plain');
+  $('#qubit-out').innerHTML = `<div class="grid2">
+    <div><span class="label">Qubit BR · amplicons purificados (${wells.length})</span><textarea readonly id="ta-br">${esc(brText)}</textarea><div class="row"><button class="btn small" data-copy="ta-br">Copiar</button><button class="btn small" data-dl="qubit_BR_amplicons.txt">Baixar .txt</button></div></div>
+    <div><span class="label">Qubit HS · bibliotecas (${wells.length})</span><textarea readonly id="ta-hs">${esc(hsText)}</textarea><div class="row"><button class="btn small" data-copy="ta-hs">Copiar</button><button class="btn small" data-dl="qubit_HS_bibliotecas.txt">Baixar .txt</button></div></div></div>
+    <div class="banner ok">Pool final (Qubit HS): <b>${fmt2(final)} ng/µL</b> · tamanho médio sugerido: <b>650 pb</b></div>
+    <div class="guide"><b>O que conferir no app</b><ol><li>Na quantificação dos amplicons, cole as leituras BR em “Colar leituras”: só os poços selecionados para quantificar recebem valor.</li>${notesBR.map(n => `<li>${esc(n)}</li>`).join('')}
+    <li>Na quantificação e pool equimolar, cole as leituras HS (todas as bibliotecas).</li>${notesHS.map(n => `<li>${esc(n)}</li>`).join('')}
+    <li>Controle negativo: BR 0,12 e HS 0,06 ng/µL (fica fora do cálculo da referência).</li><li>Na quantificação final, digite a concentração do pool final acima.</li></ol></div>`;
+}
+
+/* ---------- interface ---------- */
+function todayBR() { const d = new Date(); return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`; }
+async function readPkgs(files) {
+  const list = [];
+  for (const f of files) { try { const o = JSON.parse(await f.text()); if (o.schema === 'bancada-ngs/pre-pcr-handoff') list.push(o); else toast(`${f.name}: não é um pacote do pré-PCR`); } catch (e) { toast(`${f.name}: JSON inválido`); } }
+  if (list.length) { PKGS = list; $('#pkg-src').textContent = `${list.length} pacote(s) carregado(s): ${list.map(p => p.run?.batch).join(', ')}.`; }
+}
+async function readQas(file) {
+  const buf = await file.arrayBuffer(); let text; try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder('windows-1252').decode(buf); }
+  if (!/<SampleBank>/.test(text)) { toast('O arquivo não parece um .QAS do QIAgility'); return; }
+  QAS = { name: file.name.replace(/\.txt$/i, ''), xml: text };
+  const P = parseQas(text); $('#qas-name').textContent = `${QAS.name} · ${P.n} poço(s) na corrida`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act],[data-dl],[data-copy]'); if (!b) return;
+  if (b.dataset.dl) return download(b.dataset.dl);
+  if (b.dataset.copy) { const ta = $('#' + b.dataset.copy); ta.select(); navigator.clipboard?.writeText(ta.value).then(() => toast('Copiado'), () => { document.execCommand('copy'); toast('Copiado'); }); return; }
+  try { ({ 'gen-pre': genPre, 'gen-rep': genReport, 'gen-pkg': genPkgs, 'gen-qubit': genQubit })[b.dataset.act]?.(); } catch (err) { console.error(err); toast('Erro: ' + err.message); }
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'f-qas' && el.files[0]) readQas(el.files[0]);
+  if (el.id === 'f-pkg' && el.files.length) readPkgs([...el.files]);
+  if (el.name === 'pre') { const S = PRE_SCEN[el.value]; $('#pre-n').value = S.n; $('#pre-maps').value = S.maps; $('#pre-plates').value = S.plates; }
+});
+[['drop-qas', f => readQas(f[0])], ['drop-pkg', f => readPkgs(f)]].forEach(([id, fn]) => {
+  const z = document.getElementById(id);
+  z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('over'); });
+  z.addEventListener('dragleave', () => z.classList.remove('over'));
+  z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('over'); if (e.dataTransfer.files.length) fn([...e.dataTransfer.files]); });
+});
+async function boot() {
+  try { const r = await fetch('kits.json', { cache: 'no-cache' }); if (r.ok) { const k = await r.json(); if (k?.kits?.length) KITS = k.kits; } } catch (e) {}
+  scenRadios($('#pre-scen'), PRE_SCEN, 'pre'); scenRadios($('#rep-scen'), REP_SCEN, 'rep'); scenRadios($('#pkg-scen'), PKG_SCEN, 'pkg');
+  $('#pre-date').value = todayBR();
+  $('#pkg-kit').innerHTML = KITS.map(k => `<option value="${esc(k.id)}">${esc(k.nome)}</option>`).join('');
+}
+boot();
+</script>
+</body>
+</html>

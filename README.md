@@ -6,6 +6,7 @@ Apps web para o preparo de bibliotecas NGS, divididos pela área do laboratório
 |---|---|
 | `index.html` | Portal com os módulos |
 | `pre-pcr.html` | Módulo pré-PCR: bateria de testes → normalização do DNA genômico → master mix → placa de PCR |
+| `simulador.html` | Simulador de testes: gera arquivos fictícios (lista do LIMS, mapas PDF, relatório do QIAgility a partir do .QAS, pacotes do pré-PCR, leituras do Qubit) com cenários prontos e o roteiro do que conferir |
 | `pos-pcr.html` | Módulo pós-PCR: amplicons da PCR (um ou vários pacotes `_pre-pcr.json`, completos ou parciais) → purificação AMPure → quantificação Qubit e diluição → fragmentação → ligação dos barcodes → seleção de tamanho → amplificação secundária → purificação 1:1 → Qubit HS e pool equimolar → purificação do pool → quantificação do pool final |
 
 ## Arquivos de dados (editáveis)
@@ -20,7 +21,7 @@ Os apps leem estes arquivos toda vez que são abertos. Para mudar algo **para to
 | `tecnicos.json` | Técnicos | entra ou sai alguém |
 | `reagentes.json` | Lotes e validades | chega um lote novo |
 | `termocicladores.json` | Termocicladores | muda o parque de equipamentos |
-| `barcodes.json` | Sequências i7/i5 de cada placa + poço de barcode (conjunto `alltype-384`: placa 01 = posições 1–96, 02 = 97–192, 03 = 193–288, 04 = 289–384) | entra outro kit de barcodes |
+| `barcodes.json` | Sequências i7/i5 de cada placa + poço de barcode, por conjunto: `alltype-384` (placas 01–04) e `gendx-384` (placas I–IV). Posição 1–384: 1ª placa = 1–96, 2ª = 97–192, 3ª = 193–288, 4ª = 289–384 | entra outro kit de barcodes |
 
 O seletor **Protocolo** lista os kits; o app monta o protocolo juntando o fluxo do módulo com o kit escolhido. Também dá para editar pelo próprio app (**Editar protocolo** → abas Kit e Fluxo; **Cadastros**): as alterações valem logo naquele computador e o app oferece **Baixar** o arquivo atualizado para enviar ao GitHub.
 
@@ -108,7 +109,7 @@ O seletor **Protocolo** lista os kits; o app monta o protocolo juntando o fluxo 
 - Em `posPcr.limpezaAmplicons`, o volume de beads por poço é `razaoBeads × volumeAmostra`; os nomes em `reagentes` são os usados para escolher o lote. `excedenteEtanolPercentual` é a margem do etanol 75% (independente do excedente das beads).
 - Em `posPcr.quantificacao`: o app sugere quantificar os controles + `fracaoAmostragem` das amostras; `fracaoFaixa` delas na faixa de DNA inicial `faixaMin`–`faixaMax` ng/µL e o restante nos extremos (mais baixa e mais alta). Volume de amplicon = `massaAlvo` ÷ concentração, completado com `diluente` até `volumeFinal`; poços sem leitura usam a mediana das leituras.
 - Na quantificação, volumes calculados abaixo de `volumeMinimo` (1 µL) são arredondados para 1 µL (sem pré-diluição). A mediana usa os volumes calculados originais, sem arredondar, e só o resultado é arredondado para 1 µL quando ficar abaixo disso. Nos amplicons quantificados, o técnico marca “Usei o calculado”; desmarcado, o poço usa o volume da mediana.
-- Em `posPcr.mixLigacao`, `barcode.conjunto` aponta o conjunto de sequências em `barcodes.json`; `reagentes` é o mix comum; o `barcode` é adicionado à parte, um por poço (placa de `placas` + poço A1–H12). O app autopreenche a partir do primeiro poço informado (por coluna, passando para a próxima placa depois do H12), não aceita a mesma placa + poço em dois amplicons e registra, neste navegador, os barcodes já usados em rodadas anteriores.
+- Em `posPcr.mixLigacao`, `barcode.conjunto` aponta o conjunto de sequências padrão em `barcodes.json` (na etapa, o técnico pode escolher outro conjunto); `reagentes` é o mix comum; o `barcode` é adicionado à parte, um por poço (placa de `placas` + poço A1–H12). O app autopreenche a partir do primeiro poço informado (por coluna, passando para a próxima placa depois do H12), não aceita a mesma placa + poço em dois amplicons e registra, neste navegador, os barcodes já usados em rodadas anteriores.
 - Blocos de purificação (`limpezaAmplicons`, `selecaoTamanho`, `limpezaBiblioteca`, `limpezaPool`): `volumeBeads` fixa o volume de beads (senão, `razaoBeads × volumeAmostra`); `selecao` (`volumeBeadsNegativa`, `volumeTransferencia1`, `volumeBeadsPositiva`, `volumeDescarte`) faz a seleção dupla; `tuboUnico: true` trata a purificação como um tubo só (pool).
 - Blocos de mix do pós-PCR (`mixFragmentacao`, `mixLigacao`, `mixAmplificacao`) aceitam `termociclagem` (mesmo formato do pré-PCR), mostrada na etapa.
 - `pool`: `volumeMaximo` (µL da biblioteca menos concentrada), `volumeMinimoPool` e `concMinimaPool` (o Low TE só completa o pool até onde a concentração continua ≥ esse valor), `referencia` padrão (`min`, `tukey`, `p10`, `q1`; o técnico pode trocar na tela ou digitar um valor manual). O controle negativo entra com `volumeControleNegativo` (padrão: `volumeMaximo`).
@@ -156,9 +157,20 @@ No `reagentes.json`, use o mesmo nome do reagente no `kits.json` para o lote apa
 - **Corridas** lista as últimas 6 corridas com progresso neste navegador (dá para voltar a uma corrida depois de “Limpar”), baixa ou abre o arquivo da corrida e, no Chrome/Edge, liga o **salvamento automático em arquivo**: a cada alteração, a corrida é gravada num arquivo do computador. Use-o em computadores que apagam os dados do navegador ao fechar (janela anônima, perfil de convidado).
 - Nas etapas com transferência por poço (purificações, pipetagem da diluição, mixes, barcodes e pool), o mapa da placa é clicável: o técnico marca cada poço ao pipetar, por fase (por exemplo, “Diluente” e “Amplicon”). A chave automática `wells-done` comprova que todas as fases foram marcadas.
 
+## Simulador de testes
+
+`simulador.html` gera dados fictícios (IL sempre começando por 9, nomes inventados, mapas com a marca “DADOS SIMULADOS”) para testar os cenários do app, sempre com um roteiro do que conferir:
+
+- **Pré-PCR · bateria**: lista do LIMS (.txt) e mapas (.pdf) nos cenários bateria completa, placa cheia (94 + 2), bateria pequena, pendências da consolidação (amostra só na lista ou só no mapa, iniciais diferentes, ordem trocada, IL repetido) e qualidade/ajustes do DNA (abaixo do alvo, 260/280 fora da faixa, DNA < 1 µL, diluente < 1 µL).
+- **Pré-PCR · relatório**: a partir do .QAS gerado pelo app, cria o relatório pós-corrida (.htm, formato QIAgility) aplicando a regra do robô; cenários sem erros, com desvios (volume, status, poço ausente, amostras trocadas) e com ajuste não previsto; opção de “modo virtual”.
+- **Pós-PCR · pacotes**: uma bateria, duas baterias para unir, bateria com problemas e kits diferentes.
+- **Pós-PCR · Qubit**: leituras BR (amplicons) e HS (bibliotecas) no formato `código;valor`, com distribuições típicas, extremos, outlier baixo, cauda baixa ou muitas baixas, mais a leitura do pool final.
+
+Mesma semente → mesmos arquivos, para repetir um teste. O campo “Colar leituras” do pós-PCR aceita só o valor, `poço;valor` ou `código;valor`.
+
 ## Registro da biblioteca
 
-Na última etapa do pós-PCR, **Baixar registro (.json)** gera `<rodada>_biblioteca.json` (schema `bancada-ngs/biblioteca`): por poço, código IL_INICIAIS, bateria e poço de origem, DNA inicial, Qubit do amplicon, normalização usada, barcode (placa + poço, posição 1–384 e sequências i7/i5 com seus IDs), razão 260/280 do DNA, Qubit HS, volume no pool e massa relativa; mais a referência do pool, o pool final e os lotes de todos os reagentes.
+Na última etapa do pós-PCR, **Baixar registro (.json)** gera `<rodada>_biblioteca.json` (schema `bancada-ngs/biblioteca`): por poço, código IL_INICIAIS, bateria e poço de origem, DNA inicial, Qubit do amplicon, normalização usada, barcode (conjunto, placa + poço, posição 1–384 e sequências i7/i5 com seus IDs), razão 260/280 do DNA, Qubit HS, volume no pool e massa relativa; mais a referência do pool, o pool final e os lotes de todos os reagentes.
 
 ## Código-fonte
 

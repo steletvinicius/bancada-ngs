@@ -30,3 +30,11 @@ for mod, out, flow_file, title in [('pre', 'pre-pcr.html', 'fluxo-pre-pcr.json',
     art = '\n'.join(l for l in body.split('\n') if 'data-home' not in l)
     (root / 'dist' / out.replace('.html', '-artifact.html')).write_text(art, encoding='utf-8')
     print(out, 'gerado')
+
+# simulador de testes: página independente, usa o mesmo núcleo (iniciais, poços, números) e os kits
+sim = (read('fonte-simulador.html').replace('/*__CORE__*/', core)
+          .replace('/*__KITS__*/{ "kits": [] }', json.dumps(kits, ensure_ascii=False)))
+assert '/*__' not in sim, 'marcador não substituído (simulador)'
+(root / 'simulador.html').write_text(sim, encoding='utf-8')
+(root / 'dist' / 'simulador-artifact.html').write_text('\n'.join(l for l in sim.split('\n') if 'data-home' not in l), encoding='utf-8')
+print('simulador.html gerado')
