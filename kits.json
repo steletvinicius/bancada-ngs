@@ -207,7 +207,7 @@
         "pre": [
           {
             "id": "primer",
-            "nome": "Primer",
+            "nome": "AllType Primer",
             "tipo": "Lote",
             "reagentes": ["AllType Primer"]
           },
@@ -270,7 +270,7 @@
         "pre": [
           {
             "id": "primer",
-            "nome": "Primer",
+            "nome": "NGSgo-Mx6-1 primer",
             "tipo": "Lote",
             "reagentes": ["NGSgo-Mx6-1 primer"]
           },

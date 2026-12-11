@@ -132,15 +132,15 @@ Lista `etapas`, cada uma com `id`, `nome`, `tipo` e checklist. Tipos: `ficha` (f
 ### `tecnicos.json`, `reagentes.json`, `termocicladores.json`
 
 ```json
-{ "atualizadoEm": "03/11/2026", "tecnicos": [ { "nome": "Ana Souza" } ] }
+{ "atualizadoEm": "dd/mm/aaaa", "tecnicos": [ { "nome": "Nome do técnico" } ] }
 ```
 ```json
 { "atualizadoEm": "03/11/2026", "reagentes": [
-  { "nome": "AllType Polimerase", "lote": "L2611", "validade": "30/06/2027" }
+  { "nome": "Nome do reagente (igual ao kits.json)", "lote": "número do lote", "validade": "dd/mm/aaaa" }
 ] }
 ```
 ```json
-{ "atualizadoEm": "03/11/2026", "termocicladores": [ { "id": "TC-03", "descricao": "Veriti 96 – sala pré-PCR" } ] }
+{ "atualizadoEm": "dd/mm/aaaa", "termocicladores": [ { "id": "ID do equipamento", "descricao": "modelo e sala" } ] }
 ```
 
 No `reagentes.json`, use o mesmo nome do reagente no `kits.json` para o lote aparecer primeiro na lista daquele componente. Validade em dd/mm/aaaa.
@@ -153,9 +153,13 @@ No `reagentes.json`, use o mesmo nome do reagente no `kits.json` para o lote apa
 
 ## Ficha da corrida (lotes e operador)
 
+No pré-PCR, uma corrida nova não tem protocolo escolhido: na ficha, o cabeçalho mostra só o seletor de protocolo, e as demais etapas ficam bloqueadas até a escolha. O nome da bateria, o técnico e a data aparecem no cabeçalho a partir da segunda etapa. Se a ficha ficar incompleta, o app deixa seguir, mas mostra a pendência no cabeçalho das outras etapas.
+
+Os nomes de operador e os lotes não têm valores padrão no app nem no GitHub (`tecnicos.json` e `reagentes.json` vêm vazios). O navegador guarda os nomes e lotes já usados e os sugere nas próximas corridas; ao escolher um lote já usado, a validade é preenchida.
+
 Cada módulo começa pela **Ficha da corrida**: operador e lote/validade dos itens que o kit define em `kits.json → fichaLotes`. Hoje, no AllType:
 
-- pré-PCR: **Primer** (lote e validade) e **Caixa do kit** (batch e validade; cobre os demais reagentes do master mix);
+- pré-PCR: **AllType Primer** (lote e validade; o nome é o do reagente comercial no `kits.json`) e **Caixa do kit** (batch e validade; cobre os demais reagentes do master mix);
 - pós-PCR: **Caixa de reagentes de preparo de biblioteca** (lote e validade; cobre os mixes de fragmentação, ligação e amplificação e as placas de barcode).
 
 O preenchimento pode ser à mão ou por planilha: **Baixar modelo da planilha (.xlsx)**, preencher a coluna Valor no Excel (validade em dd/mm/aaaa ou como data) e **Carregar planilha preenchida** (.xlsx ou .csv). **Repetir os lotes da última corrida** reaproveita a última ficha completa deste navegador para o mesmo kit e módulo. As etapas mostram o lote vindo da ficha; reagentes que nenhum item cobre (beads, etanol, Qubit, Low TE) ficam como “não controlado”. A ficha vai no pacote do pré-PCR (`lotSheet`) e no registro da biblioteca (`lotSheets`).
@@ -163,7 +167,7 @@ O preenchimento pode ser à mão ou por planilha: **Baixar modelo da planilha (.
 ```json
 "fichaLotes": {
   "pre": [
-    { "id": "primer", "nome": "Primer", "tipo": "Lote", "reagentes": ["AllType Primer"] },
+    { "id": "primer", "nome": "AllType Primer", "tipo": "Lote", "reagentes": ["AllType Primer"] },
     { "id": "caixa", "nome": "Caixa do kit (primer e demais reagentes)", "tipo": "Batch", "etapas": ["pcr-mm"] }
   ],
   "pos": [
@@ -173,6 +177,11 @@ O preenchimento pode ser à mão ou por planilha: **Baixar modelo da planilha (.
 ```
 
 `reagentes` lista os reagentes que o item cobre; `etapas`, as etapas cujos reagentes (os que não estão em outro item) ele cobre. Um kit sem `fichaLotes` volta ao registro de lote por reagente em cada etapa.
+
+## Normalização: corridas parciais e bancada
+
+- **QIAgility com mais placas de estoque que posições no deck** (o modelo tem 4): o app divide a normalização em corridas parciais, na mesma placa de reação. Cada corrida tem o seu deck, o seu .QAS (`…_parte1.QAS`, `…_parte2.QAS`) e o seu relatório pós-corrida; a validação junta os relatórios e só fica OK quando todos estão carregados. O controle positivo (bloco R1) e o controle negativo entram na corrida 1.
+- **Bancada**: a opção “Arredondar volumes” troca DNA e água por µL inteiros (a água é recalculada para manter a concentração perto do alvo); a tabela mostra o valor exato e a concentração resultante, e avisa quando o desvio passa de 5%. O **gabarito de pipetagem** mostra a placa de origem e a de destino por fase (água, DNA, placa de reação): o técnico clica no poço em que vai trabalhar, vê de onde tirar e quanto pipetar, e marca “Feito”; os poços de destino mudam de cor conforme a tarefa avança.
 
 ## Progresso e execução por poço
 

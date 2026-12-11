@@ -51,6 +51,28 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand h1{font-size:20px}
 .brand span{color:var(--muted);font-size:13px}
 #save-state .ss{font-size:12px;color:var(--muted)} #save-state .ss.ok{color:var(--ok)} #save-state .ss.bad{color:var(--bad);font-weight:700}
+body[data-stage=ficha] .runbar .f-hide{display:none}
+#f-proto.need{border-color:var(--warn);box-shadow:0 0 0 3px var(--warn-bg)}
+.gabwrap{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
+@media (max-width:760px){.gabwrap{grid-template-columns:1fr}.gab-arrow{transform:rotate(90deg);justify-self:center}}
+.gab{display:flex;flex-direction:column;gap:6px;min-width:0}.gab-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.gab-arrow{font-size:28px;color:var(--muted)}
+.gab-mp .d{cursor:pointer;border-width:1.5px}
+.gab-mp .d.g-todo,.legend i.g-todo{background:var(--surface);border-color:var(--pre)}
+.gab-mp .d.g-cur,.legend i.g-cur{background:var(--warn);border-color:var(--warn);box-shadow:0 0 0 3px var(--warn-bg)}
+.gab-mp .d.g-done,.legend i.g-done{background:var(--ok);border-color:var(--ok)}
+.gab-mp .d.g-off,.legend i.g-off{background:var(--sunk);border-color:var(--line);opacity:.6}
+@media (prefers-reduced-motion:no-preference){.gab-mp .d.g-cur{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 6px var(--warn-bg)}}}
+.watercard{border:1px dashed var(--line);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;background:var(--sunk)}
+.watercard b{font-size:28px}
+.taskcard{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;border:2px solid var(--warn);border-radius:10px;padding:12px 16px;background:var(--warn-bg)}
+.taskcard > div{display:flex;flex-direction:column;gap:2px}.taskcard .row{flex-direction:row}
+.tc-vol b{font-size:30px;line-height:1.1}
+.parts{display:grid;gap:8px}.part{border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.part.ok{border-color:var(--ok);background:var(--ok-bg)}.part .drop{flex-basis:100%}
+.hdr-flags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex-basis:100%}
+.hdr-flags:empty{display:none}
+.hdr-flags .flag{font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;border:1px solid var(--warn);background:var(--warn-bg);color:var(--warn);cursor:pointer}
+.hdr-flags .flag.bad{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
 .home{font-size:13px;font-weight:700;color:var(--pre);text-decoration:none;align-self:start}
 .home:hover{text-decoration:underline}
 .conds{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}
@@ -335,10 +357,12 @@ dialog::backdrop{background:rgba(10,16,22,.5)}
     <span id="brand-s">Do DNA genômico à placa de PCR multiplex</span>
     <span id="save-state" aria-live="polite"></span>
   </div>
-  <label class="field f-batch"><span class="label">Bateria de PCR</span><input id="f-run" data-bind="meta.name" placeholder="ex.: LMX19102026CEMOCT05PL05" autocomplete="off"></label>
+  <label class="field f-batch f-hide"><span class="label">Bateria de PCR</span><input id="f-run" data-bind="meta.name" placeholder="ex.: LMX19102026CEMOCT05PL05" autocomplete="off"></label>
   <label class="field"><span class="label">Protocolo</span><select id="f-proto"></select></label>
-  <label class="field"><span class="label">Técnico</span><select id="f-op" data-bind="meta.operator"></select></label>
-  <label class="field"><span class="label">Data</span><input id="f-date" data-bind="meta.dateBR" data-datebr placeholder="dd/mm/aaaa" inputmode="numeric" maxlength="10" size="10"></label>
+  <label class="field f-hide"><span class="label">Técnico</span><input id="f-op" data-bind="meta.operator" list="dl-ops" placeholder="nome do técnico" autocomplete="off"></label>
+  <label class="field f-hide"><span class="label">Data</span><input id="f-date" data-bind="meta.dateBR" data-datebr placeholder="dd/mm/aaaa" inputmode="numeric" maxlength="10" size="10"></label>
+  <div id="hdr-flags" class="hdr-flags" aria-live="polite"></div>
+  <datalist id="dl-ops"></datalist>
   <div class="actions">
     <button class="btn" data-act="reset">Limpar</button>
     <button class="btn" data-act="save-run">Salvar corrida</button>
@@ -788,7 +812,7 @@ const NORM_DEFAULT = { mode: 'qiagility', target: 7, finalVol: 4.3, allowBelow: 
    O fluxo traz as etapas e checklists, iguais para todos; o kit traz só o que muda: QC, normalização, reagentes e volumes, termociclagem.
    As cópias embutidas abaixo são usadas só se os arquivos do site não puderem ser lidos. */
 const FLOW_FILE = {"atualizadoEm": "11/12/2026", "descricao": "Estrutura comum a todos os protocolos pré-PCR. O que muda entre kits fica em kits.json.", "etapas": [{"id": "ficha-pre", "nome": "Ficha da corrida", "tipo": "ficha", "descricao": "Operador e lotes/validades dos reagentes deste módulo, preenchidos à mão ou por planilha. Vale para todas as etapas seguintes.", "checklist": [{"texto": "Operador definido", "auto": "ficha-op"}, {"texto": "Lotes e validades preenchidos, nenhum vencido", "auto": "ficha-ok"}, "Conferir os lotes da ficha com as caixas que estão na bancada."]}, {"id": "bateria", "nome": "Bateria de testes", "tipo": "intake", "descricao": "Consolide a lista do LIMS (TXT) com os mapas de trabalho (PDF): ordem dos testes, localização no estoque e quantificação.", "checklist": [{"texto": "Lista do LIMS (TXT) carregada", "auto": "txt-loaded"}, {"texto": "Mapas de trabalho (PDF) carregados", "auto": "maps-loaded"}, {"texto": "Bateria consolidada sem pendências", "auto": "intake-ok"}, "Separar as placas/caixas de estoque indicadas e conferir as posições."]}, {"id": "normalizacao", "nome": "Normalização do DNA genômico", "tipo": "normalize", "descricao": "Normalização das amostras iniciais de DNA. A concentração alvo e os volumes vêm do kit selecionado.", "checklistQIAgility": [{"texto": "Arquivo .QAS gerado no app", "auto": "qas-generated"}, "Descongelar as placas de estoque indicadas e centrifugar brevemente.", "Montar o deck conforme o diagrama: ponteiras, placa de reação, diluente, microtubo do CP e placas de estoque.", "Retirar o selo somente das fileiras indicadas em cada placa de estoque.", "Abrir o arquivo .QAS no software do QIAgility e conferir o relatório pré-corrida.", "Executar a corrida e conferir ausência de erros de ponteira ou de volume.", {"texto": "Relatório pós-corrida (.htm) carregado e validado", "auto": "postrun-ok"}, {"texto": "Adicionar à mão os itens sinalizados nos poços indicados.", "quando": "has-manual"}, "Selar de novo as fileiras abertas e devolver as placas ao armazenamento."], "checklistBancada": ["Identificar tubos ou placa intermediária para o DNA normalizado.", "Dispensar a água livre de nuclease indicada em cada posição.", "Fazer as pré-diluições sinalizadas antes de seguir.", "Adicionar o volume de DNA indicado e homogeneizar por pipetagem.", "Transferir o volume de reação de cada DNA normalizado para o poço indicado da placa de reação.", {"texto": "Adicionar à mão os itens sinalizados nos poços indicados.", "quando": "has-manual"}]}, {"id": "pcr-mm", "nome": "Master mix da PCR", "tipo": "mastermix", "descricao": "Master mix do kit selecionado. O número de reações vem da bateria (amostras + controles) mais o excedente.", "checklist": ["Trabalhar em cabine limpa, com UV prévio, na área pré-PCR.", {"texto": "Manter a polimerase no freezer (−20 °C) até o momento do uso; ao retirar, manter no gelo.", "icone": "gelo"}, {"texto": "Descongelar os demais reagentes em temperatura ambiente. Depois de descongelados, vortexar, dar spin rápido e manter no gelo até o uso.", "icone": "gelo"}, "Montar o master mix: água primeiro, polimerase por último.", "Homogeneizar por pipetagem suave e centrifugar brevemente.", {"texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok"}]}, {"id": "placa-pcr", "nome": "Placa de PCR", "tipo": "plate", "descricao": "Mapa da placa de reação, com as mesmas posições da normalização.", "checklist": [{"texto": "Termociclador registrado", "auto": "cycler-set"}, "Dispensar o master mix em cada poço ocupado do mapa.", "Conferir que o DNA normalizado está nos poços indicados.", "Selar, centrifugar brevemente e conferir ausência de bolhas.", "Levar ao termociclador e transferir para a área pós-PCR ao final.", {"texto": "Pacote para o pós-PCR gerado", "auto": "handoff-done"}]}]};
-const KITS_FILE = {"atualizadoEm": "11/12/2026", "kits": [{"id": "alltype-ngs-11-loci-meia", "nome": "Altype NGS 11 Loci - meia receita", "versao": "0.3", "descricao": "Genotipagem de 11 loci HLA (HLA-A, -B, -C, -DRB1, -DRB345, -DQB1, -DPB1, -DQA1, -DPA1) com amplificação multiplex) - (meia receita).", "qc": {"concMinima": 7, "razao260280Min": 1.6, "razao260280Max": 2.1}, "normalizacao": {"concAlvo": 7, "volumeFinal": 4.3, "modoPadrao": "qiagility", "volumeMinimoRobo": 1, "volumeMortoDiluente": 15, "abaixoDoAlvoUsarPuro": true, "ajusteAutomatico": true, "itensManuaisNoFim": true, "bancada": {"volumePreparo": 20, "volumeMinimo": 1, "volumeMaximo": 100}}, "masterMix": {"nome": "Alltype multiplex", "volumeReacao": 10, "volumeDNA": 4.3, "excedentePercentual": 15, "reagentes": [{"nome": "Alltype Buffer", "volumePorAmostra": 2}, {"nome": "AllType dNTP", "volumePorAmostra": 0.8}, {"nome": "AllType Primer", "volumePorAmostra": 2.5}, {"nome": "AllType Polimerase", "volumePorAmostra": 0.4}]}, "termociclagem": [{"etapa": "Desnaturação inicial", "temperatura": "95 °C", "tempo": "3 min", "ciclos": "1"}, {"etapa": "Desnaturação", "temperatura": "98 °C", "tempo": "20 s", "ciclos": "30"}, {"etapa": "Anelamento", "temperatura": "65 °C", "tempo": "15 s", "ciclos": ""}, {"etapa": "Extensão", "temperatura": "68 °C", "tempo": "6 min", "ciclos": ""}, {"etapa": "Extensão final", "temperatura": "68 °C", "tempo": "10 min", "ciclos": "1"}, {"etapa": "Manutenção", "temperatura": "4 °C", "tempo": "∞", "ciclos": ""}], "avisos": ["Reagentes, volumes e termociclagem de exemplo: substitua pelos do kit validado."], "posPcr": {"limpezaAmplicons": {"nome": "Purificação AMPure 0,6×", "volumeAmostra": 10, "razaoBeads": 0.6, "volumeEtanol": 50, "lavagensEtanol": 2, "etanolPercentual": 75, "volumeEluicao": 13.5, "volumeTransferencia": 12.5, "excedentePercentual": 10, "reagentes": {"beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE"}, "tempos": {"ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1}, "excedenteEtanolPercentual": 20}, "quantificacao": {"nome": "Quantificação dos amplicons purificados", "metodo": "Qubit dsDNA BR", "volumeInput": 1, "massaAlvo": 50, "volumeFinal": 17.5, "diluente": "Água livre de nuclease", "volumeMinimo": 1, "casasDecimais": 1, "fracaoAmostragem": 0.3, "fracaoFaixa": 0.15, "faixaMin": 20, "faixaMax": 50, "qubit": {"padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10}, "reagentes": {"kit": "Qubit dsDNA BR Assay Kit"}, "tempos": {"incubacaoMin": 2}}, "mixFragmentacao": {"nome": "Mix de fragmentação", "volumeAmostra": 17.5, "excedentePercentual": 15, "reagentes": [{"nome": "AllType Fragmentase", "volumePorAmostra": 4.5}, {"nome": "AllType Fragmentation Buffer", "volumePorAmostra": 2.5}], "avisos": ["Mix viscoso: homogeneizar bem por pipetagem no preparo e na dispensação.", "Reagentes e placa no gelo durante toda a manipulação."], "termociclagem": [{"etapa": "Etapa 1", "temperatura": "37 °C", "tempo": "6 min", "ciclos": "1"}, {"etapa": "Etapa 2", "temperatura": "70 °C", "tempo": "10 min", "ciclos": "1"}, {"etapa": "Etapa 3", "temperatura": "4 °C", "tempo": "∞", "ciclos": "1"}]}, "mixLigacao": {"nome": "Mix de ligação", "volumeAmostra": 24.5, "excedentePercentual": 15, "reagentes": [{"nome": "Água Ultrapura", "volumePorAmostra": 12.5}, {"nome": "Alltype Ligase buffer", "volumePorAmostra": 5.0}, {"nome": "Alltype dNTP Mix", "volumePorAmostra": 1.0}, {"nome": "Alltype Ligase Enzyme", "volumePorAmostra": 1.0}, {"nome": "Alltype Nick Repair Pol", "volumePorAmostra": 4.0}], "barcode": {"nome": "AllType Barcode", "volumePorAmostra": 2.0, "placas": ["01", "02", "03", "04"], "conjunto": "alltype-384"}, "termociclagem": [{"etapa": "Etapa 1", "temperatura": "25 °C", "tempo": "15 min", "ciclos": "1"}, {"etapa": "Etapa 2", "temperatura": "72 °C", "tempo": "5 min", "ciclos": "1"}, {"etapa": "Etapa 3", "temperatura": "4 °C", "tempo": "∞", "ciclos": "1"}]}, "selecaoTamanho": {"nome": "Seleção de tamanho (beads em duas etapas)", "volumeAmostra": 50, "selecao": {"volumeBeadsNegativa": 24.25, "volumeTransferencia1": 65.0, "volumeBeadsPositiva": 7.28, "volumeDescarte": 70.0}, "volumeEtanol": 50, "lavagensEtanol": 2, "etanolPercentual": 75, "volumeEluicao": 13.5, "volumeTransferencia": 12.5, "excedentePercentual": 10, "excedenteEtanolPercentual": 20, "reagentes": {"beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE"}, "tempos": {"ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1}}, "mixAmplificacao": {"nome": "Mix de amplificação secundária", "volumeAmostra": 12.5, "textoAmostra": "Biblioteca com tamanho selecionado", "excedentePercentual": 15, "reagentes": [{"nome": "AllType Library Amp Master Mix", "volumePorAmostra": 35.7}, {"nome": "AllType Library Amp Primer Mix", "volumePorAmostra": 1.8}], "termociclagem": [{"etapa": "Etapa 1", "temperatura": "95 °C", "tempo": "5 min", "ciclos": "1"}, {"etapa": "Etapa 2 · desnaturação", "temperatura": "95 °C", "tempo": "15 s", "ciclos": "8"}, {"etapa": "Etapa 2 · anelamento", "temperatura": "58 °C", "tempo": "15 s", "ciclos": ""}, {"etapa": "Etapa 2 · extensão", "temperatura": "70 °C", "tempo": "1 min", "ciclos": ""}, {"etapa": "Etapa 3", "temperatura": "4 °C", "tempo": "∞", "ciclos": "1"}]}, "limpezaBiblioteca": {"nome": "Purificação da biblioteca 1:1", "volumeAmostra": 50, "volumeBeads": 50, "razaoBeads": 1, "volumeEtanol": 50, "lavagensEtanol": 2, "etanolPercentual": 75, "volumeEluicao": 13.5, "volumeTransferencia": 12.5, "excedentePercentual": 10, "excedenteEtanolPercentual": 20, "reagentes": {"beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE"}, "tempos": {"ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1}}, "pool": {"nome": "Pool equimolar", "metodo": "Qubit dsDNA HS", "volumeInput": 1, "volumeMaximo": 10, "volumeMinimo": 1, "casasDecimais": 1, "volumeMinimoPool": 100, "concMinimaPool": 1.4, "referencia": "q1", "diluente": "Low TE", "qubit": {"padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10}, "reagentes": {"kit": "Qubit dsDNA HS Assay Kit"}, "tempos": {"incubacaoMin": 2}}, "limpezaPool": {"nome": "Purificação do pool", "tuboUnico": true, "volumeAmostra": 100, "volumeBeads": 80, "razaoBeads": 0.8, "volumeEtanol": 200, "lavagensEtanol": 2, "etanolPercentual": 75, "volumeEluicao": 25, "volumeTransferencia": 23, "excedentePercentual": 10, "excedenteEtanolPercentual": 20, "reagentes": {"beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE"}, "tempos": {"ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1}}, "poolFinal": {"metodo": "Qubit dsDNA HS", "volumeInput": 1, "alvoNm": 4, "qubit": {"padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10}, "reagentes": {"kit": "Qubit dsDNA HS Assay Kit"}, "tempos": {"incubacaoMin": 2}}}, "fichaLotes": {"pre": [{"id": "primer", "nome": "Primer", "tipo": "Lote", "reagentes": ["AllType Primer"]}, {"id": "caixa", "nome": "Caixa do kit (primer e demais reagentes)", "tipo": "Batch", "etapas": ["pcr-mm"]}], "pos": [{"id": "caixa-biblioteca", "nome": "Caixa de reagentes de preparo de biblioteca", "tipo": "Lote", "etapas": ["mix-fragmentacao", "ligacao-barcodes", "amplificacao-secundaria"]}]}}, {"id": "ngsgo-mx6-meia-receita", "nome": "NGSgo 6 loci - meia receita", "versao": "0.2", "descricao": "Protocolo para amplificação de 6 genes HLA (HLA-A, -B, -C, -DRB1, -DQB1, -DPB1).", "qc": {"concMinima": 5}, "normalizacao": {"concAlvo": 15, "volumeFinal": 4.13, "modoPadrao": "qiagility", "volumeMinimoRobo": 1, "volumeMortoDiluente": 15, "abaixoDoAlvoUsarPuro": true, "ajusteAutomatico": true, "itensManuaisNoFim": true, "bancada": {"volumePreparo": 10, "volumeMinimo": 1, "volumeMaximo": 100}}, "masterMix": {"nome": "Painel", "volumeReacao": 7.5, "volumeDNA": 4.13, "excedentePercentual": 15, "reagentes": [{"nome": "GenDx LongMix (4x)", "volumePorAmostra": 1.87}, {"nome": "NGSgo-Mx6-1 primer", "volumePorAmostra": 0.75}, {"nome": "Enhancer", "volumePorAmostra": 0.75}, {"nome": "Água livre de nuclease", "volumePorAmostra": 0}]}, "termociclagem": [{"etapa": "Desnaturação inicial", "temperatura": "95 °C", "tempo": "3 min", "ciclos": "1"}, {"etapa": "Desnaturação", "temperatura": "98 °C", "tempo": "20 s", "ciclos": "30"}, {"etapa": "Anelamento", "temperatura": "65 °C", "tempo": "15 s", "ciclos": ""}, {"etapa": "Extensão", "temperatura": "68 °C", "tempo": "6 min", "ciclos": ""}, {"etapa": "Extensão final", "temperatura": "68 °C", "tempo": "10 min", "ciclos": "1"}, {"etapa": "Manutenção", "temperatura": "4 °C", "tempo": "∞", "ciclos": ""}], "avisos": ["Kit de exemplo."], "fichaLotes": {"pre": [{"id": "primer", "nome": "Primer", "tipo": "Lote", "reagentes": ["NGSgo-Mx6-1 primer"]}, {"id": "caixa", "nome": "Caixa do kit (primer e demais reagentes)", "tipo": "Batch", "etapas": ["pcr-mm"]}]}}]};
+const KITS_FILE = {"atualizadoEm": "11/12/2026", "kits": [{"id": "alltype-ngs-11-loci-meia", "nome": "Altype NGS 11 Loci - meia receita", "versao": "0.3", "descricao": "Genotipagem de 11 loci HLA (HLA-A, -B, -C, -DRB1, -DRB345, -DQB1, -DPB1, -DQA1, -DPA1) com amplificação multiplex) - (meia receita).", "qc": {"concMinima": 7, "razao260280Min": 1.6, "razao260280Max": 2.1}, "normalizacao": {"concAlvo": 7, "volumeFinal": 4.3, "modoPadrao": "qiagility", "volumeMinimoRobo": 1, "volumeMortoDiluente": 15, "abaixoDoAlvoUsarPuro": true, "ajusteAutomatico": true, "itensManuaisNoFim": true, "bancada": {"volumePreparo": 20, "volumeMinimo": 1, "volumeMaximo": 100}}, "masterMix": {"nome": "Alltype multiplex", "volumeReacao": 10, "volumeDNA": 4.3, "excedentePercentual": 15, "reagentes": [{"nome": "Alltype Buffer", "volumePorAmostra": 2}, {"nome": "AllType dNTP", "volumePorAmostra": 0.8}, {"nome": "AllType Primer", "volumePorAmostra": 2.5}, {"nome": "AllType Polimerase", "volumePorAmostra": 0.4}]}, "termociclagem": [{"etapa": "Desnaturação inicial", "temperatura": "95 °C", "tempo": "3 min", "ciclos": "1"}, {"etapa": "Desnaturação", "temperatura": "98 °C", "tempo": "20 s", "ciclos": "30"}, {"etapa": "Anelamento", "temperatura": "65 °C", "tempo": "15 s", "ciclos": ""}, {"etapa": "Extensão", "temperatura": "68 °C", "tempo": "6 min", "ciclos": ""}, {"etapa": "Extensão final", "temperatura": "68 °C", "tempo": "10 min", "ciclos": "1"}, {"etapa": "Manutenção", "temperatura": "4 °C", "tempo": "∞", "ciclos": ""}], "avisos": ["Reagentes, volumes e termociclagem de exemplo: substitua pelos do kit validado."], "posPcr": {"limpezaAmplicons": {"nome": "Purificação AMPure 0,6×", "volumeAmostra": 10, "razaoBeads": 0.6, "volumeEtanol": 50, "lavagensEtanol": 2, "etanolPercentual": 75, "volumeEluicao": 13.5, "volumeTransferencia": 12.5, "excedentePercentual": 10, "reagentes": {"beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE"}, "tempos": {"ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1}, "excedenteEtanolPercentual": 20}, "quantificacao": {"nome": "Quantificação dos amplicons purificados", "metodo": "Qubit dsDNA BR", "volumeInput": 1, "massaAlvo": 50, "volumeFinal": 17.5, "diluente": "Água livre de nuclease", "volumeMinimo": 1, "casasDecimais": 1, "fracaoAmostragem": 0.3, "fracaoFaixa": 0.15, "faixaMin": 20, "faixaMax": 50, "qubit": {"padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10}, "reagentes": {"kit": "Qubit dsDNA BR Assay Kit"}, "tempos": {"incubacaoMin": 2}}, "mixFragmentacao": {"nome": "Mix de fragmentação", "volumeAmostra": 17.5, "excedentePercentual": 15, "reagentes": [{"nome": "AllType Fragmentase", "volumePorAmostra": 4.5}, {"nome": "AllType Fragmentation Buffer", "volumePorAmostra": 2.5}], "avisos": ["Mix viscoso: homogeneizar bem por pipetagem no preparo e na dispensação.", "Reagentes e placa no gelo durante toda a manipulação."], "termociclagem": [{"etapa": "Etapa 1", "temperatura": "37 °C", "tempo": "6 min", "ciclos": "1"}, {"etapa": "Etapa 2", "temperatura": "70 °C", "tempo": "10 min", "ciclos": "1"}, {"etapa": "Etapa 3", "temperatura": "4 °C", "tempo": "∞", "ciclos": "1"}]}, "mixLigacao": {"nome": "Mix de ligação", "volumeAmostra": 24.5, "excedentePercentual": 15, "reagentes": [{"nome": "Água Ultrapura", "volumePorAmostra": 12.5}, {"nome": "Alltype Ligase buffer", "volumePorAmostra": 5.0}, {"nome": "Alltype dNTP Mix", "volumePorAmostra": 1.0}, {"nome": "Alltype Ligase Enzyme", "volumePorAmostra": 1.0}, {"nome": "Alltype Nick Repair Pol", "volumePorAmostra": 4.0}], "barcode": {"nome": "AllType Barcode", "volumePorAmostra": 2.0, "placas": ["01", "02", "03", "04"], "conjunto": "alltype-384"}, "termociclagem": [{"etapa": "Etapa 1", "temperatura": "25 °C", "tempo": "15 min", "ciclos": "1"}, {"etapa": "Etapa 2", "temperatura": "72 °C", "tempo": "5 min", "ciclos": "1"}, {"etapa": "Etapa 3", "temperatura": "4 °C", "tempo": "∞", "ciclos": "1"}]}, "selecaoTamanho": {"nome": "Seleção de tamanho (beads em duas etapas)", "volumeAmostra": 50, "selecao": {"volumeBeadsNegativa": 24.25, "volumeTransferencia1": 65.0, "volumeBeadsPositiva": 7.28, "volumeDescarte": 70.0}, "volumeEtanol": 50, "lavagensEtanol": 2, "etanolPercentual": 75, "volumeEluicao": 13.5, "volumeTransferencia": 12.5, "excedentePercentual": 10, "excedenteEtanolPercentual": 20, "reagentes": {"beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE"}, "tempos": {"ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1}}, "mixAmplificacao": {"nome": "Mix de amplificação secundária", "volumeAmostra": 12.5, "textoAmostra": "Biblioteca com tamanho selecionado", "excedentePercentual": 15, "reagentes": [{"nome": "AllType Library Amp Master Mix", "volumePorAmostra": 35.7}, {"nome": "AllType Library Amp Primer Mix", "volumePorAmostra": 1.8}], "termociclagem": [{"etapa": "Etapa 1", "temperatura": "95 °C", "tempo": "5 min", "ciclos": "1"}, {"etapa": "Etapa 2 · desnaturação", "temperatura": "95 °C", "tempo": "15 s", "ciclos": "8"}, {"etapa": "Etapa 2 · anelamento", "temperatura": "58 °C", "tempo": "15 s", "ciclos": ""}, {"etapa": "Etapa 2 · extensão", "temperatura": "70 °C", "tempo": "1 min", "ciclos": ""}, {"etapa": "Etapa 3", "temperatura": "4 °C", "tempo": "∞", "ciclos": "1"}]}, "limpezaBiblioteca": {"nome": "Purificação da biblioteca 1:1", "volumeAmostra": 50, "volumeBeads": 50, "razaoBeads": 1, "volumeEtanol": 50, "lavagensEtanol": 2, "etanolPercentual": 75, "volumeEluicao": 13.5, "volumeTransferencia": 12.5, "excedentePercentual": 10, "excedenteEtanolPercentual": 20, "reagentes": {"beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE"}, "tempos": {"ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1}}, "pool": {"nome": "Pool equimolar", "metodo": "Qubit dsDNA HS", "volumeInput": 1, "volumeMaximo": 10, "volumeMinimo": 1, "casasDecimais": 1, "volumeMinimoPool": 100, "concMinimaPool": 1.4, "referencia": "q1", "diluente": "Low TE", "qubit": {"padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10}, "reagentes": {"kit": "Qubit dsDNA HS Assay Kit"}, "tempos": {"incubacaoMin": 2}}, "limpezaPool": {"nome": "Purificação do pool", "tuboUnico": true, "volumeAmostra": 100, "volumeBeads": 80, "razaoBeads": 0.8, "volumeEtanol": 200, "lavagensEtanol": 2, "etanolPercentual": 75, "volumeEluicao": 25, "volumeTransferencia": 23, "excedentePercentual": 10, "excedenteEtanolPercentual": 20, "reagentes": {"beads": "AMPure XP beads", "etanol": "Etanol absoluto", "eluicao": "Low TE"}, "tempos": {"ambientarBeadsMin": 30, "ligacaoMin": 5, "etanolSeg": 30, "eluicaoMin": 1}}, "poolFinal": {"metodo": "Qubit dsDNA HS", "volumeInput": 1, "alvoNm": 4, "qubit": {"padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10}, "reagentes": {"kit": "Qubit dsDNA HS Assay Kit"}, "tempos": {"incubacaoMin": 2}}}, "fichaLotes": {"pre": [{"id": "primer", "nome": "AllType Primer", "tipo": "Lote", "reagentes": ["AllType Primer"]}, {"id": "caixa", "nome": "Caixa do kit (primer e demais reagentes)", "tipo": "Batch", "etapas": ["pcr-mm"]}], "pos": [{"id": "caixa-biblioteca", "nome": "Caixa de reagentes de preparo de biblioteca", "tipo": "Lote", "etapas": ["mix-fragmentacao", "ligacao-barcodes", "amplificacao-secundaria"]}]}}, {"id": "ngsgo-mx6-meia-receita", "nome": "NGSgo 6 loci - meia receita", "versao": "0.2", "descricao": "Protocolo para amplificação de 6 genes HLA (HLA-A, -B, -C, -DRB1, -DQB1, -DPB1).", "qc": {"concMinima": 5}, "normalizacao": {"concAlvo": 15, "volumeFinal": 4.13, "modoPadrao": "qiagility", "volumeMinimoRobo": 1, "volumeMortoDiluente": 15, "abaixoDoAlvoUsarPuro": true, "ajusteAutomatico": true, "itensManuaisNoFim": true, "bancada": {"volumePreparo": 10, "volumeMinimo": 1, "volumeMaximo": 100}}, "masterMix": {"nome": "Painel", "volumeReacao": 7.5, "volumeDNA": 4.13, "excedentePercentual": 15, "reagentes": [{"nome": "GenDx LongMix (4x)", "volumePorAmostra": 1.87}, {"nome": "NGSgo-Mx6-1 primer", "volumePorAmostra": 0.75}, {"nome": "Enhancer", "volumePorAmostra": 0.75}, {"nome": "Água livre de nuclease", "volumePorAmostra": 0}]}, "termociclagem": [{"etapa": "Desnaturação inicial", "temperatura": "95 °C", "tempo": "3 min", "ciclos": "1"}, {"etapa": "Desnaturação", "temperatura": "98 °C", "tempo": "20 s", "ciclos": "30"}, {"etapa": "Anelamento", "temperatura": "65 °C", "tempo": "15 s", "ciclos": ""}, {"etapa": "Extensão", "temperatura": "68 °C", "tempo": "6 min", "ciclos": ""}, {"etapa": "Extensão final", "temperatura": "68 °C", "tempo": "10 min", "ciclos": "1"}, {"etapa": "Manutenção", "temperatura": "4 °C", "tempo": "∞", "ciclos": ""}], "avisos": ["Kit de exemplo."], "fichaLotes": {"pre": [{"id": "primer", "nome": "NGSgo-Mx6-1 primer", "tipo": "Lote", "reagentes": ["NGSgo-Mx6-1 primer"]}, {"id": "caixa", "nome": "Caixa do kit (primer e demais reagentes)", "tipo": "Batch", "etapas": ["pcr-mm"]}]}}]};
 let FLOW = FLOW_FILE, KITS = KITS_FILE.kits;
 const BARCODES_FILE = {"conjuntos":[]};
 let BARCODES = BARCODES_FILE.conjuntos || [];
@@ -960,7 +984,7 @@ const stepById = id => proto().steps.find(s => s.id === id);
 const stepIndex = id => proto().steps.findIndex(s => s.id === id);
 function newRun(pid, demo) {
   const p = protocols.find(x => x.id === pid) || protocols[0];
-  return { id: uid(), protocolId: p.id, meta: { name: '', nameAuto: true, operator: '', date: today() }, steps: {}, current: (demo ? p.steps.find(x => x.type !== 'ficha') || p.steps[0] : p.steps[0]).id, demo: !!demo };
+  return { id: uid(), protocolId: p.id, meta: { name: '', nameAuto: true, operator: '', date: today() }, steps: {}, current: (demo ? p.steps.find(x => x.type !== 'ficha') || p.steps[0] : p.steps[0]).id, demo: !!demo, protoChosen: MODULE === 'pos' || !!demo };
 }
 let run = null;
 let pendingProtocol = null;
@@ -1019,30 +1043,36 @@ function normState(step) {
   const placed = assignReactionWells(rows, c.manualAtEnd);
   const items = placed.map(r => ({ ...r, ...(c.mode === 'bench'
     ? normalizeBench(r, { target: c.target, prepVol: c.prepVol, minVol: c.minVolBench, maxVol: c.maxVol, useVol: c.finalVol, allowBelow: c.allowBelow })
-    : normalizeAuto(r, { target: c.target, finalVol: c.finalVol, minVol: c.minVolAuto, allowBelow: c.allowBelow, autoAdjust: c.autoAdjust })) }));
+    : normalizeAuto(r, { target: c.target, finalVol: c.finalVol, minVol: c.minVolAuto, allowBelow: c.allowBelow, autoAdjust: c.autoAdjust })) }))
+    .map(r => c.mode === 'bench' && c.benchRound ? roundBench(r, c) : r);
   const errors = [];
   if (placed.length > 96) errors.push(`A bateria tem ${placed.length} reações; o QIAgility deste modelo usa uma placa de 96.`);
   items.filter(r => r.source === 'stock' && (r.conc == null || !r.storeNum || !r.col || !r.row)).forEach(r => errors.push(`${r.id}: falta concentração ou posição no estoque.`));
   items.filter(r => r.source === 'tube' && !(r.conc > 0)).forEach(r => errors.push(`${r.code}: informe a concentração do microtubo do bloco R1 na etapa Bateria de testes.`));
-  let plates = [], info = null;
+  let plates = [], info = null, parts = [];
   if (c.mode === 'qiagility') {
     try { info = qasInfo(templateXml()); } catch (e) { errors.push('Modelo .QAS ilegível.'); }
-    const keys = [...new Set(items.filter(r => r.source === 'stock').map(plateKey))];
+    const keys = [...new Set(items.filter(r => r.source === 'stock').sort((a, b) => a.dest - b.dest).map(plateKey))];
     if (info) {
-      plates = assignSlots(info, keys);
-      if (items.some(r => r.source === 'tube')) {
-        const strip = info.sampleSlots.find(x => !x.wholePlate);
-        if (strip) plates.push({ key: TUBE_KEY, code: 'R1', slot: strip.group, bankBase: 'R1', tube: true });
-        else errors.push('O modelo .QAS não tem posição de tubo de amostra no bloco R1.');
-      }
-      const forced = s.overrides.slots || {};
-      plates.forEach(p => { if (forced[p.key] != null) p.slot = forced[p.key]; });
-      const slots = info.sampleSlots.filter(x => x.wholePlate);
-      if (keys.length > slots.length) errors.push(`${keys.length} placas de estoque, mas o modelo tem ${slots.length} posições de placa. Divida a bateria ou edite o modelo no QIAgility.`);
+      const nSlots = info.sampleSlots.filter(x => x.wholePlate).length || 4;
+      // mais placas de estoque que posições no deck: corridas parciais no mesmo deck e na mesma placa de reação
+      const chunks = []; for (let i = 0; i < keys.length; i += nSlots) chunks.push(keys.slice(i, i + nSlots));
+      if (!chunks.length) chunks.push([]);
+      parts = chunks.map((ks, i) => {
+        const pl = assignSlots(info, ks), forced = s.overrides.slots || {};
+        pl.forEach(p => { if (forced[p.key] != null) p.slot = forced[p.key]; });
+        const its = items.filter(r => (r.source === 'stock' && ks.includes(plateKey(r))) || (i === 0 && (r.source === 'tube' || r.source === 'diluent')));
+        if (i === 0 && items.some(r => r.source === 'tube')) { const strip = info.sampleSlots.find(x => !x.wholePlate); if (strip) pl.push({ key: TUBE_KEY, code: 'R1', slot: strip.group, bankBase: 'R1', tube: true }); }
+        return { n: i + 1, keys: ks, plates: pl, items: its };
+      });
+      const cur = parts[Math.min((s.qasPart || 1), parts.length) - 1];
+      plates = cur.plates;
+      if (items.some(r => r.source === 'tube') && !info.sampleSlots.find(x => !x.wholePlate)) errors.push('O modelo .QAS não tem posição de tubo de amostra no bloco R1.');
       const seen = {}; plates.filter(p => !p.tube).forEach(p => { if (p.slot == null) errors.push(`${p.key} sem posição no deck.`); else if (seen[p.slot]) errors.push(`${p.key} e ${seen[p.slot]} estão na mesma posição.`); else seen[p.slot] = p.key; });
     }
   }
-  return { c, items, errors, plates, info };
+  const part = parts.length ? Math.min(s.qasPart || 1, parts.length) : 1;
+  return { c, items, errors, plates, info, parts, part };
 }
 function mmState(step) {
   const s = st(step.id), c = step.config;
@@ -1100,12 +1130,16 @@ async function pdfLines(buf) {
 /* ============ render ============ */
 function render() { renderHeader(); renderRail(); renderWork(); save(); syncAllClaims(); }
 function renderHeader() {
-  $('#f-proto').innerHTML = protocols.map(p => `<option value="${esc(p.id)}" ${p.id === run.protocolId ? 'selected' : ''}>${esc(p.name)}${p.custom ? ' ✎' : ''}</option>`).join('');
+  const chosen = run.protoChosen !== false;
+  $('#f-proto').innerHTML = (chosen ? '' : '<option value="" selected disabled>— selecione o protocolo —</option>') + protocols.map(p => `<option value="${esc(p.id)}" ${chosen && p.id === run.protocolId ? 'selected' : ''}>${esc(p.name)}${p.custom ? ' ✎' : ''}</option>`).join('');
+  $('#f-proto').classList.toggle('need', !chosen);
+  const onFicha = stepById(run.current)?.type === 'ficha';
+  document.body.dataset.stage = onFicha ? 'ficha' : 'work';
+  $('#hdr-flags').innerHTML = onFicha ? '' : fichaFlags();
+  $('#dl-ops').innerHTML = opsList().map(n => `<option value="${esc(n)}"></option>`).join('');
   autoBatchName();
   $('#f-run').value = run.meta.name;
-  const op = run.meta.operator, names = reg.techs.map(t => t.name);
-  $('#f-op').innerHTML = `<option value="">— selecionar —</option>` + names.map(n => `<option ${n === op ? 'selected' : ''}>${esc(n)}</option>`).join('')
-    + (op && !names.includes(op) ? `<option selected>${esc(op)}</option>` : '') + `<option value="__new">+ Cadastrar técnico…</option>`;
+  $('#f-op').value = run.meta.operator || '';
   $('#f-date').value = isoToBR(run.meta.date);
 }
 function mapsBase() {
@@ -1140,8 +1174,8 @@ function autoCheck(step, key) {
     case 'txt-loaded': return !!s.txt?.entries?.length;
     case 'maps-loaded': return s.maps.length > 0;
     case 'intake-ok': { const I = intakeState(step); return I.rows.length > 0 && !I.issues.some(x => x[0] === 'bad'); }
-    case 'qas-generated': return !!s.qasAt;
-    case 'postrun-ok': { if (!s.postRun) return false; const N = normState(step); return validatePostRun(N.items, s.postRun.rep, N.c, qasFileName()).level !== 'bad'; }
+    case 'qas-generated': { const N = normState(step); return N.parts.length > 1 ? N.parts.every(P => (s.qasParts || {})[P.n]) : !!s.qasAt; }
+    case 'postrun-ok': { const N = normState(step), P = prState(step, N); return !!P && P.V.level !== 'bad'; }
     case 'lots-ok': { if (fichaStep()) { const F = fichaStatus(); return F.list.length > 0 && !F.missing && !F.expired; } const L = lotStatus(step); return L.list.length > 0 && !L.missing && !L.expired; }
     case 'ficha-op': return !!run.meta.operator;
     case 'ficha-ok': { const F = fichaStatus(); return F.list.length > 0 && !F.missing && !F.expired; }
@@ -1237,7 +1271,11 @@ function renderWork() {
   }
   html += body.includes('<!--PROC-->') ? body.replace('<!--PROC-->', proc) : body + proc;
   // saída
-  if (stepCount(step)) {
+  if (step.type === 'ficha') {
+    const nx = proto().steps[stepIndex(step.id) + 1], F = fichaStatus(), pend = !run.meta.operator || F.missing || F.expired;
+    if (nx && run.protoChosen !== false) html += `<section class="panel"><div class="panel-h"><h3>Continuar</h3><button class="btn primary" data-act="next">Ir para “${esc(nx.name)}”</button></div>
+      <p class="hint">${pend ? 'A ficha ainda tem pendências. Dá para seguir: elas ficam sinalizadas no cabeçalho das próximas etapas até serem resolvidas.' : 'Ficha completa.'}</p></section>`;
+  } else if (stepCount(step)) {
     const nx = proto().steps[stepIndex(step.id) + 1];
     html += nx ? `<section class="panel"><div class="panel-h"><h3>Saída da etapa</h3><button class="btn primary" data-act="next">Ir para “${esc(nx.name)}”</button></div>
       <p class="hint">A próxima etapa importa esta lista diretamente. Para registro ou LIMS, exporte em CSV (separador ;).</p>
@@ -1977,7 +2015,21 @@ function readingsFrom(lines, items) {
   return out;
 }
 /* ---------- ficha da corrida: operador + lotes e validades por item do kit (manual ou por planilha) ---------- */
-const FICHA_LAST = 'bancadaNGS.fichaUltima.v1';
+const FICHA_LAST = 'bancadaNGS.fichaUltima.v1', OPS_KEY = 'bancadaNGS.operadores.v1', LOTS_KEY = 'bancadaNGS.lotesUsados.v1';
+/* cache deste navegador: nomes de operador e lotes já usados (não vão para o GitHub) */
+const opsList = () => [...new Set([...(store.get(OPS_KEY) || []), ...reg.techs.map(t => t.name)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt'));
+function setOperator(v) { const n = String(v || '').trim().replace(/\s+/g, ' '); run.meta.operator = n; if (n) { const l = (store.get(OPS_KEY) || []).filter(x => x !== n); l.unshift(n); store.set(OPS_KEY, l.slice(0, 30)); } }
+const lotsKey = id => proto().id + '|' + id;
+const lotsUsed = id => (store.get(LOTS_KEY) || {})[lotsKey(id)] || [];
+function rememberLot(id, x) { if (!x?.lot || !x.expiry) return; const all = store.get(LOTS_KEY) || {}, l = (all[lotsKey(id)] || []).filter(y => y.lot !== x.lot); l.unshift({ lot: x.lot, expiry: x.expiry }); all[lotsKey(id)] = l.slice(0, 8); store.set(LOTS_KEY, all); }
+function fichaFlags() {   // pendências da ficha mostradas no cabeçalho das demais etapas
+  if (!fichaStep()) return '';
+  const F = fichaStatus(), go = `data-act="go" data-id="${esc(fichaStep().id)}"`, out = [];
+  if (!run.meta.operator) out.push(`<button class="flag" ${go}>Ficha: operador não informado</button>`);
+  if (F.missing) out.push(`<button class="flag" ${go}>Ficha: ${F.missing} lote${F.missing > 1 ? 's' : ''} pendente${F.missing > 1 ? 's' : ''}</button>`);
+  if (F.expired) out.push(`<button class="flag bad" ${go}>Ficha: lote vencido</button>`);
+  return out.join('');
+}
 const fichaStep = () => proto().steps.find(x => x.type === 'ficha') || null;
 const fichaItems = () => fichaStep()?.config.items || [];
 const fichaVals = () => (fichaStep() ? st(fichaStep().id).ficha ||= {} : {});
@@ -1994,21 +2046,25 @@ function fichaStatus() {
 }
 const fichaExport = () => fichaStep() ? { module: MODULE, kit: proto().id, operator: run.meta.operator || null, items: fichaStatus().list } : null;
 const fichaKey = () => MODULE + '|' + proto().id;
-function fichaRemember() { const F = fichaStatus(); if (F.missing) return; const all = store.get(FICHA_LAST) || {}; all[fichaKey()] = { at: stamp(), operator: run.meta.operator, items: clone(fichaVals()) }; store.set(FICHA_LAST, all); }
+function fichaRemember() { Object.entries(fichaVals()).forEach(([id, x]) => rememberLot(id, x)); const F = fichaStatus(); if (F.missing) return; const all = store.get(FICHA_LAST) || {}; all[fichaKey()] = { at: stamp(), operator: run.meta.operator, items: clone(fichaVals()) }; store.set(FICHA_LAST, all); }
 function renderFicha(step) {
-  const F = fichaStatus(), v = fichaVals(), last = (store.get(FICHA_LAST) || {})[fichaKey()], names = reg.techs.map(t => t.name), op = run.meta.operator;
+  if (run.protoChosen === false) return `<section class="panel"><div class="panel-h"><h3>Qual protocolo será executado?</h3></div>
+    <p class="hint">Escolha o protocolo (kit) para começar. A ficha de lotes e as etapas seguintes dependem dele.</p>
+    <label class="field" style="max-width:420px"><span class="label">Protocolo</span><select id="g-proto"><option value="" selected disabled>— selecione o protocolo —</option>${protocols.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label></section>`;
+  const F = fichaStatus(), v = fichaVals(), last = (store.get(FICHA_LAST) || {})[fichaKey()], op = run.meta.operator;
   if (!fichaItems().length) return `<section class="panel"><div class="empty"><strong>Kit sem ficha de lotes para este módulo</strong><span>Defina os itens em <span class="mono">kits.json → fichaLotes.${MODULE === 'pos' ? 'pos' : 'pre'}</span>.</span></div></section>`;
   const sug = i => { const nk = normName(i.nome); return reg.reagents.filter(r => normName(r.name) === nk || normName(r.name).includes(nk) || nk.includes(normName(r.name))); };
   let h = `<section class="panel"><div class="panel-h"><h3>Ficha da corrida</h3><span class="hint">${esc(proto().name)} · ${MODULE === 'pos' ? 'pós-PCR' : 'pré-PCR'} · corrida de ${isoToBR(run.meta.date)}</span></div>
     <p class="hint">Preencha aqui ou pela planilha: baixe o modelo, preencha no Excel e carregue o arquivo. Os lotes valem para todas as etapas deste módulo.</p>
     <div class="row"><button class="btn" data-act="ficha-tpl">Baixar modelo da planilha (.xlsx)</button><label class="btn">Carregar planilha preenchida<input type="file" id="f-ficha" accept=".xlsx,.csv,.txt" hidden></label>
       ${last ? `<button class="btn" data-act="ficha-last" title="Preenchida em ${esc(last.at)}">Repetir os lotes da última corrida</button>` : ''}<button class="btn ghost" data-act="ficha-clear">Limpar ficha</button></div>
-    <div class="ctrls"><label class="field"><span class="label">Operador</span><select id="ficha-op">${`<option value="">— selecionar —</option>` + names.map(n => `<option ${n === op ? 'selected' : ''}>${esc(n)}</option>`).join('') + (op && !names.includes(op) ? `<option selected>${esc(op)}</option>` : '')}</select></label></div>
+    <div class="ctrls"><label class="field"><span class="label">Operador</span><input id="ficha-op" list="dl-ops" value="${esc(op || '')}" placeholder="nome do operador" autocomplete="off" style="width:240px"></label>
+      <label class="field"><span class="label">Data da corrida</span><input id="ficha-date" data-bind="meta.dateBR" value="${isoToBR(run.meta.date)}" placeholder="dd/mm/aaaa" inputmode="numeric" maxlength="10" style="width:118px"></label></div>
     <div class="tbl"><table><thead><tr><th>Item</th><th>Lote / batch</th><th>Validade</th><th></th><th>Cobre</th></tr></thead><tbody>
     ${fichaItems().map(i => { const x = v[i.id] || {}, list = sug(i);
       return `<tr><td><b>${esc(i.nome)}</b></td>
         <td><input class="cell" id="fl-${esc(i.id)}" data-ficha="${esc(i.id)}" data-f="lot" style="width:170px" value="${esc(x.lot || '')}" placeholder="${esc(i.tipo || 'Lote')}" list="dl-${esc(i.id)}" autocomplete="off">
-          <datalist id="dl-${esc(i.id)}">${list.map(r => `<option value="${esc(r.lot)}">${esc(r.name)} · val. ${isoToBR(r.expiry)}</option>`).join('')}</datalist></td>
+          <datalist id="dl-${esc(i.id)}">${[...lotsUsed(i.id).map(r => ({ lot: r.lot, expiry: r.expiry, name: 'usado antes' })), ...list.filter(r => !lotsUsed(i.id).some(u => u.lot === r.lot))].map(r => `<option value="${esc(r.lot)}">${esc(r.name)} · val. ${isoToBR(r.expiry)}</option>`).join('')}</datalist></td>
         <td><input class="cell num" id="fv-${esc(i.id)}" data-ficha="${esc(i.id)}" data-f="exp" style="width:118px" value="${esc(isoToBR(x.expiry || ''))}" placeholder="dd/mm/aaaa" maxlength="10"></td>
         <td>${x.lot && x.expiry ? chip(expiryState(x.expiry, run.meta.date)) : chip(['warn', 'Pendente'])}</td>
         <td class="muted">${esc(i.cobre || [...(i.reagentes || []), ...(i.etapas || []).map(e => stepById(e)?.name || e)].join(', '))}</td></tr>`; }).join('')}
@@ -2043,7 +2099,7 @@ function fichaApply(table, fileName) {   // table: linhas [A, B, C, ...] já com
     if (m[2] === 'lote') { x.lot = String(val).trim(); n++; } else { const iso = cellDate(val); if (iso) { x.expiry = iso; n++; } else bad.push(`${m[1]}: validade “${val}”`); }
   });
   if (kit && kit !== proto().id) toast(`Atenção: o modelo é do kit ${kit}; a corrida usa ${proto().id}`);
-  if (op) run.meta.operator = op;
+  if (op) setOperator(op);
   s.fichaFrom = `${fileName} · ${stamp()}`;
   fichaRemember(); render();
   toast(bad.length ? `${n} campo(s) lidos; confira: ${bad.join('; ')}` : `${n} campo(s) lidos da planilha`);
@@ -2134,6 +2190,57 @@ async function xlsxRead(buf) {   // primeira planilha → linhas de células (te
     rows.push(row);
   });
   return rows;
+}
+/* ---------- normalização em bancada: arredondamento opcional e gabarito origem → destino ---------- */
+function roundBench(r, c) {   // inteiros de µL (DNA ≥ mínimo); a água é recalculada para manter a concentração o mais perto do alvo
+  if (r.source !== 'stock' && r.source !== 'tube') return r;
+  if (!(r.vDNA > 0) || r.vDil == null) return r;
+  const conc = r.conc / (r.predil || 1), exact = { vDNA: r.vDNA, vDil: r.vDil, vPrep: r.vPrep };
+  const dna = Math.max(Math.ceil(c.minVolBench || 1), Math.round(r.vDNA)), w = Math.max(0, Math.round(dna * (conc / c.target - 1))), prep = dna + w;
+  if (prep > (c.maxVol || 1e9) || prep < c.finalVol) return { ...r, exact };
+  const fc = conc * dna / prep, dev = fc / c.target - 1;
+  return { ...r, exact, vDNA: dna, vDil: w, vPrep: prep, finalConc: fc, rounded: true,
+    status: Math.abs(dev) > 0.05 ? ['warn', `Arredondado: ${fmt(fc, 2)} ng/µL (${dev > 0 ? '+' : ''}${fmt(dev * 100, 1)}%)`] : r.status };
+}
+const BENCH_PH = [['agua', 'Água'], ['dna', 'DNA'], ['reacao', 'Para a placa de reação']];
+const bkey = r => r.id + '@' + r.dest;
+function benchTasks(N, ordered) {
+  const c = N.c, list = ordered.filter(r => r.source !== 'manual');
+  return {
+    agua: list.filter(r => (r.source === 'stock' || r.source === 'tube') && r.vDil > 0).map(r => ({ r, vol: r.vDil, exact: r.exact?.vDil, from: 'Água livre de nuclease', to: `Tubo/poço de diluição ${r.destWell}` })),
+    dna: list.filter(r => (r.source === 'stock' || r.source === 'tube') && r.vDNA > 0).map(r => ({ r, vol: r.vDNA, exact: r.exact?.vDNA, predil: r.predil, from: r.source === 'tube' ? 'Microtubo do controle positivo' : `${plateKey(r).charAt(0) + plateKey(r).slice(1).toLowerCase()} · poço ${r.row}${r.col}`, src: r.source === 'stock' ? plateKey(r) : null, to: `Tubo/poço de diluição ${r.destWell}` })),
+    reacao: list.map(r => ({ r, vol: c.finalVol, from: r.source === 'diluent' ? 'Água livre de nuclease' : r.vDil > 0 ? `Diluição ${r.destWell}` : `${r.source === 'tube' ? 'Microtubo do CP' : plateKey(r).charAt(0) + plateKey(r).slice(1).toLowerCase() + ' · poço ' + r.row + r.col} (DNA puro)`, to: `Placa de reação ${r.destWell}` }))
+  };
+}
+function benchGuide(step, N, ordered) {
+  const s = st(step.id), T = benchTasks(N, ordered), ph = BENCH_PH.find(p => p[0] === s.bphase && T[p[0]].length)?.[0] || BENCH_PH.find(p => T[p[0]].length)?.[0];
+  if (!ph) return '';
+  const done = ((s.bdone ||= {})[ph] ||= {}), tasks = T[ph];
+  let cur = tasks.find(t => bkey(t.r) === s.bsel) || tasks.find(t => !done[bkey(t.r)]) || tasks[0];
+  const n = tasks.filter(t => done[bkey(t.r)]).length, round = N.c.benchRound;
+  const grid = (cells, title, sub) => { let g = `<div class="gab"><div class="gab-h"><b>${esc(title)}</b>${sub ? `<span class="hint">${esc(sub)}</span>` : ''}</div><div class="mp gab-mp"><span></span>${Array.from({ length: 12 }, (_, i) => `<span class="mh">${i + 1}</span>`).join('')}`;
+    for (let rr = 0; rr < 8; rr++) { g += `<span class="mh">${'ABCDEFGH'[rr]}</span>`; for (let cc = 0; cc < 12; cc++) { const x = cells[cc * 8 + rr + 1];
+      g += x ? `<button class="d g-${x.st}" data-act="bsel" data-k="${esc(x.k)}" title="${esc(x.t)}" aria-label="${esc(x.t)}"></button>` : '<span class="d none"></span>'; } }
+    return g + '</div></div>'; };
+  const destCells = {}; ordered.filter(r => r.source !== 'manual').forEach(r => { const t = tasks.find(x => x.r === r), k = bkey(r);
+    destCells[r.dest] = { k, st: !t ? 'off' : t === cur ? 'cur' : done[k] ? 'done' : 'todo', t: `${r.destWell} · ${r.code}` }; });
+  let srcHtml;
+  if (ph === 'dna' && cur.src) {
+    const cells = {}; tasks.filter(t => t.src === cur.src).forEach(t => { const k = bkey(t.r); cells[wellIndex(t.r.row, t.r.col)] = { k, st: t === cur ? 'cur' : done[k] ? 'done' : 'todo', t: `${t.r.row}${t.r.col} · ${t.r.code} → ${t.r.destWell}` }; });
+    const plates = [...new Set(tasks.filter(t => t.src).map(t => t.src))];
+    srcHtml = grid(cells, 'Origem: ' + cur.src.charAt(0) + cur.src.slice(1).toLowerCase(), plates.length > 1 ? `placa ${plates.indexOf(cur.src) + 1} de ${plates.length}` : '');
+  } else if (ph === 'reacao') {
+    const cells = {}; tasks.forEach(t => { const k = bkey(t.r); cells[t.r.dest] = { k, st: t === cur ? 'cur' : done[k] ? 'done' : 'todo', t: `${t.r.destWell} · ${t.r.code}` }; });
+    srcHtml = grid(cells, 'Origem: tubos/poços de diluição', 'mesmas posições da placa de reação');
+  } else srcHtml = `<div class="gab gab-src"><div class="gab-h"><b>Origem</b></div><div class="watercard"><span class="label">${esc(cur.from)}</span><b class="num">${fmt(cur.vol, round ? 0 : 2)} <span class="u">µL</span></b></div></div>`;
+  const destTitle = ph === 'reacao' ? 'Destino: placa de reação' : 'Destino: tubos/poços de diluição';
+  return `<section class="panel"><div class="panel-h"><h3>Gabarito de pipetagem</h3><span class="hint">Clique no poço em que vai trabalhar; ao terminar, “Feito”.</span></div>
+    <div class="seg" role="group" aria-label="Fase">${BENCH_PH.filter(p => T[p[0]].length).map(([id, lab]) => { const d = (s.bdone[id] || {}), k = T[id].filter(t => d[bkey(t.r)]).length; return `<button data-act="bphase" data-ph="${id}" aria-pressed="${id === ph}">${lab}<small>${k}/${T[id].length}${k >= T[id].length ? ' ✓' : ''}</small></button>`; }).join('')}</div>
+    <div class="gabwrap">${srcHtml}<div class="gab-arrow" aria-hidden="true">→</div>${grid(destCells, destTitle, `${n}/${tasks.length} feitos`)}</div>
+    <div class="taskcard"><div><span class="label">Agora</span><b class="mono">${esc(cur.r.code)}</b><span class="hint">${esc(cur.from)} → ${esc(cur.to)}</span></div>
+      <div class="tc-vol"><span class="label">Pipetar</span><b class="num">${fmt(cur.vol, round && ph !== 'reacao' ? 0 : 2)} <span class="u">µL</span></b>${cur.exact != null && round ? `<span class="hint">exato ${fmt(cur.exact, 2)} µL</span>` : ''}${cur.predil ? `<span class="hint">da pré-diluição 1:${cur.predil}</span>` : ''}</div>
+      <div class="row"><button class="btn" data-act="bprev">◀ Anterior</button><button class="btn primary" data-act="bdone" data-k="${esc(bkey(cur.r))}">${done[bkey(cur.r)] ? 'Desmarcar' : 'Feito ✓ e próximo'}</button></div></div>
+    <div class="legend"><span><i class="g-todo"></i>A fazer</span><span><i class="g-cur"></i>Agora</span><span><i class="g-done"></i>Feito</span><span><i class="g-off"></i>Não entra nesta fase</span></div></section>`;
 }
 /* cronômetro dos passos do checklist (incubações, esperas) */
 const TIMERS = {};
@@ -2325,38 +2432,45 @@ function deckDiagram(N) {
     <div class="deck-steps"><span class="label">Montagem do deck</span><ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol>
     <p class="hint">As fileiras são as colunas 1 a 12 de cada placa de estoque, seladas separadamente. Abra só as indicadas e sele de novo depois da corrida.</p></div>`;
 }
-function renderQiagility(step, N) {
-  const { items, plates, info, c } = N;
+function renderQiagility(step, N0) {
+  const nP = N0.parts.length, cur = N0.parts[N0.part - 1], N = nP > 1 ? { ...N0, items: cur.items, plates: cur.plates } : N0;
+  const { items, plates, info, c } = N, done = st(step.id).qasParts || {};
   const slots = info ? info.sampleSlots.filter(x => x.wholePlate) : [];
-  const dil = items.reduce((a, r) => a + (r.vDil || 0), 0), man = items.filter(r => r.source === 'manual');
+  const dil = items.reduce((a, r) => a + (r.vDil || 0), 0), man = nP > 1 ? [] : items.filter(r => r.source === 'manual');
+  const partsHtml = nP > 1 ? `<div class="banner info"><span><b>${N0.parts.reduce((a, P) => a + P.keys.length, 0)} placas de estoque</b> e o deck tem ${slots.length} posições de placa: a normalização é feita em <b>${nP} corridas parciais</b>, na mesma placa de reação. Faça a corrida 1, troque as placas de estoque conforme o deck da corrida 2 e rode a corrida 2 (cada uma com o seu .QAS e o seu relatório).</span></div>
+    <div class="seg" role="group" aria-label="Corrida parcial">${N0.parts.map(P => `<button data-act="qas-part" data-n="${P.n}" aria-pressed="${P.n === N0.part}">Corrida ${P.n} de ${nP}${done[P.n] ? ' ✓' : ''}<small>${esc(P.keys.join(', '))} · ${P.items.length} poços</small></button>`).join('')}</div>` : '';
   let h = `<section class="panel"><div class="panel-h"><h3>Deck do QIAgility</h3><span class="row"><span class="hint">${esc(qasTpl.name)}</span>
       <label class="btn small">Carregar modelo .QAS<input type="file" id="f-qas" accept=".qas,.QAS,.xml" hidden></label>${qasTpl.builtin ? '' : '<button class="btn small ghost" data-act="tpl-reset">Usar modelo do laboratório</button>'}</span></div>
+    ${partsHtml}
     ${deckDiagram(N)}
     ${plates.filter(p => !p.tube).length > 1 ? `<details class="importer"><summary>Trocar a posição de uma placa</summary><div class="row">${plates.filter(p => !p.tube).map(p => `<label class="field"><span class="label">${esc(p.key)}</span><select id="slot-${esc(p.code)}" data-slot="${esc(p.key)}">${slots.map(sl => `<option value="${sl.group}" ${p.slot === sl.group ? 'selected' : ''}>${deckName(sl.socket)}</option>`).join('')}</select></label>`).join('')}</div></details>` : ''}
     <div class="kpis"><div class="kpi"><span class="label">Reações no robô</span><span class="num">${items.length - man.length}</span></div>
       <div class="kpi"><span class="label">Diluente no tubo</span><span class="num">${Math.ceil(dil + (c.dilDeadVol ?? 15))} <span class="u">µL</span></span></div>
       <div class="kpi"><span class="label">Manuais</span><span class="num">${man.length}</span></div></div>
-    <div class="row"><button class="btn primary" data-act="qas" ${N.errors.length ? 'disabled' : ''}>Gerar arquivo QIAgility (.QAS)</button><button class="btn" data-act="qas-view" ${N.errors.length ? 'disabled' : ''}>Ver XML</button>
-      <span class="hint mono">${esc(qasFileName())}</span></div>
+    <div class="row"><button class="btn primary" data-act="qas" ${N.errors.length ? 'disabled' : ''}>Gerar arquivo QIAgility (.QAS)${nP > 1 ? ` · corrida ${N0.part}` : ''}</button><button class="btn" data-act="qas-view" ${N.errors.length ? 'disabled' : ''}>Ver XML</button>
+      <span class="hint mono">${esc(qasName(N0, N0.part))}</span></div>
     <p class="hint">Abra o arquivo no software do QIAgility e confira o relatório pré-corrida antes de executar. O app gera o arquivo; o software do robô continua sendo a validação final.</p></section>`;
   h += `<section class="panel"><div class="panel-h"><h3>Placa de reação</h3><span class="hint">DNA e diluente calculados como o robô: alvo ${fmt(c.target)} <span class="u">ng/µL</span> em ${fmt(c.finalVol)} <span class="u">µL</span></span></div>
     <div class="tbl"><table><thead><tr><th>Poço</th><th>Amostra</th><th>Origem</th><th class="r"><span class="u">ng/µL</span></th><th class="r">DNA <span class="u">µL</span></th><th class="r">Diluente <span class="u">µL</span></th><th class="r">Final <span class="u">ng/µL</span></th><th>Status</th></tr></thead><tbody>
     ${items.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''}"><td><span class="well-tag">${r.destWell}</span></td><td>${code(r)}</td><td>${loc(r)}</td>
       <td class="r num">${fmt(r.conc)}</td><td class="r num"><b>${fmt(r.vDNA, 2)}</b></td><td class="r num">${fmt(r.vDil, 2)}</td><td class="r num">${r.finalConc ? fmt(r.finalConc, 2) + (r.adjusted ? ' *' : '') : '—'}</td><td>${chip(r.status)}</td></tr>`).join('')}
     </tbody></table></div><p class="hint">* Abaixo de ${fmt(c.minVolAuto)} <span class="u">µL</span> de DNA o robô pipeta ${fmt(c.minVolAuto)} <span class="u">µL</span> e completa com diluente; a concentração final fica acima do alvo.</p></section>`;
-  h += '<!--PROC-->' + renderPostRun(step, N);
+  h += '<!--PROC-->' + renderPostRun(step, N0);
   return h;
 }
 function renderPostRun(step, N) {
-  const s = st(step.id), pr = s.postRun;
-  let h = `<section class="panel"><div class="panel-h"><h3>Relatório pós-corrida do QIAgility</h3>${pr ? `<span class="row"><button class="btn small" data-act="pr-csv">Exportar validação</button><button class="btn small ghost" data-act="pr-rm">Remover relatório</button></span>` : ''}</div>`;
-  if (!pr) return h + `<div class="drop" data-drop="posrun"><h4>Post-Run Report <span class="ext">.htm</span></h4>
+  const P = prState(step, N), nP = Math.max(1, N.parts.length || 1), prs = st(step.id).postRuns || {}, pr = P ? P.prs[P.loaded[0]] : null;
+  const dropZone = k => `<div class="drop" data-drop="posrun" data-part="${k}"><h4>Post-Run Report <span class="ext">.htm</span></h4>
     <p class="hint">Depois da corrida, carregue aqui o relatório que o QIAgility salva em HTML (pasta <span class="mono">QIAgility\\Data\\Reports</span>, arquivo <span class="mono">… Report AAAA-MM-DD_hh-mm-ss.htm</span>). O app confere poço a poço se o robô executou o que foi previsto: amostra, volumes de DNA e diluente, ajustes (*), volume final e status.</p>
-    <div class="row"><label class="btn primary">Carregar relatório<input type="file" id="f-posrun" accept=".htm,.html,text/html,.pdf" hidden></label><span class="hint">ou arraste o arquivo aqui. O PDF impresso ainda é aceito, mas o HTML é mais confiável.</span></div></div></section>`;
-  const V = validatePostRun(N.items, pr.rep, N.c, qasFileName()), I = pr.rep.info;
+    <div class="row"><label class="btn primary">Carregar relatório<input type="file" id="f-posrun-${k}" data-part="${k}" accept=".htm,.html,text/html,.pdf" hidden></label><span class="hint">ou arraste o arquivo aqui. O PDF impresso ainda é aceito, mas o HTML é mais confiável.</span></div></div>`;
+  let h = `<section class="panel"><div class="panel-h"><h3>Relatório pós-corrida do QIAgility</h3>${P ? `<span class="row"><button class="btn small" data-act="pr-csv">Exportar validação</button><button class="btn small ghost" data-act="pr-rm">Remover relatório${nP > 1 ? 's' : ''}</button></span>` : ''}</div>`;
+  if (nP > 1) h += `<div class="parts">${N.parts.map(Q => prs[Q.n] ? `<div class="part ok"><b>Corrida parcial ${Q.n}</b><span class="mono">${esc(prs[Q.n].file)}</span><button class="btn small ghost" data-act="pr-rm" data-part="${Q.n}">Trocar</button></div>`
+    : `<div class="part"><b>Corrida parcial ${Q.n}</b> · ${esc(Q.keys.join(', '))}${dropZone(Q.n)}</div>`).join('')}</div>`;
+  if (!P) return h + (nP > 1 ? '' : dropZone(1)) + '</section>';
+  const V = P.V, I = pr.rep.info;
   const counts = { ok: V.rows.filter(o => o.result === 'ok').length, warn: V.rows.filter(o => o.result === 'warn').length, bad: V.rows.filter(o => o.result === 'bad').length };
   const head = { ok: 'Validado: o robô executou exatamente o previsto.', warn: 'Executado, com pontos a conferir.', bad: 'Divergências: não siga sem resolver.' }[V.level];
-  h += `<div class="banner ${V.level}"><span><b>${head}</b> ${counts.ok} poços conferem${counts.warn ? `, ${counts.warn} com alerta` : ''}${counts.bad ? `, ${counts.bad} com divergência` : ''}.</span><span class="hint">${esc(pr.file)} · lido em ${esc(pr.at)}</span></div>`;
+  h += `<div class="banner ${V.level}"><span><b>${head}</b> ${counts.ok} poços conferem${counts.warn ? `, ${counts.warn} com alerta` : ''}${counts.bad ? `, ${counts.bad} com divergência` : ''}.</span><span class="hint">${esc(P.loaded.map(k => P.prs[k].file).join(' + '))} · lido em ${esc(pr.at)}</span></div>`;
   if (V.general.length) h += `<ul class="issues">${V.general.map(g => `<li>${chip([g[0], g[0] === 'bad' ? 'Resolver' : 'Conferir'])}<span>${esc(g[1])}</span></li>`).join('')}</ul>`;
   h += `<div class="fetch">${[['Arquivo', I.qasFile], ['Início', I.start], ['Fim', I.stop], ['Duração', I.duration], ['Robô', I.serial], ['Software', I.version], ['Usuário', I.user], ['Placa de reação', I.position]]
     .filter(x => x[1]).map(([k, v]) => `<span>${k}: <b>${esc(v)}</b></span>`).join('')}</div>`;
@@ -2368,7 +2482,7 @@ function renderPostRun(step, N) {
       <td class="r num">${w?.conc != null ? fmt(w.conc, 2) + (w.adjusted ? ' *' : '') : '—'}</td><td>${esc(w?.status || '—')}</td></tr>`; }).join('')}
     </tbody></table></div>`;
   if (V.pending.length) h += `<div class="banner warn"><span>Fora do robô, adicionar manualmente: ${V.pending.map(r => `<b class="mono">${esc(r.code || r.id)}</b> no poço <b>${r.destWell}</b>`).join(', ')}.</span></div>`;
-  if (pr.rep.tasks.length) h += `<details class="importer"><summary>Tarefas executadas pelo robô (${pr.rep.tasks.length})</summary><ul class="hint">${pr.rep.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`;
+  if (P.rep.tasks.length) h += `<details class="importer"><summary>Tarefas executadas pelo robô (${P.rep.tasks.length})</summary><ul class="hint">${P.rep.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`;
   return h + '</section>';
 }
 function renderBench(step, N) {
@@ -2377,15 +2491,16 @@ function renderBench(step, N) {
   const water = items.reduce((a, r) => a + (r.vDil || 0), 0);
   return `<section class="panel"><div class="panel-h"><h3>Planilha de normalização</h3>
     <div class="seg" role="group" aria-label="Ordem"><button data-act="border" data-o="list" aria-pressed="${c.benchOrder !== 'stock'}">Ordem da bateria</button><button data-act="border" data-o="stock" aria-pressed="${c.benchOrder === 'stock'}">Ordem do estoque</button></div></div>
+    <label class="check"><input type="checkbox" id="n-round" data-flag="benchRound" ${c.benchRound ? 'checked' : ''}>Arredondar volumes de DNA e água para µL inteiros (a tabela mostra também o valor exato e a concentração resultante)</label>
     <div class="kpis"><div class="kpi"><span class="label">Tubos/poços</span><span class="num">${items.length}</span></div>
       <div class="kpi"><span class="label">Água total</span><span class="num">${fmt(water)} <span class="u">µL</span></span></div>
       <div class="kpi"><span class="label">Pré-diluições</span><span class="num">${items.filter(r => r.predil).length}</span></div></div>
     <div class="tbl"><table><thead><tr><th>Destino</th><th>Amostra</th><th>Estoque</th><th class="r"><span class="u">ng/µL</span></th><th class="r">Água <span class="u">µL</span></th><th class="r">DNA <span class="u">µL</span></th><th class="r">Preparado <span class="u">µL</span></th><th>Status</th><th>Para a reação</th></tr></thead><tbody>
     ${ordered.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''}"><td><span class="well-tag">${r.destWell}</span></td><td>${code(r)}</td><td>${loc(r)}</td>
-      <td class="r num">${fmt(r.conc)}</td><td class="r num">${fmt(r.vDil, 1)}</td><td class="r num"><b>${fmt(r.vDNA, 2)}</b>${r.predil ? ` <span class="hint">(1:${r.predil})</span>` : ''}</td><td class="r num">${fmt(r.vPrep, 1)}</td>
+      <td class="r num">${fmt(r.conc)}</td><td class="r num">${r.rounded ? `<b>${fmt(r.vDil, 0)}</b> <small class="muted">${fmt(r.exact.vDil, 2)}</small>` : fmt(r.vDil, 2)}</td><td class="r num">${r.rounded ? `<b>${fmt(r.vDNA, 0)}</b> <small class="muted">${fmt(r.exact.vDNA, 2)}</small>` : `<b>${fmt(r.vDNA, 2)}</b>`}${r.predil ? ` <span class="hint">(1:${r.predil})</span>` : ''}</td><td class="r num">${fmt(r.vPrep, r.rounded ? 0 : 1)}${r.rounded ? `<br><small class="muted">${fmt(r.finalConc, 2)} ng/µL</small>` : ''}</td>
       <td>${chip(r.status)}</td><td class="num">${r.source === 'manual' ? '—' : fmt(c.finalVol) + ' <span class="u">µL</span> → ' + r.destWell}</td></tr>`).join('')}
     </tbody></table></div>
-    <p class="hint">DNA <span class="u">µL</span> = alvo × volume preparado ÷ concentração. DNA e água nunca ficam abaixo do volume mínimo de pipetagem: o app aumenta o volume preparado até o máximo do tubo e, se não couber, indica a menor pré-diluição que resolve.</p></section>`;
+    <p class="hint">DNA <span class="u">µL</span> = alvo × volume preparado ÷ concentração. DNA e água nunca ficam abaixo do volume mínimo de pipetagem: o app aumenta o volume preparado até o máximo do tubo e, se não couber, indica a menor pré-diluição que resolve.</p></section>` + benchGuide(step, N, ordered);
 }
 function stepReagents(step) {
   if (step.type === 'barcode') return [...step.config.mixes.flatMap(x => x.components.map(k => ({ key: x.name + '::' + k.name, name: k.name, mix: x.name }))),
@@ -2476,9 +2591,23 @@ function renderPlate(step) {
 
 /* ============ arquivos: gerar, baixar ============ */
 function qasFileName() { return (mapsBase() || slug(run.meta.name) || 'normalizacao') + '.QAS'; }
-function makeQas(step) {
-  const N = normState(step);
-  return buildQas(templateXml(), N.items, N.plates, { target: N.c.target, finalVol: N.c.finalVol, allowBelow: N.c.allowBelow, autoAdjust: N.c.autoAdjust });
+const qasName = (N, n) => N.parts.length > 1 ? qasFileName().replace(/\.QAS$/i, `_parte${n}.QAS`) : qasFileName();
+function makeQas(step, n) {
+  const N = normState(step), k = n || N.part, P = N.parts[k - 1];
+  return buildQas(templateXml(), P ? P.items : N.items, P ? P.plates : N.plates, { target: N.c.target, finalVol: N.c.finalVol, allowBelow: N.c.allowBelow, autoAdjust: N.c.autoAdjust });
+}
+/* relatórios pós-corrida: um por corrida parcial; a validação junta os poços de todos os relatórios carregados */
+function prState(step, N) {
+  const s = st(step.id); if (s.postRun && !s.postRuns) { s.postRuns = { 1: s.postRun }; delete s.postRun; }
+  const prs = s.postRuns || {}, nP = Math.max(1, N.parts.length || 1), loaded = Object.keys(prs).map(Number).filter(k => k <= nP).sort((a, b) => a - b);
+  if (!loaded.length) return null;
+  const items = nP > 1 ? N.items.filter(r => r.source === 'manual' || loaded.some(k => N.parts[k - 1].items.includes(r))) : N.items;
+  const reps = loaded.map(k => prs[k].rep), rep = { info: reps[0].info, wells: reps.flatMap(r => r.wells), tasks: reps.flatMap(r => r.tasks), format: reps[0].format };
+  const V = validatePostRun(items, rep, N.c, nP > 1 ? null : qasFileName());
+  if (nP > 1) loaded.forEach(k => { const f = prs[k].rep.info.qasFile; if (f && f.toUpperCase() !== qasName(N, k).toUpperCase()) V.general.push(['warn', `Corrida parcial ${k}: arquivo executado ${f}; o app gerou ${qasName(N, k)}.`]); if (k > 1 && prs[k].rep.info.virtual) V.general.push(['warn', `Corrida parcial ${k}: relatório de modo virtual.`]); });
+  const missing = []; for (let k = 1; k <= nP; k++) if (!prs[k]) missing.push(k);
+  if (missing.length) { V.general.unshift(['bad', `Falta o relatório da corrida parcial ${joinPt(missing.map(String))}.`]); V.level = 'bad'; }
+  return { V, rep, prs, loaded, missing, nP };
 }
 async function saveBinary(name, bytes, altName, altText) {   // .xlsx no site; na prévia do Claude (só texto), cai para o .csv
   let dl = null; try { dl = window.claude?.use ? await window.claude.use('downloads') : null; } catch (e) {}
@@ -2518,8 +2647,8 @@ function csvFor(step) {
 const rnd = v => v == null || !isFinite(v) ? null : Math.round(v * 1000) / 1000;
 function handoff() {
   const P = proto(), nStep = P.steps.find(x => x.type === 'normalize'), mStep = P.steps.find(x => x.type === 'mastermix'), pStep = P.steps.find(x => x.type === 'plate');
-  const N = nStep ? normState(nStep) : null, pr = nStep ? st(nStep.id).postRun : null;
-  const V = N && pr ? validatePostRun(N.items, pr.rep, N.c, qasFileName()) : null;
+  const N = nStep ? normState(nStep) : null, PR = N ? prState(nStep, N) : null, pr = PR ? PR.prs[PR.loaded[0]] : null;
+  const V = PR ? PR.V : null;
   const vBy = {}; (V?.rows || []).forEach(o => { if (o.item) vBy[o.item.destWell] = o; });
   const nBy = {}; (N?.items || []).forEach(r => nBy[r.destWell] = r);
   const intake = P.steps.find(x => x.type === 'intake');
@@ -2531,9 +2660,9 @@ function handoff() {
     thermocycler: pStep && cyclerFor(st(pStep.id).cycler) ? { id: cyclerFor(st(pStep.id).cycler).code, description: cyclerFor(st(pStep.id).cycler).desc } : null,
     reagents: mStep ? lotStatus(mStep).list : [],
     lotSheet: fichaExport(),
-    batch: { mapCodes: intake ? [...new Set(st(intake.id).maps.map(m => m.code).filter(Boolean))] : [], qasFile: N?.c.mode === 'qiagility' ? qasFileName() : null },
+    batch: { mapCodes: intake ? [...new Set(st(intake.id).maps.map(m => m.code).filter(Boolean))] : [], qasFile: N?.c.mode === 'qiagility' ? N.parts.map(P => qasName(N, P.n)).join(' + ') || qasFileName() : null },
     normalization: N ? { mode: N.c.mode, targetConc: N.c.target, finalVol: N.c.finalVol, minVol: N.c.mode === 'bench' ? N.c.minVolBench : N.c.minVolAuto,
-      postRun: pr ? { file: pr.file, result: V.level, qasFile: pr.rep.info.qasFile, robotSerial: pr.rep.info.serial, start: pr.rep.info.start, stop: pr.rep.info.stop } : null } : null,
+      postRun: pr ? { file: PR.loaded.map(k => PR.prs[k].file).join(' + '), result: V.level, qasFile: PR.loaded.map(k => PR.prs[k].rep.info.qasFile).join(' + '), robotSerial: pr.rep.info.serial, start: pr.rep.info.start, stop: PR.prs[PR.loaded[PR.loaded.length - 1]].rep.info.stop, parts: PR.nP } : null } : null,
     pcr: M ? { mix: M.mixes.map(x => x.name), reactions: M.nRx, reactionVol: mStep.config.rxnVol } : null,
     plate: { format: 96, order: 'column', wells: plateItems(pStep).map(r => { const n = nBy[r.destWell] || r, v = vBy[r.destWell];
       return { well: r.destWell, pos: r.pos, code: r.code || r.id, il: r.id, type: r.kind, source: r.source, stockConc: r.conc ?? null, ratio260280: r.r260 ?? null,
@@ -2627,7 +2756,7 @@ function addMap(file, lines) {
   if (!m.rows.length) { toast(`Nenhuma amostra reconhecida em ${file}`); return false; }
   const s = st(run.current); s.maps = s.maps.filter(x => x.file !== file && (!m.code || x.code !== m.code)); s.maps.push(m); return true;
 }
-async function loadPostRun(f) {
+async function loadPostRun(f, part) {
   if (!f) return;
   const isHtml = /\.html?$/i.test(f.name), isPdf = /\.pdf$/i.test(f.name);
   if (!isHtml && !isPdf) { toast('Carregue o relatório .htm salvo pelo QIAgility'); return; }
@@ -2640,7 +2769,10 @@ async function loadPostRun(f) {
       rep = parsePostRunHtml(text);
     } else rep = parsePostRun(await pdfLines(await f.arrayBuffer()));
     if (!rep.wells.length) { toast('Não encontrei a tabela de reações neste arquivo'); return; }
-    st(run.current).postRun = { file: f.name, at: stamp(), rep }; render(); toast(`${rep.wells.length} poços lidos do relatório`);
+    const step = stepById(run.current), N = normState(step), s2 = st(step.id); prState(step, N);
+    let k = part || 0; if (N.parts.length > 1 && rep.info.qasFile) { const m = N.parts.find(P => qasName(N, P.n).toUpperCase() === rep.info.qasFile.toUpperCase()); if (m) k = m.n; }
+    if (!k) k = N.parts.length > 1 ? N.part : 1;
+    (s2.postRuns ||= {})[k] = { file: f.name, at: stamp(), rep }; render(); toast(`${rep.wells.length} poços lidos do relatório${N.parts.length > 1 ? ` (corrida parcial ${k})` : ''}`);
   } catch (e) { toast(`Não foi possível ler ${f.name}`); }
 }
 function markReal() { if (run.demo) { run.demo = false; const s = st(run.current); if (s.txt?.file === 'bateria_exemplo.txt') s.txt = null; s.maps = s.maps.filter(m => !DEMO_MAPS.some(d => d.file === m.file)); } }
@@ -2659,8 +2791,8 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act, step = stepById(run.current), s = st(run.current);
   switch (act) {
-    case 'go': run.current = el.dataset.id; render(); window.scrollTo({ top: 0 }); break;
-    case 'next': { const nx = proto().steps[stepIndex(run.current) + 1]; if (nx) { run.current = nx.id; if (nx.type !== 'placeholder') importPrev(nx.id, true); render(); window.scrollTo({ top: 0 }); } break; }
+    case 'go': if (run.protoChosen === false && stepById(el.dataset.id)?.type !== 'ficha') { toast('Selecione primeiro o protocolo'); break; } run.current = el.dataset.id; render(); window.scrollTo({ top: 0 }); break;
+    case 'next': { if (run.protoChosen === false) { toast('Selecione primeiro o protocolo'); break; } const nx = proto().steps[stepIndex(run.current) + 1]; if (nx) { run.current = nx.id; if (nx.type !== 'placeholder') importPrev(nx.id, true); render(); window.scrollTo({ top: 0 }); } break; }
     case 'import-prev': importPrev(run.current); render(); break;
     case 'paste-txt': setTxt('lista colada', $('#paste-txt').value); break;
     case 'paste-map': { const lines = $('#paste-map').value.split(/\r?\n/); markReal(); if (addMap('texto colado ' + (s.maps.length + 1), lines)) { render(); toast('Mapa lido'); } break; }
@@ -2711,8 +2843,8 @@ document.addEventListener('click', async e => {
       TIMERS[id] = { end: Date.now() + (+el.dataset.sec) * 1000 }; render(); break; }
     case 'handoff': s.handoffAt = stamp(); render(); saveFile(handoffName(), JSON.stringify(handoff(), null, 2)); break;
     case 'handoff-view': textDialog('Pacote para o pós-PCR', JSON.stringify(handoff(), null, 2), handoffName()); break;
-    case 'pr-rm': delete s.postRun; render(); break;
-    case 'pr-csv': { const V = validatePostRun(normState(step).items, s.postRun.rep, normCfg(step), qasFileName());
+    case 'pr-rm': delete s.postRun; if (el.dataset.part) { delete (s.postRuns || {})[el.dataset.part]; } else delete s.postRuns; render(); break;
+    case 'pr-csv': { const V = prState(step, normState(step)).V;
       const csv = toCSV(V.rows, [['Poco', o => o.item?.destWell || o.w?.well], ['Amostra', o => o.item?.code || ''], ['ID robo', o => o.w?.id || ''], ['DNA previsto (uL)', o => o.item?.vDNA],
         ['DNA executado (uL)', o => (o.w?.actual || []).find(x => !/^diluent$/i.test(x.name))?.vol], ['Diluente executado (uL)', o => (o.w?.actual || []).find(x => /^diluent$/i.test(x.name))?.vol],
         ['Conc final (ng/uL)', o => o.w?.conc], ['Ajustado', o => o.w?.adjusted ? 'sim' : ''], ['Status robo', o => o.w?.status || ''], ['Resultado', o => o.result], ['Observacoes', o => o.notes.join(' / ')]]);
@@ -2723,13 +2855,21 @@ document.addEventListener('click', async e => {
       const l = (store.get(KITS_KEY) || []).filter(x => x.id !== k.id); l.push(k); store.set(KITS_KEY, l); protocols = loadProtocols();
       render(); toast('Valores salvos no kit (neste navegador). Baixe o kits.json em Editar protocolo para enviar ao GitHub.'); break;
     }
-    case 'qas': { try { s.qasAt = stamp(); const out = makeQas(step); await saveFile(qasFileName(), out.xml); } catch (err) { toast('Erro ao gerar: ' + err.message); } break; }
-    case 'qas-view': { try { textDialog('Arquivo QIAgility (.QAS)', makeQas(step).xml, qasFileName()); } catch (err) { toast('Erro ao gerar: ' + err.message); } break; }
+    case 'qas': { try { const N = normState(step); s.qasAt = stamp(); (s.qasParts ||= {})[N.part] = s.qasAt; const out = makeQas(step, N.part); await saveFile(qasName(N, N.part), out.xml); render(); } catch (err) { toast('Erro ao gerar: ' + err.message); } break; }
+    case 'qas-part': s.qasPart = +el.dataset.n; render(); break;
+    case 'bphase': s.bphase = el.dataset.ph; s.bsel = null; render(); break;
+    case 'bsel': s.bsel = el.dataset.k; render(); break;
+    case 'bdone': case 'bprev': { const N = normState(step), ord = N.c.benchOrder === 'stock' ? N.items.slice().sort((a, b) => (a.source === 'stock' ? 0 : 1) - (b.source === 'stock' ? 0 : 1) || plateKey(a).localeCompare(plateKey(b)) || wellIndex(a.row || 'A', a.col || 1) - wellIndex(b.row || 'A', b.col || 1)) : N.items;
+      const T = benchTasks(N, ord), ph = BENCH_PH.find(p => p[0] === s.bphase && T[p[0]].length)?.[0] || BENCH_PH.find(p => T[p[0]].length)?.[0], tasks = T[ph] || [], d = ((s.bdone ||= {})[ph] ||= {});
+      if (act === 'bdone') { const k = el.dataset.k; if (d[k]) delete d[k]; else { d[k] = nowHM(); const i = tasks.findIndex(t => bkey(t.r) === k), nx = tasks.slice(i + 1).concat(tasks.slice(0, i)).find(t => !d[bkey(t.r)]); s.bsel = nx ? bkey(nx.r) : k; if (!nx) toast('Fase concluída'); } }
+      else { const i = tasks.findIndex(t => bkey(t.r) === s.bsel); s.bsel = tasks[Math.max(0, (i < 0 ? 0 : i) - 1)] ? bkey(tasks[Math.max(0, (i < 0 ? 0 : i) - 1)].r) : null; }
+      render(); break; }
+    case 'qas-view': { try { const N = normState(step); textDialog('Arquivo QIAgility (.QAS)', makeQas(step, N.part).xml, qasName(N, N.part)); } catch (err) { toast('Erro ao gerar: ' + err.message); } break; }
     case 'tpl-reset': qasTpl = { name: 'Modelo do laboratório (QIAgility 4.18.1)', xml: null, builtin: true }; store.set(TPL_KEY, null); s.overrides.slots = {}; render(); break;
     case 'export-csv': textDialog(`CSV · ${step.name}`, csvFor(step), `${slug(run.meta.name) || 'corrida'}_${step.id}.csv`); break;
     case 'runs': runsDialog(); break;
     case 'ficha-tpl': { const name = `ficha-lotes_${MODULE === 'pos' ? 'pos-pcr' : 'pre-pcr'}_${proto().id}`; await saveBinary(name + '.xlsx', fichaTemplate(), name + '.csv', () => '\uFEFF' + [['chave', 'Campo', 'Valor', 'Observação'], ...fichaRows()].map(r => r.join(';')).join('\r\n') + '\r\n'); break; }
-    case 'ficha-last': { const L = (store.get(FICHA_LAST) || {})[fichaKey()]; if (!L) break; st(step.id).ficha = clone(L.items); if (L.operator && !run.meta.operator) run.meta.operator = L.operator; st(step.id).fichaFrom = 'última corrida (' + L.at + ')'; render(); toast('Lotes da última corrida aplicados: confira as validades'); break; }
+    case 'ficha-last': { const L = (store.get(FICHA_LAST) || {})[fichaKey()]; if (!L) break; st(step.id).ficha = clone(L.items); if (L.operator && !run.meta.operator) setOperator(L.operator); st(step.id).fichaFrom = 'última corrida (' + L.at + ')'; render(); toast('Lotes da última corrida aplicados: confira as validades'); break; }
     case 'ficha-clear': st(step.id).ficha = {}; st(step.id).fichaFrom = null; render(); break;
     case 'auto-pick': await pickAuto(); break;
     case 'auto-off': AUTO.handle = null; AUTO.at = null; runsDialog(); afterSave(true); break;
@@ -2787,9 +2927,11 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', async e => {
   const el = e.target, s = st(run.current);
-  if (el.id === 'f-proto') { if (el.value !== run.protocolId) pendingProtocol = el.value; render(); return; }
+  if (el.id === 'f-proto' || el.id === 'g-proto') { if (!el.value) return;
+    if (run.protoChosen === false) { run.protocolId = el.value; run.protoChosen = true; render(); toast('Protocolo: ' + proto().name); return; }
+    if (el.value !== run.protocolId) pendingProtocol = el.value; render(); return; }
   if (el.dataset.bind === 'meta.name') { run.meta.name = el.value.trim(); run.meta.nameAuto = !run.meta.name; if (!run.meta.name) render(); else { save(); syncAllClaims(); } return; }   // sem redesenhar: o clique seguinte do técnico não se perde
-  if (el.dataset.bind === 'meta.operator') { if (el.value === '__new') { render(); regDialog('techs'); return; } run.meta.operator = el.value; render(); return; }
+  if (el.dataset.bind === 'meta.operator') { setOperator(el.value); render(); return; }
   if (el.dataset.bind === 'meta.dateBR') { const iso = brToISO(el.value); if (!iso) { toast('Data inválida: use dd/mm/aaaa'); render(); return; } run.meta.date = iso; save(); setTimeout(render, 250); return; }
   if (el.dataset.lot) { (st(run.current).lots ||= {})[el.dataset.lot] = el.value === '__new' ? '' : el.value; if (el.value === '__new') { render(); regDialog('reagents'); return; } render(); return; }
   if (el.id === 'f-cycler') { if (el.value === '__new') { render(); regDialog('cyclers'); return; } st(run.current).cycler = el.value; render(); return; }
@@ -2797,9 +2939,9 @@ document.addEventListener('change', async e => {
       if (o.tecnicos) reg.techs = f.techs; if (o.reagentes) reg.reagents = f.reagents; if (o.termocicladores) reg.cyclers = f.cyclers;
       if (!o.tecnicos && !o.reagentes && !o.termocicladores) throw 0; saveReg(); regDialog(regTab); render(); toast('Arquivo importado'); } catch (e) { toast('Arquivo inválido: use tecnicos.json, reagentes.json ou termocicladores.json'); } el.value = ''; return; }
   if (el.dataset.ficha) { const x = ((st(fichaStep().id).ficha ||= {})[el.dataset.ficha] ||= {});
-    if (el.dataset.f === 'lot') x.lot = el.value.trim(); else { const iso = el.value.trim() ? cellDate(el.value) : null; if (el.value.trim() && !iso) { toast('Validade no formato dd/mm/aaaa'); return; } x.expiry = iso; }
+    if (el.dataset.f === 'lot') { x.lot = el.value.trim(); const known = lotsUsed(el.dataset.ficha).find(u => u.lot === x.lot) || reg.reagents.find(r => r.lot === x.lot && fichaItems().find(i => i.id === el.dataset.ficha && normName(r.name) === normName(i.nome))); if (known && !x.expiry) x.expiry = known.expiry; } else { const iso = el.value.trim() ? cellDate(el.value) : null; if (el.value.trim() && !iso) { toast('Validade no formato dd/mm/aaaa'); return; } x.expiry = iso; }
     fichaRemember(); save(); setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0); return; }
-  if (el.id === 'ficha-op') { run.meta.operator = el.value; fichaRemember(); render(); return; }
+  if (el.id === 'ficha-op') { setOperator(el.value); fichaRemember(); render(); return; }
   if (el.dataset.bcp != null || el.dataset.bcw != null) { const k = el.dataset.bcp ?? el.dataset.bcw, a = ((s.bc ||= {})[k] ||= {});
     if (el.dataset.bcp != null) a.plate = el.value; else { const w = bcNorm(el.value); a.well = w || el.value.trim().toUpperCase(); if (!w && el.value.trim()) toast('Poço inválido: use A1 a H12'); }
     a.edited = true; save(); setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0); return; }
@@ -2830,7 +2972,7 @@ document.addEventListener('change', async e => {
     }
     else if (el.id === 'f-ficha' && el.files[0]) await fichaImport(el.files[0]);
     else if (el.id === 'f-openrun') { try { const o = JSON.parse(await el.files[0].text()); const r = o.run || o; snapshotNow(); if ($('#dlg').open) $('#dlg').close(); if (!protocols.some(p => p.id === r.protocolId)) { toast('Protocolo desta corrida não existe neste navegador'); return; } run = r; render(); toast('Corrida aberta'); } catch (err) { toast('Arquivo de corrida inválido'); } }
-    else if (el.id === 'f-posrun') await loadPostRun(el.files[0]);
+    else if (el.id.startsWith('f-posrun')) await loadPostRun(el.files[0], +el.dataset.part || 0);
     else if (el.id === 'f-pkg') await loadPkg(el.files);
     el.value = '';
   }
@@ -2849,7 +2991,7 @@ document.addEventListener('input', e => {
 ['dragover', 'dragleave', 'drop'].forEach(t => document.addEventListener(t, e => {
   const z = e.target.closest?.('[data-drop]'); if (!z) return; e.preventDefault();
   z.classList.toggle('drag', t === 'dragover');
-  if (t === 'drop' && e.dataTransfer?.files?.length) { if (z.dataset.drop === 'pkg') loadPkg(e.dataTransfer.files); else if (z.dataset.drop === 'posrun') loadPostRun(e.dataTransfer.files[0]); else handleFiles(e.dataTransfer.files); }
+  if (t === 'drop' && e.dataTransfer?.files?.length) { if (z.dataset.drop === 'pkg') loadPkg(e.dataTransfer.files); else if (z.dataset.drop === 'posrun') loadPostRun(e.dataTransfer.files[0], +z.dataset.part || 0); else handleFiles(e.dataTransfer.files); }
 }));
 
 async function boot() {
