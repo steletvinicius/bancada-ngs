@@ -231,7 +231,7 @@
     {
       "id": "ngsgo-mx6-meia-receita",
       "nome": "NGSgo 6 loci - meia receita",
-      "versao": "0.3",
+      "versao": "0.4",
       "descricao": "Protocolo para amplificação de 6 genes HLA (HLA-A, -B, -C, -DRB1, -DQB1, -DPB1) e preparo de biblioteca NGSgo-LibrX/IndX, em meia receita.",
       "qc": { "concMinima": 5 },
       "normalizacao": {
@@ -304,13 +304,30 @@
       "posPcr": {
         "fluxo": "ngsgo",
         "origem": "Workbook GenDx NGSgo Illumina edition 10-2023 (aba 3. Library prep, protocolos 3A–3E; aba 4, Qubit). Todos os volumes de reação pela metade (meia receita).",
+        "quantificacao": {
+          "nome": "Quantificação dos amplicons da PCR",
+          "metodo": "Qubit dsDNA BR",
+          "volumeInput": 1,
+          "massaAlvo": 125,
+          "volumeFinal": 12,
+          "diluente": "Água livre de nuclease",
+          "volumeMinimo": 1,
+          "casasDecimais": 1,
+          "fracaoAmostragem": 0.3,
+          "fracaoFaixa": 0.15,
+          "faixaMin": 20,
+          "faixaMax": 50,
+          "qubit": { "padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10 },
+          "reagentes": { "kit": "Qubit dsDNA BR Assay Kit" },
+          "tempos": { "incubacaoMin": 2 }
+        },
         "mixFragmentacao": {
           "nome": "Mix de fragmentação, end-repair e dA-tailing",
-          "volumeAmostra": 1,
-          "textoAmostra": "Amplicon da PCR, sem purificar",
+          "volumeAmostra": 12,
+          "textoAmostra": "Amplicon normalizado (125 ng em 12 µL)",
           "excedentePercentual": 15,
           "reagentes": [
-            { "nome": "Água livre de nuclease", "volumePorAmostra": 11.125 },
+            { "nome": "Água livre de nuclease", "volumePorAmostra": 0.125 },
             { "nome": "NGSgo-LibrX End Prep Buffer", "volumePorAmostra": 1.625 },
             { "nome": "NGSgo-LibrX Fragmentase Buffer", "volumePorAmostra": 1.0 },
             { "nome": "NGSgo-LibrX Fragmentase Enzyme", "volumePorAmostra": 0.75 },
@@ -324,9 +341,6 @@
             { "etapa": "Fragmentação e end-repair", "temperatura": "25 °C", "tempo": "20 min", "ciclos": "1" },
             { "etapa": "Fragmentação e end-repair", "temperatura": "70 °C", "tempo": "10 min", "ciclos": "1" },
             { "etapa": "Resfriamento", "temperatura": "15 °C", "tempo": "∞", "ciclos": "1" }
-          ],
-          "fases": [
-            ["amp", "Amplicon → poço com mix"]
           ]
         },
         "mixLigacao": {

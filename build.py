@@ -12,6 +12,15 @@ read = lambda n: (root / n).read_text(encoding='utf-8')
 src, core, tpl = read('fonte-app.html'), read('fonte-core.js'), read('fonte-modelo-qiagility.qas')
 kits = json.loads(read('kits.json'))
 barcodes = json.loads(read('barcodes.json'))
+ver = json.loads(read('versao.json')); ver_txt = f"versão {ver['versao']} · {ver['data']}"
+# página inicial: versão vigente e histórico (entre os marcadores <!--VERSAO--> e <!--/VERSAO-->)
+import re, html as _h
+hist = ''.join(f"<li><span>{_h.escape(x['versao'])}</span> · {_h.escape(x['data'])}: {_h.escape('; '.join(x['mudancas']))}</li>" for x in ver['historico'])
+block = (f'<!--VERSAO--><div class="ver"><span>Versão vigente do app:</span><b>{_h.escape(ver["versao"])}</b><span>{_h.escape(ver["data"])}</span>'
+         f'<details><summary>Histórico de versões</summary><ul>{hist}</ul></details></div><!--/VERSAO-->')
+idx = read('index.html'); idx2 = re.sub(r'<!--VERSAO-->.*?<!--/VERSAO-->', lambda m: block, idx, flags=re.S)
+assert idx2 != idx or block in idx, 'marcador de versão não encontrado no index.html'
+(root / 'index.html').write_text(idx2, encoding='utf-8')
 head = ('<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n</head>\n<body>\n')
 (root / 'dist').mkdir(exist_ok=True)
@@ -23,6 +32,7 @@ for mod, out, flow_file, title in [('pre', 'pre-pcr.html', 'fluxo-pre-pcr.json',
                .replace('/*__KITS__*/{ "kits": [] }', json.dumps(kits, ensure_ascii=False))
                .replace('/*__BARCODES__*/{ "conjuntos": [] }', json.dumps(barcodes if mod == 'pos' else {'conjuntos': []}, ensure_ascii=False, separators=(',', ':')))
                .replace("/*__MODULE__*/'pre'", repr(mod))
+               .replace('/*__VERSAO__*/', ver_txt)
                .replace('<title>Bancada NGS Pré-PCR</title>', f'<title>{title}</title>', 1))
     assert '/*__' not in body, 'marcador não substituído'
     (root / out).write_text(head + body + '\n</body>\n</html>\n', encoding='utf-8')

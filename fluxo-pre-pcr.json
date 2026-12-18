@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "11/12/2026",
+  "atualizadoEm": "18/12/2026",
   "descricao": "Estrutura comum a todos os protocolos pré-PCR. O que muda entre kits fica em kits.json.",
   "etapas": [
     {
@@ -19,8 +19,12 @@
       "tipo": "intake",
       "descricao": "Consolide a lista do LIMS (TXT) com os mapas de trabalho (PDF): ordem dos testes, localização no estoque e quantificação.",
       "checklist": [
+        { "painel": "arquivos" },
+        { "secao": "Arquivos carregados" },
         { "texto": "Lista do LIMS (TXT) carregada", "auto": "txt-loaded" },
         { "texto": "Mapas de trabalho (PDF) carregados", "auto": "maps-loaded" },
+        { "painel": "bateria" },
+        { "secao": "Conferência da bateria" },
         { "texto": "Bateria consolidada sem pendências", "auto": "intake-ok" },
         "Separar as placas/caixas de estoque indicadas e conferir as posições."
       ]
@@ -31,20 +35,32 @@
       "tipo": "normalize",
       "descricao": "Normalização das amostras iniciais de DNA. A concentração alvo e os volumes vêm do kit selecionado.",
       "checklistQIAgility": [
-        { "texto": "Arquivo .QAS gerado no app", "auto": "qas-generated" },
+        { "painel": "modo" },
+        { "secao": "Antes de começar" },
         "Descongelar as placas de estoque indicadas e centrifugar brevemente.",
+        { "painel": "placa-reacao" },
+        { "painel": "deck" },
+        { "secao": "Montar e executar no QIAgility" },
+        { "texto": "Arquivo .QAS gerado no app", "auto": "qas-generated" },
         "Montar o deck conforme o diagrama: ponteiras, placa de reação, diluente, microtubo do CP e placas de estoque.",
         "Retirar o selo somente das fileiras indicadas em cada placa de estoque.",
         "Abrir o arquivo .QAS no software do QIAgility e conferir o relatório pré-corrida.",
         "Executar a corrida e conferir ausência de erros de ponteira ou de volume.",
+        { "painel": "relatorio" },
+        { "secao": "Depois da corrida" },
         { "texto": "Relatório pós-corrida (.htm) carregado e validado", "auto": "postrun-ok" },
         { "texto": "Adicionar à mão os itens sinalizados nos poços indicados.", "quando": "has-manual" },
         "Selar de novo as fileiras abertas e devolver as placas ao armazenamento."
       ],
       "checklistBancada": [
+        { "painel": "modo" },
+        { "painel": "planilha" },
+        { "secao": "Preparar" },
         "Identificar tubos ou placa intermediária para o DNA normalizado.",
-        "Dispensar a água livre de nuclease indicada em cada posição.",
         "Fazer as pré-diluições sinalizadas antes de seguir.",
+        { "painel": "gabarito" },
+        { "secao": "Pipetagem (siga o gabarito acima)" },
+        "Dispensar a água livre de nuclease indicada em cada posição.",
         "Adicionar o volume de DNA indicado e homogeneizar por pipetagem.",
         "Transferir o volume de reação de cada DNA normalizado para o poço indicado da placa de reação.",
         { "texto": "Adicionar à mão os itens sinalizados nos poços indicados.", "quando": "has-manual" }
@@ -56,7 +72,9 @@
       "tipo": "mastermix",
       "descricao": "Master mix do kit selecionado. O número de reações vem da bateria (amostras + controles) mais o excedente.",
       "checklist": [
+        { "secao": "Antes de começar" },
         "Trabalhar em cabine limpa, com UV prévio, na área pré-PCR.",
+        { "secao": "Reagentes: retirar e descongelar" },
         {
           "texto": "Manter a polimerase no freezer (−20 °C) até o momento do uso; ao retirar, manter no gelo.",
           "icone": "gelo"
@@ -65,9 +83,12 @@
           "texto": "Descongelar os demais reagentes em temperatura ambiente. Depois de descongelados, vortexar, dar spin rápido e manter no gelo até o uso.",
           "icone": "gelo"
         },
+        { "texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok" },
+        { "painel": "mix" },
+        { "secao": "Preparar o master mix" },
         "Montar o master mix: água primeiro, polimerase por último.",
         "Homogeneizar por pipetagem suave e centrifugar brevemente.",
-        { "texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok" }
+        { "painel": "programa" }
       ]
     },
     {
@@ -76,10 +97,13 @@
       "tipo": "plate",
       "descricao": "Mapa da placa de reação, com as mesmas posições da normalização.",
       "checklist": [
-        { "texto": "Termociclador registrado", "auto": "cycler-set" },
+        { "secao": "Distribuir o master mix" },
         "Dispensar o master mix em cada poço ocupado do mapa.",
         "Conferir que o DNA normalizado está nos poços indicados.",
+        { "painel": "mapa" },
+        { "secao": "Selar e ciclar" },
         "Selar, centrifugar brevemente e conferir ausência de bolhas.",
+        { "texto": "Termociclador registrado", "auto": "cycler-set" },
         "Levar ao termociclador e transferir para a área pós-PCR ao final.",
         { "texto": "Pacote para o pós-PCR gerado", "auto": "handoff-done" }
       ]

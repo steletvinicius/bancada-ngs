@@ -127,6 +127,7 @@ Lista `etapas`, cada uma com `id`, `nome`, `tipo` e checklist. Tipos: `ficha` (f
 - `"timer": "ligacaoMin"` dá cronômetro ao item (chaves de `tempos` terminadas em `Min` são minutos; em `Seg`, segundos). `"alerta": true` destaca o item.
 - `"icone": "magneto"` (placa na rack magnética) ou `"icone": "gelo"` mostra o ícone ao lado do passo; a etapa exibe no topo os ícones dos seus passos. `"icones": ["gelo"]` na etapa força o ícone no topo.
 - Nos textos do pós-PCR, `{beads}`, `{amostra}`, `{razao}`, `{etanol}`, `{etanolPct}`, `{eluicao}`, `{transferencia}`, `{reagenteBeads}`, `{reagenteEluicao}` `{etanolTotal}`, `{etanolAbs}`, `{etanolAgua}`, `{etanolMargem}`, `{reagenteEtanol}` (purificação); `{input}`, `{massa}`, `{volumeFinal}`, `{trabalhoTotal}`, `{trabalhoReagente}`, `{trabalhoTampao}`, `{tubosQubit}`, `{volTrabalhoAmostra}`, `{volTrabalhoPadrao}`, `{volPadrao}`, `{reagenteQubit}` (quantificação); `{mixPorPoco}`, `{amostra}`, `{reagente1}`, `{reagente2}` (mix); `{barcodeVol}`, `{reagenteEnzimas}` (ligação); e os nomes em `tempos` são trocados pelos valores do kit.
+- **Ordem na tela.** `{ "secao": "Título" }` abre um trecho novo do checklist; `{ "painel": "nome" }` encaixa ali um quadro da etapa. Assim a tela segue a ordem de preparo (o que retirar e descongelar → tabela de volumes → como preparar → quanto distribuir → mapa de execução → termociclador). Quadros por tipo de etapa: `intake` arquivos, bateria · `normalize` modo, placa-reacao, deck, relatorio (QIAgility), planilha, gabarito (bancada) · `mastermix`/`mix` mix, programa, execucao · `plate` mapa · `handoff` baterias, placa-rodada, mapa · `cleanup` reagentes, etanol, execucao · `quant` selecao, qubit, leituras, diluicao, execucao · `barcode` modo, indices, mix, programa, execucao · `pool` qubit, leituras, referencia, montagem, execucao (equimolar) ou volume, execucao (volumes iguais) · `poolqc` qubit, leitura. Quadro não citado no checklist aparece no fim da etapa. Os marcadores não mudam a contagem dos passos.
 - Não mude o `id` das etapas: as corridas salvas usam esses ids.
 
 **Sequências de etapas por kit (`variantes`).** O `fluxo-pos-pcr.json` tem, além de `etapas` (sequência do AllType), o bloco `variantes`, com sequências próprias de outros kits. O kit escolhe a sua com `posPcr.fluxo` no `kits.json` (ex.: `"fluxo": "ngsgo"`). Kits sem `posPcr.fluxo` usam `etapas`.
@@ -143,7 +144,8 @@ Tirado do workbook GenDx *NGSgo Illumina edition 10-2023* (aba 3. Library prep, 
 
 | Etapa | Meia receita |
 |---|---|
-| Fragmentação, end-repair e dA-tailing | 1 µL de amplicon (sem purificar) + 15,25 µL de mix: água 11,125 · End Prep Buffer 1,625 · Fragmentase Buffer 1 · Fragmentase Enzyme 0,75 · End Prep Enzyme 0,75. 25 °C 20 min · 70 °C 10 min · 15 °C |
+| Quantificação e normalização | Qubit dsDNA BR de parte dos amplicons (controles + 30%), como no AllType; cada poço recebe 125 ng em 12 µL (calculado ou pela mediana; abaixo de 1 µL, 1 µL) |
+| Fragmentação, end-repair e dA-tailing | 12 µL de amplicon normalizado + 4,25 µL de mix: água 0,125 · End Prep Buffer 1,625 · Fragmentase Buffer 1 · Fragmentase Enzyme 0,75 · End Prep Enzyme 0,75 (16,25 µL). 25 °C 20 min · 70 °C 10 min · 15 °C |
 | Ligação do adaptador | 16,25 µL + 4,625 µL de mix: água 0,5 · Ligase Mix 3,75 · Ligation Enhancer 0,25 · Adapter AD-IL 0,125. 20 °C 15 min · 15 °C |
 | Limpeza 0,45× | 9,4 µL de beads em 20,875 µL; 3 × 100 µL de etanol 80%; eluição em 6,25 µL; 5 µL seguem para a indexação |
 | Indexação (NGSgo-IndX) | Placa completa: 6,25 µL de HiFi PCR Mix na placa IndX + 5 µL de eluído. Placa parcial: 7 µL de HiFi nos poços de índice, 6,25 µL do índice ressuspendido para o eluído. Total 11,25 µL. 98 °C 30 s · 10 × (98 °C 10 s, 65 °C 30 s, 72 °C 30 s) · 72 °C 5 min · 15 °C |
@@ -227,6 +229,10 @@ Mesma semente → mesmos arquivos, para repetir um teste. O campo “Colar leitu
 ## Registro da biblioteca
 
 Na última etapa do pós-PCR, **Baixar registro (.json)** gera `<rodada>_biblioteca.json` (schema `bancada-ngs/biblioteca`): por poço, código IL_INICIAIS, bateria e poço de origem, DNA inicial, Qubit do amplicon, normalização usada, barcode (conjunto, placa + poço, posição 1–384 e sequências i7/i5 com seus IDs), razão 260/280 do DNA, Qubit HS, volume no pool e massa relativa; mais a referência do pool, o pool final e os lotes de todos os reagentes.
+
+## Versão do app
+
+A versão vigente e o histórico ficam em `versao.json`. O `build.py` grava a versão na página inicial (`index.html`) e no cabeçalho de cada módulo; a cada mudança, acrescente uma entrada no histórico e gere de novo. Se a página inicial e um módulo mostram versões diferentes, algum arquivo não foi atualizado no GitHub.
 
 ## Código-fonte
 

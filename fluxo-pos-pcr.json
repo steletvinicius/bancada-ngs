@@ -21,9 +21,14 @@
       "tipo": "handoff",
       "descricao": "Importe um ou mais pacotes gerados no fim do pré-PCR e escolha os poços desta rodada: baterias inteiras, parte de uma bateria ou várias baterias juntas.",
       "checklist": [
+        { "secao": "Antes de começar" },
+        "Retirar as placas do termociclador, dar spin e levar para a área pós-PCR.",
+        { "painel": "baterias" },
+        { "painel": "placa-rodada" },
+        { "secao": "Conferência" },
         { "texto": "Pacote(s) do pré-PCR importado(s)", "auto": "pkg-loaded" },
         { "texto": "Poços da rodada conferidos, sem divergência", "auto": "pkg-ok" },
-        "Retirar as placas do termociclador, dar spin e levar para a área pós-PCR."
+        { "painel": "mapa" }
       ]
     },
     {
@@ -34,16 +39,23 @@
       "parametros": "limpezaAmplicons",
       "descricao": "Lavagem dos amplicons com beads AMPure na proporção do kit, duas lavagens com etanol 75% e eluição em Low TE. Os passos com o ímã são feitos com a placa na rack magnética.",
       "checklist": [
+        { "secao": "Preparar os reagentes" },
         {
           "texto": "Retirar as beads ({reagenteBeads}) da geladeira e deixar em temperatura ambiente por {ambientarBeadsMin} min.",
           "timer": "ambientarBeadsMin"
         },
+        { "painel": "reagentes" },
+        { "secao": "Etanol" },
         {
           "texto": "Preparar o etanol {etanolPct}% fresco: {etanolAgua} de água livre de nuclease + {etanolAbs} de {reagenteEtanol} ({etanolTotal}, margem de {etanolMargem}%). Ver o quadro de preparo."
         },
+        { "painel": "etanol" },
+        { "secao": "Ligação às beads" },
         "Homogeneizar bem as beads e adicionar {beads} µL a cada poço com {amostra} µL de amplicon ({razao}×).",
         "Homogeneizar por pipetagem ou vórtex e dar spin brando.",
         { "texto": "Incubar {ligacaoMin} min em temperatura ambiente.", "timer": "ligacaoMin" },
+        { "painel": "execucao" },
+        { "secao": "Lavagens na rack magnética" },
         {
           "texto": "Colocar a placa na rack magnética até separar as beads e manter a placa na rack.",
           "icone": "magneto"
@@ -58,6 +70,7 @@
         { "texto": "Retirar o sobrenadante residual com ponteira de 10 µL.", "icone": "magneto" },
         "Retirar a placa da rack magnética e deixar o etanol residual evaporar.",
         { "texto": "Não deixar as beads secarem demais.", "alerta": true },
+        { "secao": "Eluição e transferência" },
         "Adicionar {eluicao} µL de {reagenteEluicao} sobre o pellet de beads.",
         "Homogeneizar por pipetagem até dissolver o pellet de beads.",
         { "texto": "Incubar {eluicaoMin} min em temperatura ambiente.", "timer": "eluicaoMin" },
@@ -76,17 +89,27 @@
       "parametros": "quantificacao",
       "descricao": "Quantificação de parte dos amplicons purificados no Qubit dsDNA BR (1 µL de amplicon) e diluição de todos os poços para a massa e o volume do kit. Poços não quantificados usam a mediana dos medidos.",
       "checklist": [
+        { "painel": "selecao" },
+        { "secao": "Preparar o Qubit" },
         { "texto": "Amplicons a quantificar escolhidos (controles + amostragem)", "auto": "quant-sel" },
         "Deixar os padrões e o {reagenteQubit} em temperatura ambiente antes de usar.",
         "Preparar a solução de trabalho: {trabalhoReagente} de reagente + {trabalhoTampao} de tampão ({trabalhoTotal} para {tubosQubit} tubos), em tubo plástico, protegido da luz.",
         "Identificar os tubos do Qubit na tampa (não na parede).",
+        { "painel": "qubit" },
+        { "secao": "Ler no Qubit" },
         "Padrões: {volTrabalhoPadrao} µL de solução de trabalho + {volPadrao} µL de cada padrão.",
         "Amplicons: {volTrabalhoAmostra} µL de solução de trabalho + {input} µL de cada amplicon purificado selecionado.",
         "Homogeneizar no vórtex por 2–3 s e dar spin rápido.",
         { "texto": "Incubar {incubacaoMin} min em temperatura ambiente, protegido da luz.", "timer": "incubacaoMin" },
         "Ler os padrões e os amplicons no Qubit (volume de amostra: {input} µL).",
+        { "painel": "leituras" },
+        { "secao": "Volumes de cada poço" },
         { "texto": "Leituras registradas e volumes calculados para todos os poços", "auto": "quant-done" },
+        { "painel": "diluicao" },
+        { "secao": "Pipetar a placa normalizada" },
         "Em uma placa nova, pipetar o diluente e depois o amplicon de cada poço, conforme o mapa de pipetagem ({massa} ng em {volumeFinal} µL).",
+        { "painel": "execucao" },
+        { "secao": "Finalizar" },
         "Homogeneizar por pipetagem, selar e dar spin brando."
       ]
     },
@@ -99,11 +122,13 @@
       "icones": ["gelo"],
       "descricao": "Preparo e dispensação do mix de fragmentação sobre os amplicons normalizados. Reagentes e placa no gelo durante toda a manipulação.",
       "checklist": [
+        { "secao": "Antes de começar" },
         {
           "texto": "Colocar a placa com os amplicons normalizados no gelo e mantê-la no gelo durante toda a manipulação.",
           "icone": "gelo",
           "alerta": true
         },
+        { "secao": "Reagentes: retirar e descongelar" },
         {
           "texto": "Manter {reagenteEnzimas} no freezer (−20 °C) até o momento do uso; ao retirar, manter no gelo.",
           "icone": "gelo"
@@ -113,15 +138,21 @@
           "icone": "gelo"
         },
         { "texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok" },
+        { "painel": "mix" },
+        { "secao": "Preparar o mix" },
         { "texto": "Preparar o mix em microtubo no gelo, nos volumes da tabela.", "icone": "gelo" },
         { "texto": "O mix é viscoso: homogeneizar bem por pipetagem lenta, sem formar bolhas.", "alerta": true },
+        { "secao": "Distribuir" },
         {
           "texto": "Dispensar {mixPorPoco} µL do mix em cada poço com {amostra} µL de amplicon normalizado.",
           "icone": "gelo"
         },
         { "texto": "Homogeneizar bem por pipetagem em cada poço (mix viscoso).", "alerta": true },
+        { "painel": "execucao" },
+        { "secao": "Termociclador" },
         { "texto": "Selar a placa, dar spin brando e manter no gelo.", "icone": "gelo" },
-        { "texto": "Levar a placa ao termociclador e rodar o programa de fragmentação (tabela acima)." }
+        { "texto": "Levar a placa ao termociclador e rodar o programa de fragmentação (tabela abaixo)." },
+        { "painel": "programa" }
       ]
     },
     {
@@ -132,9 +163,11 @@
       "parametros": "mixLigacao",
       "descricao": "Mix de ligação comum a todos os poços e um barcode específico por amplicon (placa de barcode 01–04 + poço). A associação amplicon → barcode fica registrada para as próximas etapas.",
       "checklist": [
-        { "texto": "Cada amplicon com um barcode, sem repetição de placa + poço", "auto": "bc-ok" },
-        { "texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok" },
+        { "secao": "Antes de começar" },
         { "texto": "Retirar a placa fragmentada do termociclador e dar spin brando." },
+        { "painel": "indices" },
+        { "secao": "Reagentes: retirar e descongelar" },
+        { "texto": "Cada amplicon com um barcode, sem repetição de placa + poço", "auto": "bc-ok" },
         {
           "texto": "Manter {reagenteEnzimas} no freezer (−20 °C) até o momento do uso; ao retirar, manter no gelo.",
           "icone": "gelo"
@@ -144,17 +177,24 @@
           "icone": "gelo"
         },
         "Descongelar as placas de barcode indicadas, dar spin e remover o selo só das colunas que serão usadas.",
+        { "texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok" },
+        { "painel": "mix" },
+        { "secao": "Preparar e distribuir o mix" },
         "Preparar o mix de ligação (sem o barcode) nos volumes da tabela; homogeneizar por pipetagem e dar spin.",
         "Dispensar {mixPorPoco} µL do mix em cada poço com amplicon fragmentado.",
+        { "secao": "Adicionar os barcodes" },
         {
           "texto": "Adicionar {barcodeVol} µL do barcode indicado na tabela em cada poço, trocando a ponteira a cada poço.",
           "alerta": true
         },
-        { "texto": "Barcodes adicionados em todos os poços (marcados no mapa de execução)", "auto": "wells-done" },
         "Conferir a placa de barcode e o poço antes de cada transferência.",
+        { "painel": "execucao" },
+        { "secao": "Termociclador" },
+        { "texto": "Barcodes adicionados em todos os poços (marcados no mapa de execução)", "auto": "wells-done" },
         "Homogeneizar por pipetagem, selar a placa e dar spin brando.",
-        { "texto": "Levar a placa ao termociclador e rodar o programa de ligação (tabela acima)." },
-        "Selar novamente as placas de barcode e devolvê-las ao freezer."
+        { "texto": "Levar a placa ao termociclador e rodar o programa de ligação (tabela abaixo)." },
+        "Selar novamente as placas de barcode e devolvê-las ao freezer.",
+        { "painel": "programa" }
       ]
     },
     {
@@ -165,12 +205,17 @@
       "parametros": "selecaoTamanho",
       "descricao": "Seleção de tamanho com beads em duas etapas: seleção negativa (as beads retêm os fragmentos grandes; o sobrenadante segue para a placa 2) e seleção positiva (as beads retêm os fragmentos desejados), seguida de duas lavagens com etanol 75% e eluição em Low TE.",
       "checklist": [
+        { "secao": "Preparar os reagentes" },
         {
           "texto": "Retirar as beads ({reagenteBeads}) da geladeira e deixar em temperatura ambiente por {ambientarBeadsMin} min.",
           "timer": "ambientarBeadsMin"
         },
-        "Preparar o etanol {etanolPct}% fresco: {etanolAgua} de água livre de nuclease + {etanolAbs} de {reagenteEtanol} ({etanolTotal}, margem de {etanolMargem}%).",
         "Retirar a placa do termociclador e dar spin brando.",
+        { "painel": "reagentes" },
+        { "secao": "Etanol" },
+        "Preparar o etanol {etanolPct}% fresco: {etanolAgua} de água livre de nuclease + {etanolAbs} de {reagenteEtanol} ({etanolTotal}, margem de {etanolMargem}%).",
+        { "painel": "etanol" },
+        { "secao": "Seleção negativa (placa 1)" },
         "Homogeneizar bem as beads e adicionar {beadsNeg} µL a cada poço (seleção negativa); homogeneizar por pipetagem.",
         { "texto": "Incubar {ligacaoMin} min em temperatura ambiente.", "timer": "ligacaoMin" },
         { "texto": "Colocar a placa 1 na rack magnética até separar as beads.", "icone": "magneto" },
@@ -179,8 +224,11 @@
           "icone": "magneto",
           "alerta": true
         },
+        { "secao": "Seleção positiva (placa 2)" },
         "Adicionar {beadsPos} µL de beads a cada poço da placa 2 (seleção positiva); homogeneizar por pipetagem.",
         { "texto": "Incubar {ligacaoMin} min em temperatura ambiente.", "timer": "ligacaoMin" },
+        { "painel": "execucao" },
+        { "secao": "Lavagens na rack magnética" },
         { "texto": "Colocar a placa 2 na rack magnética até separar as beads.", "icone": "magneto" },
         {
           "texto": "Aspirar e descartar {descarteSelecao} µL do sobrenadante sem tocar nas beads.",
@@ -195,6 +243,7 @@
         { "texto": "Retirar o etanol residual com ponteira de 10 µL.", "icone": "magneto" },
         "Retirar da rack magnética e deixar o etanol residual evaporar.",
         { "texto": "Não deixar as beads secarem demais.", "alerta": true },
+        { "secao": "Eluição e transferência" },
         "Adicionar {eluicao} µL de {reagenteEluicao} e homogeneizar por pipetagem até dissolver o pellet de beads.",
         { "texto": "Incubar {eluicaoMin} min em temperatura ambiente.", "timer": "eluicaoMin" },
         { "texto": "Voltar para a rack magnética e aguardar a separação das beads.", "icone": "magneto" },
@@ -212,15 +261,21 @@
       "parametros": "mixAmplificacao",
       "descricao": "Master mix de amplificação das bibliotecas com barcode e tamanho selecionado.",
       "checklist": [
-        { "texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok" },
+        { "secao": "Reagentes: retirar e descongelar" },
         {
           "texto": "Descongelar os demais reagentes em temperatura ambiente. Depois de descongelados, vortexar, dar spin rápido e manter no gelo até o uso.",
           "icone": "gelo"
         },
+        { "texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok" },
+        { "painel": "mix" },
+        { "secao": "Preparar e distribuir o mix" },
         "Preparar o mix de amplificação nos volumes da tabela; homogeneizar por pipetagem e dar spin.",
         "Dispensar {mixPorPoco} µL do mix em cada poço com {amostra} µL de biblioteca.",
+        { "painel": "execucao" },
+        { "secao": "Termociclador" },
         "Homogeneizar por pipetagem, selar a placa e dar spin brando.",
-        "Levar ao termociclador e rodar o programa de amplificação secundária (tabela acima)."
+        "Levar ao termociclador e rodar o programa de amplificação secundária (tabela abaixo).",
+        { "painel": "programa" }
       ]
     },
     {
@@ -231,14 +286,21 @@
       "parametros": "limpezaBiblioteca",
       "descricao": "Purificação com beads na razão 1:1, sem seleção de tamanho, como na primeira purificação.",
       "checklist": [
+        { "secao": "Preparar os reagentes" },
         {
           "texto": "Retirar as beads ({reagenteBeads}) da geladeira e deixar em temperatura ambiente por {ambientarBeadsMin} min.",
           "timer": "ambientarBeadsMin"
         },
-        "Preparar o etanol {etanolPct}% fresco: {etanolAgua} de água livre de nuclease + {etanolAbs} de {reagenteEtanol} ({etanolTotal}, margem de {etanolMargem}%).",
         "Retirar a placa do termociclador e dar spin brando.",
+        { "painel": "reagentes" },
+        { "secao": "Etanol" },
+        "Preparar o etanol {etanolPct}% fresco: {etanolAgua} de água livre de nuclease + {etanolAbs} de {reagenteEtanol} ({etanolTotal}, margem de {etanolMargem}%).",
+        { "painel": "etanol" },
+        { "secao": "Ligação às beads" },
         "Homogeneizar bem as beads e adicionar {beads} µL a cada poço com {amostra} µL de biblioteca ({razao}×); homogeneizar por pipetagem.",
         { "texto": "Incubar {ligacaoMin} min em temperatura ambiente.", "timer": "ligacaoMin" },
+        { "painel": "execucao" },
+        { "secao": "Lavagens na rack magnética" },
         { "texto": "Colocar a placa na rack magnética até separar as beads.", "icone": "magneto" },
         { "texto": "Aspirar e descartar o sobrenadante sem tocar nas beads.", "icone": "magneto" },
         { "texto": "Adicionar {etanol} µL de etanol {etanolPct}%.", "icone": "magneto" },
@@ -250,6 +312,7 @@
         { "texto": "Retirar o etanol residual com ponteira de 10 µL.", "icone": "magneto" },
         "Retirar da rack magnética e deixar o etanol residual evaporar.",
         { "texto": "Não deixar as beads secarem demais.", "alerta": true },
+        { "secao": "Eluição e transferência" },
         "Adicionar {eluicao} µL de {reagenteEluicao} e homogeneizar por pipetagem até dissolver o pellet de beads.",
         { "texto": "Incubar {eluicaoMin} min em temperatura ambiente.", "timer": "eluicaoMin" },
         { "texto": "Voltar para a rack magnética e aguardar a separação das beads.", "icone": "magneto" },
@@ -267,17 +330,28 @@
       "parametros": "pool",
       "descricao": "Quantificação de todas as bibliotecas no Qubit HS e montagem do pool equimolar em tubo de 1,5 mL, com volumes proporcionais à concentração de referência.",
       "checklist": [
+        { "secao": "Preparar o Qubit HS" },
         "Deixar os padrões e o {reagenteQubit} em temperatura ambiente antes de usar.",
         "Preparar a solução de trabalho: {trabalhoReagente} de reagente + {trabalhoTampao} de tampão ({trabalhoTotal} para {tubosQubit} tubos), protegida da luz.",
+        { "painel": "qubit" },
+        { "secao": "Ler no Qubit" },
         "Padrões: {volTrabalhoPadrao} µL de solução de trabalho + {volPadrao} µL de cada padrão.",
         "Amostras: {volTrabalhoAmostra} µL de solução de trabalho + {input} µL de cada biblioteca purificada.",
         "Homogeneizar no vórtex por 2–3 s e dar spin rápido.",
         { "texto": "Incubar {incubacaoMin} min em temperatura ambiente, protegido da luz.", "timer": "incubacaoMin" },
         "Ler os padrões e as amostras no Qubit (volume de amostra: {input} µL).",
+        { "painel": "leituras" },
+        { "secao": "Referência" },
         { "texto": "Todas as bibliotecas do pool quantificadas", "auto": "pool-read" },
+        { "painel": "referencia" },
+        { "secao": "Volumes do pool" },
         { "texto": "Referência escolhida e pool com volume e concentração mínimos", "auto": "pool-ok" },
         "Pré-diluir em Low TE as bibliotecas indicadas na tabela.",
+        { "painel": "montagem" },
+        { "secao": "Pipetar no tubo do pool" },
         "Pipetar no tubo de 1,5 mL o volume indicado de cada biblioteca, trocando a ponteira a cada uma.",
+        { "painel": "execucao" },
+        { "secao": "Finalizar" },
         {
           "texto": "Todas as bibliotecas transferidas para o tubo (marcadas no mapa de execução)",
           "auto": "wells-done"
@@ -294,13 +368,19 @@
       "parametros": "limpezaPool",
       "descricao": "Uma purificação do pool consolidado com beads, em tubo: mesmos tempos e número de lavagens das purificações anteriores.",
       "checklist": [
+        { "secao": "Preparar os reagentes" },
         {
           "texto": "Retirar as beads ({reagenteBeads}) da geladeira e deixar em temperatura ambiente por {ambientarBeadsMin} min.",
           "timer": "ambientarBeadsMin"
         },
+        { "painel": "reagentes" },
+        { "secao": "Etanol" },
         "Preparar o etanol {etanolPct}% fresco: {etanolAgua} de água livre de nuclease + {etanolAbs} de {reagenteEtanol} ({etanolTotal}, margem de {etanolMargem}%).",
+        { "painel": "etanol" },
+        { "secao": "Ligação às beads" },
         "Homogeneizar bem as beads e adicionar {beads} µL a {amostra} µL do pool consolidado, em tubo de 1,5 mL; homogeneizar por pipetagem.",
         { "texto": "Incubar {ligacaoMin} min em temperatura ambiente.", "timer": "ligacaoMin" },
+        { "secao": "Lavagens na rack magnética" },
         { "texto": "Colocar o tubo na rack magnética para microtubos até separar as beads.", "icone": "magneto" },
         { "texto": "Aspirar e descartar o sobrenadante sem tocar nas beads.", "icone": "magneto" },
         { "texto": "Adicionar {etanol} µL de etanol {etanolPct}%.", "icone": "magneto" },
@@ -312,6 +392,7 @@
         { "texto": "Retirar o etanol residual com ponteira de 10 µL.", "icone": "magneto" },
         "Retirar da rack magnética e deixar o etanol residual evaporar.",
         { "texto": "Não deixar as beads secarem demais.", "alerta": true },
+        { "secao": "Eluição" },
         "Adicionar {eluicao} µL de {reagenteEluicao} e homogeneizar por pipetagem até dissolver o pellet de beads.",
         { "texto": "Incubar {eluicaoMin} min em temperatura ambiente.", "timer": "eluicaoMin" },
         { "texto": "Voltar para a rack magnética e aguardar a separação das beads.", "icone": "magneto" },
@@ -329,13 +410,18 @@
       "parametros": "poolFinal",
       "descricao": "Quantificação do pool purificado no Qubit HS. Fim do preparo da biblioteca.",
       "checklist": [
+        { "secao": "Preparar o Qubit HS" },
         "Deixar os padrões e o {reagenteQubit} em temperatura ambiente antes de usar.",
         "Preparar a solução de trabalho: {trabalhoReagente} de reagente + {trabalhoTampao} de tampão ({trabalhoTotal} para {tubosQubit} tubos), protegida da luz.",
+        { "painel": "qubit" },
+        { "secao": "Ler no Qubit" },
         "Padrões: {volTrabalhoPadrao} µL de solução de trabalho + {volPadrao} µL de cada padrão.",
         "Amostras: {volTrabalhoAmostra} µL de solução de trabalho + {input} µL de pool final.",
         "Homogeneizar no vórtex por 2–3 s e dar spin rápido.",
         { "texto": "Incubar {incubacaoMin} min em temperatura ambiente, protegido da luz.", "timer": "incubacaoMin" },
         "Ler os padrões e as amostras no Qubit (volume de amostra: {input} µL).",
+        { "painel": "leitura" },
+        { "secao": "Finalizar" },
         { "texto": "Concentração do pool final registrada", "auto": "poolqc-read" },
         "Identificar o tubo do pool final (rodada, data, concentração) e armazenar."
       ]
@@ -362,12 +448,52 @@
           "nome": "Amplicons da PCR",
           "area": "pos-pcr",
           "tipo": "handoff",
-          "descricao": "Importe um ou mais pacotes gerados no fim do pré-PCR e escolha os poços desta rodada. No NGSgo os amplicons seguem direto para a fragmentação, sem purificação.",
+          "descricao": "Importe um ou mais pacotes gerados no fim do pré-PCR e escolha os poços desta rodada. No NGSgo os amplicons não são purificados: seguem direto para a quantificação.",
           "checklist": [
+            { "secao": "Antes de começar" },
+            "Retirar as placas do termociclador, dar spin e levar para a área pós-PCR.",
+            {
+              "texto": "Os amplicons do NGSgo não são purificados: seguem direto para a quantificação e a normalização.",
+              "alerta": true
+            },
+            { "painel": "baterias" },
+            { "painel": "placa-rodada" },
+            { "secao": "Conferência" },
             { "texto": "Pacote(s) do pré-PCR importado(s)", "auto": "pkg-loaded" },
             { "texto": "Poços da rodada conferidos, sem divergência", "auto": "pkg-ok" },
-            "Retirar as placas do termociclador, dar spin e levar para a área pós-PCR.",
-            { "texto": "Não purificar os amplicons: o NGSgo usa o produto da PCR direto na fragmentação.", "alerta": true }
+            { "painel": "mapa" }
+          ]
+        },
+        {
+          "id": "quantificacao-amplicons",
+          "nome": "Quantificação e diluição dos amplicons",
+          "area": "pos-pcr",
+          "tipo": "quant",
+          "parametros": "quantificacao",
+          "descricao": "Quantificação de parte dos amplicons da PCR (sem purificar) no Qubit dsDNA BR e diluição de todos os poços para a massa e o volume do kit, como no AllType. Poços não quantificados usam a mediana dos medidos.",
+          "checklist": [
+            { "painel": "selecao" },
+            { "secao": "Preparar o Qubit" },
+            { "texto": "Amplicons a quantificar escolhidos (controles + amostragem)", "auto": "quant-sel" },
+            "Deixar os padrões e o {reagenteQubit} em temperatura ambiente antes de usar.",
+            "Preparar a solução de trabalho: {trabalhoReagente} de reagente + {trabalhoTampao} de tampão ({trabalhoTotal} para {tubosQubit} tubos), em tubo plástico, protegido da luz.",
+            "Identificar os tubos do Qubit na tampa (não na parede).",
+            { "painel": "qubit" },
+            { "secao": "Ler no Qubit" },
+            "Padrões: {volTrabalhoPadrao} µL de solução de trabalho + {volPadrao} µL de cada padrão.",
+            "Amplicons: {volTrabalhoAmostra} µL de solução de trabalho + {input} µL de cada amplicon selecionado (produto da PCR).",
+            "Homogeneizar no vórtex por 2–3 s e dar spin rápido.",
+            { "texto": "Incubar {incubacaoMin} min em temperatura ambiente, protegido da luz.", "timer": "incubacaoMin" },
+            "Ler os padrões e os amplicons no Qubit (volume de amostra: {input} µL).",
+            { "painel": "leituras" },
+            { "secao": "Volumes de cada poço" },
+            { "texto": "Leituras registradas e volumes calculados para todos os poços", "auto": "quant-done" },
+            { "painel": "diluicao" },
+            { "secao": "Pipetar a placa normalizada" },
+            "Em uma placa nova, pipetar o diluente e depois o amplicon de cada poço, conforme o mapa de pipetagem ({massa} ng em {volumeFinal} µL).",
+            { "painel": "execucao" },
+            { "secao": "Finalizar" },
+            "Homogeneizar por pipetagem, selar e dar spin brando."
           ]
         },
         {
@@ -377,9 +503,12 @@
           "tipo": "mix",
           "parametros": "mixFragmentacao",
           "icones": ["gelo"],
-          "descricao": "Mix NGSgo-LibrX de fragmentação, end-repair e dA-tailing sobre o produto da PCR sem purificar (protocolo 3A do fabricante). Montar a 4 °C.",
+          "descricao": "Mix NGSgo-LibrX de fragmentação, end-repair e dA-tailing sobre os amplicons normalizados (protocolo 3A do fabricante). Montar a 4 °C.",
           "checklist": [
+            { "secao": "Antes de começar" },
             { "texto": "Montar todas as reações a 4 °C (gelo ou bloco refrigerado).", "icone": "gelo", "alerta": true },
+            { "texto": "Colocar a placa com os amplicons normalizados no gelo.", "icone": "gelo" },
+            { "secao": "Reagentes: retirar e descongelar" },
             {
               "texto": "Manter {reagenteEnzimas} no freezer (−20 °C) até o momento do uso; ao retirar, manter no gelo.",
               "icone": "gelo"
@@ -389,16 +518,24 @@
               "icone": "gelo"
             },
             { "texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok" },
+            { "painel": "mix" },
+            { "secao": "Preparar o mix" },
             {
-              "texto": "Preparar o mix sem os amplicons nos volumes da tabela; homogeneizar e dar spin rápido.",
+              "texto": "Preparar o mix no gelo, nos volumes da tabela (enzimas por último); homogeneizar e dar spin rápido.",
               "icone": "gelo"
             },
-            { "texto": "Dispensar {mixPorPoco} µL do mix em cada poço de uma placa nova.", "icone": "gelo" },
-            "Adicionar {amostra} µL de amplicon da PCR (sem purificar) em cada poço com mix, trocando a ponteira.",
-            { "texto": "Amplicons adicionados em todos os poços (marcados no mapa de execução)", "auto": "wells-done" },
+            { "secao": "Distribuir" },
+            {
+              "texto": "Dispensar {mixPorPoco} µL do mix em cada poço com {amostra} µL de amplicon normalizado.",
+              "icone": "gelo"
+            },
+            { "texto": "Mix adicionado em todos os poços (marcados no mapa de execução)", "auto": "wells-done" },
+            { "painel": "execucao" },
+            { "secao": "Termociclador" },
             "Selar a placa, vortexar e dar spin.",
-            "Levar ao termociclador com a tampa aquecida e rodar o programa de fragmentação (tabela acima).",
-            { "texto": "Não é ponto de parada seguro: seguir direto para a ligação do adaptador.", "alerta": true }
+            "Levar ao termociclador com a tampa aquecida e rodar o programa de fragmentação (tabela abaixo).",
+            { "texto": "Não é ponto de parada seguro: seguir direto para a ligação do adaptador.", "alerta": true },
+            { "painel": "programa" }
           ]
         },
         {
@@ -410,7 +547,9 @@
           "icones": ["gelo"],
           "descricao": "Mix de ligação com o adaptador NGSgo-IndX AD-IL, comum a todos os poços, adicionado sobre a reação de fragmentação inteira.",
           "checklist": [
+            { "secao": "Antes de começar" },
             "Retirar a placa do termociclador e dar spin brando.",
+            { "secao": "Reagentes: retirar e descongelar" },
             {
               "texto": "Manter {reagenteEnzimas} no freezer (−20 °C) até o momento do uso; ao retirar, manter no gelo.",
               "icone": "gelo"
@@ -420,6 +559,8 @@
               "icone": "gelo"
             },
             { "texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok" },
+            { "painel": "mix" },
+            { "secao": "Preparar e distribuir o mix" },
             {
               "texto": "Preparar o mix de ligação nos volumes da tabela; homogeneizar bem e dar spin rápido.",
               "icone": "gelo"
@@ -428,9 +569,12 @@
               "texto": "Adicionar {mixPorPoco} µL do mix em cada poço com {amostra} µL de DNA fragmentado.",
               "icone": "gelo"
             },
+            { "painel": "execucao" },
+            { "secao": "Termociclador" },
             "Homogeneizar bem e dar spin rápido.",
-            "Levar ao termociclador e rodar o programa de ligação (tabela acima).",
-            { "texto": "Não é ponto de parada seguro: seguir direto para a limpeza com beads.", "alerta": true }
+            "Levar ao termociclador e rodar o programa de ligação (tabela abaixo).",
+            { "texto": "Não é ponto de parada seguro: seguir direto para a limpeza com beads.", "alerta": true },
+            { "painel": "programa" }
           ]
         },
         {
@@ -441,18 +585,25 @@
           "parametros": "limpezaLigacao",
           "descricao": "Limpeza e seleção de tamanho da reação de ligação com beads 0,45× (protocolo 3B), três lavagens com etanol e eluição. O eluído fica na rack e vai direto para a indexação.",
           "checklist": [
+            { "secao": "Preparar os reagentes" },
             {
               "texto": "Retirar as beads ({reagenteBeads}) da geladeira e deixar em temperatura ambiente por {ambientarBeadsMin} min.",
               "timer": "ambientarBeadsMin"
             },
+            "Dar spin na placa de ligação. Trabalhar em temperatura ambiente.",
+            { "painel": "reagentes" },
+            { "secao": "Etanol" },
             {
               "texto": "Preparar o etanol {etanolPct}% fresco: {etanolAgua} de água livre de nuclease + {etanolAbs} de {reagenteEtanol} ({etanolTotal}, margem de {etanolMargem}%)."
             },
-            "Dar spin na placa de ligação. Trabalhar em temperatura ambiente.",
+            { "painel": "etanol" },
+            { "secao": "Ligação às beads" },
             "Vortexar bem as beads e adicionar {beads} µL a cada poço com {amostra} µL de reação de ligação ({razao}×).",
             "Homogeneizar bem.",
             { "texto": "Incubar {ligacaoMin} min em temperatura ambiente no agitador (1500 rpm).", "timer": "ligacaoMin" },
             "Spin rápido (3–4 s a 500 rpm).",
+            { "painel": "execucao" },
+            { "secao": "Lavagens na rack magnética" },
             {
               "texto": "Colocar a placa na rack magnética e aguardar a solução clarear (~{separacaoMin} min).",
               "timer": "separacaoMin",
@@ -471,6 +622,7 @@
             { "texto": "Retirar todo o etanol residual com ponteira de 10 µL.", "icone": "magneto" },
             { "texto": "Secar as beads ao ar por 3–5 min na rack magnética.", "timer": "secagemMin", "icone": "magneto" },
             { "texto": "Não deixar as beads secarem demais.", "alerta": true },
+            { "secao": "Eluição" },
             "Retirar a placa da rack magnética.",
             "Adicionar {eluicao} µL de {reagenteEluicao} em cada poço.",
             "Vortexar por 30 s, até as beads ficarem em suspensão.",
@@ -493,16 +645,21 @@
           "icones": ["gelo"],
           "descricao": "Cada amostra recebe um poço da placa NGSgo-IndX (índices i7 + i5 secos na placa) e o HiFi PCR Mix (protocolo 3C). Placa completa: o eluído vai para a placa IndX. Placa parcial: o índice ressuspendido vai para a placa do eluído.",
           "checklist": [
+            { "painel": "modo" },
+            { "painel": "indices" },
+            { "secao": "Reagentes e placas de índice" },
             { "texto": "Cada amostra com um poço de índice, sem repetição de placa + poço", "auto": "bc-ok" },
-            { "texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok" },
             { "texto": "Montar as reações a 4 °C.", "icone": "gelo" },
             { "texto": "Descongelar o {reagente1}, homogeneizar bem e dar spin antes de usar.", "icone": "gelo" },
+            { "texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok" },
             { "texto": "Dar spin nas placas NGSgo-IndX indicadas e remover o selo.", "quando": "placa-completa" },
             {
               "texto": "Dar spin nas placas NGSgo-IndX indicadas e remover o selo só dos poços que serão usados.",
               "quando": "placa-parcial"
             },
             { "texto": "Registrar a placa IndX usada (preenchida na tabela de índices).", "quando": "placa-completa" },
+            { "painel": "mix" },
+            { "secao": "Reidratar os índices" },
             {
               "texto": "Adicionar {mixPorPoco} µL de {reagente1} em cada poço da placa NGSgo-IndX.",
               "quando": "placa-completa"
@@ -516,6 +673,7 @@
               "timer": "reidratacaoMin"
             },
             "Vortexar bem a placa IndX, dar spin e retirar as tampas.",
+            { "secao": "Transferir" },
             {
               "texto": "Transferir {amostra} µL do eluído de cada amostra (placa na rack) para o poço de índice indicado na tabela, trocando a ponteira. Volume final: {volumeFinal} µL.",
               "alerta": true,
@@ -526,12 +684,15 @@
               "alerta": true,
               "quando": "placa-parcial"
             },
-            { "texto": "Transferências feitas em todos os poços (marcadas no mapa de execução)", "auto": "wells-done" },
             "Conferir a placa e o poço de índice antes de cada transferência.",
+            { "painel": "execucao" },
+            { "secao": "Termociclador" },
+            { "texto": "Transferências feitas em todos os poços (marcadas no mapa de execução)", "auto": "wells-done" },
             "Selar, vortexar brevemente e dar spin.",
-            "Levar ao termociclador com a tampa aquecida e rodar o programa de indexação (tabela acima).",
+            "Levar ao termociclador com a tampa aquecida e rodar o programa de indexação (tabela abaixo).",
             { "texto": "Fechar com tampas os poços usados da placa IndX e guardar a −20 °C.", "quando": "placa-parcial" },
-            "Ponto de parada seguro: as bibliotecas podem ficar a 4–8 °C."
+            "Ponto de parada seguro: as bibliotecas podem ficar a 4–8 °C.",
+            { "painel": "programa" }
           ]
         },
         {
@@ -542,9 +703,13 @@
           "parametros": "poolVolume",
           "descricao": "Pool das bibliotecas indexadas em volumes iguais (protocolo 3D), sem quantificação individual. Uma alíquota do pool segue para a purificação em tubo.",
           "checklist": [
+            { "painel": "volume" },
+            { "secao": "Montar o pool" },
             { "texto": "Volume por biblioteca definido e pool com o volume mínimo", "auto": "pool-ok" },
             "Dar spin na placa de indexação.",
             "Pipetar {volumePorBiblioteca} µL de cada biblioteca no pool, trocando a ponteira a cada uma.",
+            { "painel": "execucao" },
+            { "secao": "Finalizar" },
             { "texto": "Todas as bibliotecas transferidas (marcadas no mapa de execução)", "auto": "wells-done" },
             { "texto": "Completar com {lowTE} µL de {diluente} (pool de {volumePool} µL).", "quando": "pool-completar" },
             "Homogeneizar por pipetagem e dar spin rápido.",
@@ -559,18 +724,24 @@
           "parametros": "limpezaPool",
           "descricao": "Limpeza e seleção de tamanho do pool com beads 0,6×, em tubo de 1,5 mL (protocolo 3E).",
           "checklist": [
+            { "secao": "Preparar os reagentes" },
             {
               "texto": "Retirar as beads ({reagenteBeads}) da geladeira e deixar em temperatura ambiente por {ambientarBeadsMin} min.",
               "timer": "ambientarBeadsMin"
             },
+            "Trabalhar em temperatura ambiente. Vortexar bem as beads.",
+            { "painel": "reagentes" },
+            { "secao": "Etanol" },
             {
               "texto": "Preparar o etanol {etanolPct}% fresco: {etanolAgua} de água livre de nuclease + {etanolAbs} de {reagenteEtanol} ({etanolTotal}, margem de {etanolMargem}%)."
             },
-            "Trabalhar em temperatura ambiente. Vortexar bem as beads.",
+            { "painel": "etanol" },
+            { "secao": "Ligação às beads" },
             "Adicionar {beads} µL de beads a {amostra} µL do pool ({razao}×).",
             "Homogeneizar bem.",
             { "texto": "Incubar {ligacaoMin} min em temperatura ambiente no agitador (1500 rpm).", "timer": "ligacaoMin" },
             "Spin rápido.",
+            { "secao": "Lavagens na rack magnética" },
             {
               "texto": "Colocar o tubo na rack magnética, tampa aberta, até a solução clarear (~{separacaoMin} min).",
               "timer": "separacaoMin",
@@ -590,6 +761,7 @@
               "icone": "magneto"
             },
             { "texto": "Não deixar as beads secarem demais.", "alerta": true },
+            { "secao": "Eluição" },
             "Retirar o tubo da rack magnética.",
             "Adicionar {eluicao} µL de {reagenteEluicao} e homogeneizar bem.",
             { "texto": "Incubar {eluicaoMin} min em temperatura ambiente no agitador (1500 rpm).", "timer": "eluicaoMin" },
@@ -610,13 +782,18 @@
           "parametros": "poolFinal",
           "descricao": "Quantificação do pool purificado no Qubit HS e conversão para nM pelo fator de correção do fabricante (protocolo 4). Fim do preparo da biblioteca.",
           "checklist": [
+            { "secao": "Preparar o Qubit HS" },
             "Deixar os padrões e o {reagenteQubit} em temperatura ambiente antes de usar.",
             "Preparar a solução de trabalho: {trabalhoReagente} de reagente + {trabalhoTampao} de tampão ({trabalhoTotal} para {tubosQubit} tubos), protegida da luz.",
+            { "painel": "qubit" },
+            { "secao": "Ler no Qubit" },
             "Padrões: {volTrabalhoPadrao} µL de solução de trabalho + {volPadrao} µL de cada padrão.",
             "Pool: {volTrabalhoAmostra} µL de solução de trabalho + {input} µL do pool final.",
             "Homogeneizar no vórtex por 2–3 s e dar spin rápido.",
             { "texto": "Incubar {incubacaoMin} min em temperatura ambiente, protegido da luz.", "timer": "incubacaoMin" },
             "Ler os padrões e o pool no Qubit (volume de amostra: {input} µL).",
+            { "painel": "leitura" },
+            { "secao": "Finalizar" },
             { "texto": "Concentração do pool final registrada", "auto": "poolqc-read" },
             "Identificar o tubo do pool final (rodada, data, concentração em nM) e armazenar a 4–8 °C."
           ]

@@ -43,6 +43,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand{display:flex;flex-direction:column;gap:2px;margin-right:auto;min-width:0}
 .brand h1{font-size:20px}
 .brand span{color:var(--muted);font-size:13px}
+.brand .appver{font-family:var(--f-mono);font-size:11.5px}
+.checkseg .checks{margin-top:4px}
+.checktotal{margin:-4px 2px 4px;text-align:right}
 #save-state .ss{font-size:12px;color:var(--muted)} #save-state .ss.ok{color:var(--ok)} #save-state .ss.bad{color:var(--bad);font-weight:700}
 body[data-stage=ficha] .runbar .f-hide{display:none}
 #f-proto.need{border-color:var(--warn);box-shadow:0 0 0 3px var(--warn-bg)}
@@ -348,6 +351,7 @@ dialog::backdrop{background:rgba(10,16,22,.5)}
     <a class="home" href="index.html" data-home>← Início · Bancada NGS</a>
     <h1 id="brand-h">Bancada NGS · Pré-PCR</h1>
     <span id="brand-s">Do DNA genômico à placa de PCR multiplex</span>
+    <span class="appver" title="Versão do app (versao.json)">/*__VERSAO__*/</span>
     <span id="save-state" aria-live="polite"></span>
   </div>
   <label class="field f-batch f-hide"><span class="label">Bateria de PCR</span><input id="f-run" data-bind="meta.name" placeholder="ex.: LMX19102026CEMOCT05PL05" autocomplete="off"></label>
@@ -416,7 +420,9 @@ const NORM_MAP = [['target', 'concAlvo'], ['finalVol', 'volumeFinal'], ['mode', 
   ['allowBelow', 'abaixoDoAlvoUsarPuro'], ['autoAdjust', 'ajusteAutomatico'], ['manualAtEnd', 'itensManuaisNoFim'], ['prepVol', 'bancada.volumePreparo'], ['minVolBench', 'bancada.volumeMinimo'], ['maxVol', 'bancada.volumeMaximo']];
 const getPath = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o);
 const setPath = (o, p, v) => { const ks = p.split('.'); let a = o; ks.slice(0, -1).forEach(k => { a = a[k] ||= {}; }); a[ks[ks.length - 1]] = v; };
-const chkItems = l => (l || []).map(x => typeof x === 'string' ? x : { text: x.texto, auto: x.auto, when: x.quando, timer: x.timer, alert: !!x.alerta, icon: x.icone });
+/* checklist: além dos passos, marcadores de layout — { "secao": "Título" } abre um trecho novo; { "painel": "nome" } encaixa ali o quadro da etapa (tabela do mix, mapa…) */
+const chkItems = l => (l || []).map(x => typeof x === 'string' ? x : x.painel ? { panel: x.painel, when: x.quando } : x.secao ? { title: x.secao, when: x.quando } : { text: x.texto, auto: x.auto, when: x.quando, timer: x.timer, alert: !!x.alerta, icon: x.icone });
+const isMarker = x => x && typeof x === 'object' && (x.panel || x.title);
 const progOf = l => (l || []).map(r => ({ stage: r.etapa, temp: r.temperatura, time: r.tempo, cycles: r.ciclos }));
 function composeProtocol(flow, kit) {
   const n = { ...NORM_DEFAULT }; NORM_MAP.forEach(([i, p]) => { const v = getPath(kit.normalizacao || {}, p); if (v != null) n[i] = v; });
@@ -454,7 +460,7 @@ function composeProtocol(flow, kit) {
         st.type = 'mastermix'; st.post = true;
         st.config = { rxnVol: (+q.volumeAmostra || 0) + comps.reduce((a, k) => a + k.vol, 0), templateVol: +q.volumeAmostra || 0, overage: q.excedentePercentual ?? 10, controls: [],
           mixes: comps.length ? [{ name: q.nome || 'Mix', components: comps }] : [], program: progOf(q.termociclagem), post: true, tempos: q.tempos || {}, empty: !comps.length, fases: q.fases || null,
-          templateHint: q.textoAmostra ? `${esc(q.textoAmostra)}: <span class="num">${fmt(+q.volumeAmostra || 0)} <span class="u">µL</span></span> por poço. Volume final por poço: <span class="num">${fmt((+q.volumeAmostra || 0) + comps.reduce((a, k) => a + k.vol, 0))} <span class="u">µL</span></span>.` : null };
+          templateHint: q.textoAmostra ? `${esc(q.textoAmostra)}: <span class="num">${fmtN(+q.volumeAmostra || 0)} <span class="u">µL</span></span> por poço. Volume final por poço: <span class="num">${fmtN((+q.volumeAmostra || 0) + comps.reduce((a, k) => a + k.vol, 0))} <span class="u">µL</span></span>.` : null };
         st.warnings = q.avisos || [];
       }
       return st;
@@ -774,10 +780,21 @@ function procOf(step) {
   if (step.type === 'normalize') { const m = normCfg(step).mode; return { list: (m === 'bench' ? step.procedureBench : step.procedureQiagility) || [], prefix: m + ':' }; }
   return { list: step.procedure || [], prefix: '' };
 }
-function procItems(step) {
-  const { list, prefix } = procOf(step);
-  return list.map((x, i) => typeof x === 'string' ? { text: x, k: prefix + i } : { text: x.text, auto: x.auto, when: x.when, timer: x.timer, alert: x.alert, icon: x.icon, k: prefix + i })
+function procAll(step) {   // passos e marcadores na ordem do fluxo; a chave k conta só os passos
+  const { list, prefix } = procOf(step); let i = 0;
+  return list.map(x => isMarker(x) ? { ...x, marker: true } : typeof x === 'string' ? { text: x, k: prefix + (i++) } : { text: x.text, auto: x.auto, when: x.when, timer: x.timer, alert: x.alert, icon: x.icon, k: prefix + (i++) })
     .filter(it => !it.when || whenCheck(step, it.when));
+}
+const procItems = step => procAll(step).filter(it => !it.marker);
+function procSections(step) {   // trechos do checklist intercalados com os quadros da etapa
+  const out = []; let cur = { title: null, items: [] };
+  const flush = () => { if (cur.items.length) out.push(cur); };
+  procAll(step).forEach(it => {
+    if (!it.marker) cur.items.push(it);
+    else if (it.title) { flush(); cur = { title: it.title, items: [] }; }
+    else { flush(); out.push({ panel: it.panel }); cur = { title: null, items: [] }; } });
+  flush();
+  return out;
 }
 function whenCheck(step, w) {
   if (w === 'placa-completa' || w === 'placa-parcial') return bcMode(step) === w.slice(6);
@@ -872,21 +889,35 @@ function renderWork() {
     if (!s.rows.length) html += `<section class="panel"><div class="empty"><strong>Nenhum item nesta etapa</strong><span>${p ? `Importe a lista consolidada em “${esc(p.name)}”.` : 'Comece pela etapa de bateria de testes.'}</span>${p ? '<button class="btn primary" data-act="import-prev">Importar da etapa anterior</button>' : ''}</div></section>`;
     else { html += `<div class="src-line"><span>Entrada: <b>${s.rows.length} itens</b> de “${esc(s.source || 'lista manual')}”${s.importedAt ? ' · ' + esc(s.importedAt) : ''}</span>${p ? '<button class="btn small ghost" data-act="import-prev">Reimportar</button>' : ''}</div>`; body = renderTypeBody(step); }
   }
-  // checklist: itens comprovados pelo app são marcados sozinhos; os de bancada, pelo técnico
-  const items = procItems(step); let proc = '';
-  if (items.length || (step.warnings || []).length) {
-    const done = items.filter(it => itemDone(step, it)).length;
-    proc = `<section class="panel"><div class="panel-h"><h3>Checklist${step.type === 'normalize' ? (normCfg(step).mode === 'bench' ? ' · bancada' : ' · QIAgility') : ''}</h3><span class="hint num">${done}/${items.length} concluídos</span></div>`;
-    if ((step.warnings || []).length) proc += `<ul class="warnlist">${step.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>`;
-    proc += `<ol class="checks">${items.map(it => { const ok = itemDone(step, it);
-      const text = fillVars(step, it.text);
-      const ic = it.icon ? iconTag(it.icon) : '';
-      if (it.auto) return `<li><div class="autoline"><span class="abox ${ok ? 'on' : ''}" aria-hidden="true">${ok ? '✓' : ''}</span><span class="${ok ? 'done-t' : ''}">${ic}${esc(text)}</span>${chip(ok ? ['ok', 'feito pelo app'] : ['info', 'automático'])}</div></li>`;
-      const c = s.checks[it.k], tm = timerButton(step, it);
-      return `<li class="${it.alert ? 'alert-item' : ''}"><label><input type="checkbox" id="chk-${esc(step.id)}-${esc(it.k)}" data-act="check" data-k="${esc(it.k)}" ${c ? 'checked' : ''}><span class="${c ? 'done-t' : ''}">${ic}${it.alert ? '<b>Atenção:</b> ' : ''}${esc(text)}</span>${c ? `<time>${esc(c)}</time>` : '<span></span>'}</label>${tm}</li>`; }).join('')}</ol>
-      <p class="hint">Itens “automático” são marcados pelo app quando a etapa comprova a ação. Os demais são passos de bancada, marcados pelo técnico.</p></section>`;
+  // checklist: itens comprovados pelo app são marcados sozinhos; os de bancada, pelo técnico.
+  // Com marcadores no fluxo, o checklist vem em trechos, e os quadros da etapa entram entre eles, na ordem de preparo.
+  const items = procItems(step), secs = procSections(step), slotted = secs.some(x => x.panel) && !!body;
+  const checkLi = it => { const ok = itemDone(step, it), text = fillVars(step, it.text), ic = it.icon ? iconTag(it.icon) : '';
+    if (it.auto) return `<li><div class="autoline"><span class="abox ${ok ? 'on' : ''}" aria-hidden="true">${ok ? '✓' : ''}</span><span class="${ok ? 'done-t' : ''}">${ic}${esc(text)}</span>${chip(ok ? ['ok', 'feito pelo app'] : ['info', 'automático'])}</div></li>`;
+    const c = s.checks[it.k], tm = timerButton(step, it);
+    return `<li class="${it.alert ? 'alert-item' : ''}"><label><input type="checkbox" id="chk-${esc(step.id)}-${esc(it.k)}" data-act="check" data-k="${esc(it.k)}" ${c ? 'checked' : ''}><span class="${c ? 'done-t' : ''}">${ic}${it.alert ? '<b>Atenção:</b> ' : ''}${esc(text)}</span>${c ? `<time>${esc(c)}</time>` : '<span></span>'}</label>${tm}</li>`; };
+  const modeTag = step.type === 'normalize' ? (normCfg(step).mode === 'bench' ? ' · bancada' : ' · QIAgility') : '';
+  const warnHtml = (step.warnings || []).length ? `<ul class="warnlist">${step.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
+  const autoHint = '<p class="hint">Itens “automático” são marcados pelo app quando a etapa comprova a ação. Os demais são passos de bancada, marcados pelo técnico.</p>';
+  let proc = '';
+  if (slotted) {
+    let num = 1, first = true;
+    secs.forEach(sec => {
+      if (sec.panel) { proc += `<div data-slot="${esc(sec.panel)}"></div>`; return; }
+      const done = sec.items.filter(it => itemDone(step, it)).length;
+      proc += `<section class="panel checkseg"><div class="panel-h"><h3>${esc(sec.title || 'Checklist')}${first ? modeTag : ''}</h3><span class="hint num">${done}/${sec.items.length}</span></div>
+        ${first ? warnHtml : ''}<ol class="checks" start="${num}">${sec.items.map(checkLi).join('')}</ol></section>`;
+      num += sec.items.length; first = false; });
+    proc += `<div class="checktotal hint num">Etapa: ${items.filter(it => itemDone(step, it)).length}/${items.length} passos concluídos. Itens “automático” são marcados pelo app; os demais, pelo técnico.</div>`;
+    html += proc + `<div class="body-rest">${body.replace('<!--PROC-->', '')}</div>`;
+  } else {
+    if (items.length || warnHtml) {
+      const done = items.filter(it => itemDone(step, it)).length;
+      proc = `<section class="panel"><div class="panel-h"><h3>Checklist${modeTag}</h3><span class="hint num">${done}/${items.length} concluídos</span></div>${warnHtml}
+        <ol class="checks">${items.map(checkLi).join('')}</ol>${autoHint}</section>`;
+    }
+    html += body.includes('<!--PROC-->') ? body.replace('<!--PROC-->', proc) : body + proc;
   }
-  html += body.includes('<!--PROC-->') ? body.replace('<!--PROC-->', proc) : body + proc;
   // saída
   if (step.type === 'ficha') {
     const nx = proto().steps[stepIndex(step.id) + 1], F = fichaStatus(), pend = !run.meta.operator || F.missing || F.expired;
@@ -905,6 +936,9 @@ function renderWork() {
       <div class="row"><button class="btn" data-act="export-csv">Exportar CSV da placa</button><button class="btn ghost" data-act="handoff-view">Ver conteúdo</button></div></section>`;
   }
   $('#work').innerHTML = html;
+  // encaixa cada quadro (data-sec) no lugar marcado no checklist (data-slot); o que não tiver lugar fica no fim
+  document.querySelectorAll('#work [data-slot]').forEach(sl => { const parts = [...document.querySelectorAll(`#work [data-sec="${sl.dataset.slot}"]`)];
+    if (parts.length) sl.replaceWith(...parts); else sl.remove(); });
 }
 
 /* ---------- pós-PCR: pacotes do pré-PCR (uma ou várias baterias, completas ou parciais) ---------- */
@@ -968,9 +1002,9 @@ function renderHandoff(step) {
   const drop = (first) => `<div class="drop" data-drop="pkg"><h4>${first ? 'Amplicons da PCR' : 'Adicionar outra bateria'} <span class="ext">_pre-pcr.json</span></h4>
       ${first ? '<p class="hint">Carregue um ou mais pacotes gerados no fim do pré-PCR (etapa Placa de PCR → “Gerar pacote pós-PCR”). Dá para unir várias baterias numa rodada ou levar só parte de uma bateria.</p>' : ''}
       <div class="row"><label class="btn ${first ? 'primary' : ''}">Carregar pacote${first ? '' : ' (.json)'}<input type="file" id="f-pkg" accept=".json,application/json" multiple hidden></label><span class="hint">ou arraste os arquivos aqui</span></div></div>`;
-  if (!P) return `<section class="panel"><div class="panel-h"><h3>Baterias do pré-PCR</h3></div>${drop(true)}</section>`;
+  if (!P) return `<section data-sec="baterias" class="panel"><div class="panel-h"><h3>Baterias do pré-PCR</h3></div>${drop(true)}</section>`;
   const bad = P.issues.filter(i => i[0] === 'bad').length;
-  let h = `<section class="panel"><div class="panel-h"><h3>Baterias do pré-PCR</h3><span class="hint">Clique nos poços, nas colunas ou nas filas para escolher o que entra nesta rodada.</span></div>
+  let h = `<section data-sec="baterias" class="panel"><div class="panel-h"><h3>Baterias do pré-PCR</h3><span class="hint">Clique nos poços, nas colunas ou nas filas para escolher o que entra nesta rodada.</span></div>
     <div class="pkgs">${P.pkgs.map(p => { const k = p.pkg, ws = P.all.filter(w => w.key === p.key), sel = ws.filter(w => w.sel).length, cl = ws.filter(w => w.claim).length, pr = k.normalization?.postRun;
       return `<div class="pkg"><div class="pkg-h"><b class="mono">${esc(k.run?.batch || k.run?.name || p.file)}</b><button class="btn small ghost" data-act="pkg-rm" data-key="${esc(p.key)}">Remover</button></div>
         <div class="pkg-meta">${[k.protocol?.name, k.run?.operator, isoToBR(k.run?.date), k.thermocycler?.id, pr ? 'QIAgility ' + ({ ok: 'validado', warn: 'validado com alertas', bad: 'com divergências' }[pr.result] || pr.result) : (k.normalization?.mode === 'bench' ? 'normalização em bancada' : 'sem relatório do QIAgility')].filter(Boolean).map(esc).join(' · ')}</div>
@@ -979,7 +1013,7 @@ function renderHandoff(step) {
           <span class="row" style="margin-left:auto"><button class="btn small" data-act="pkg-sel" data-key="${esc(p.key)}" data-m="all">Todos</button><button class="btn small" data-act="pkg-sel" data-key="${esc(p.key)}" data-m="pending">Só pendentes</button><button class="btn small" data-act="pkg-sel" data-key="${esc(p.key)}" data-m="none">Nenhum</button></span></div></div>`; }).join('')}
       ${drop(false)}</div>
     <div class="legend"><span><i style="background:var(--post);border-color:var(--post)"></i>Entra nesta rodada</span><span><i style="border-color:var(--line)"></i>Fica para depois</span><span><i style="border-color:var(--warn);border-style:dashed"></i>Já processado em outra rodada</span><span><i style="border-color:var(--bad);border-width:2px"></i>Divergente no QIAgility</span></div></section>`;
-  h += `<section class="panel"><div class="panel-h"><h3>Placa da rodada</h3>
+  h += `<section data-sec="placa-rodada" class="panel"><div class="panel-h"><h3>Placa da rodada</h3>
       <div class="seg" role="group" aria-label="Posições na placa nova"><button data-act="layout" data-l="keep" aria-pressed="${P.layout === 'keep'}" ${P.canKeep ? '' : 'disabled title="Com mais de uma bateria as posições são reorganizadas"'}>Manter posições<small>mesmo poço da placa de PCR</small></button><button data-act="layout" data-l="compact" aria-pressed="${P.layout === 'compact'}">Compactar<small>em sequência, por coluna</small></button></div></div>
     <div class="kpis"><div class="kpi"><span class="label">Baterias</span><span class="num">${P.pkgs.length}</span></div>
       <div class="kpi"><span class="label">Poços na rodada</span><span class="num">${P.rows.length}</span></div>
@@ -1033,7 +1067,7 @@ function cleanupState(step) {
 }
 const mlTxt = v => v >= 1000 ? `${fmtN(v / 1000)} mL` : `${fmtN(v)} µL`;
 const tubeFor = v => v <= 1400 ? 'microtubo de 1,5 mL' : v <= 1900 ? 'microtubo de 2 mL' : v <= 4500 ? 'tubo de 5 mL' : v <= 14000 ? 'tubo cônico de 15 mL' : 'tubo cônico de 50 mL';
-const enzymesOf = x => joinPt((x?.components || []).map(k => k.name).filter(n => /enzyme|enzima|fragmentase|\bpol\b|polimerase|ligase mix|hifi/i.test(n))) || 'as enzimas';
+const enzymesOf = x => joinPt((x?.components || []).map(k => k.name).filter(n => /enzyme|enzima|fragmentase|\bpol\b|polimerase|ligase mix|hifi/i.test(n) && !/buffer|tamp[aã]o/i.test(n))) || 'as enzimas';
 function stepVars(step) {
   if (step.type === 'cleanup') return cleanupState(step).vars;
   if (step.type === 'quant') return quantState(step).vars;
@@ -1064,7 +1098,7 @@ function renderCleanup(step) {
   const C = cleanupState(step), c = C.c, u = C.unit, us = u === 'tubo' ? 'tubos' : 'poços';
   const ml = mlTxt, first = proto().steps.find(x => x.type === 'cleanup') === step;
   const head = C.sel ? `dupla seleção · ${fmtN(c.volumeAmostra)} µL por ${u}` : `${fmtN(C.beads / (+c.volumeAmostra || 1))}× · ${fmtN(c.volumeAmostra)} µL ${c.tuboUnico ? 'do pool' : (c.textoAmostra || 'de amplicon') + ' por poço'}`;
-  let h = `<section class="panel"><div class="panel-h"><h3>${esc(c.nome || step.name)}</h3><span class="hint">${head}</span></div>
+  let h = `<section data-sec="reagentes" class="panel"><div class="panel-h"><h3>${esc(c.nome || step.name)}</h3><span class="hint">${head}</span></div>
     <div class="kpis"><div class="kpi"><span class="label">${u === 'tubo' ? 'Tubo' : 'Poços'}</span><span class="num">${C.n}</span></div>
       ${C.sel ? `<div class="kpi"><span class="label">Beads seleção negativa</span><span class="num">${fmtN(C.beadsNeg)} <span class="u">µL</span></span></div>
       <div class="kpi"><span class="label">Transferir p/ placa 2</span><span class="num">${fmtN(C.sel.volumeTransferencia1)} <span class="u">µL</span></span></div>
@@ -1079,10 +1113,10 @@ function renderCleanup(step) {
     <div class="tbl"><table><thead><tr><th>Reagente</th><th>Uso</th><th class="r">Por ${u}</th><th class="r">Total (${C.n} ${C.n > 1 ? us : u} + excedente)</th><th>Lote · validade</th></tr></thead><tbody>
     ${C.reagents.map(r => `<tr><td>${esc(r.name)}</td><td class="muted">${esc(r.note)}</td><td class="r num">${fmtN(r.per)} <span class="u">µL</span></td><td class="r num"><b>${ml(r.total)}</b></td><td>${lotCell(step, r.key, r.name)}</td></tr>`).join('')}
     </tbody></table></div>
-    ${ethanolPrep(C)}
     ${+c.volumeTransferencia > +c.volumeEluicao ? '<div class="banner bad"><span>O volume recuperado é maior que o de eluição. Confira o kit.</span></div>' : ''}
     ${c.tuboUnico ? `<p class="hint">Pool em tubo de 1,5 mL: use a rack magnética para microtubos. Ao final, recuperar ${fmtN(c.volumeTransferencia)} <span class="u">µL</span> para um tubo novo identificado.</p>`
-      : first ? transferNote(step, c) : `<p class="hint">Ao final, o eluído (${fmtN(c.volumeTransferencia)} <span class="u">µL</span>) vai para uma <b>placa nova, nas mesmas posições</b> do mapa abaixo.</p>`}</section>`;
+      : first ? transferNote(step, c) : `<p class="hint">Ao final, o eluído (${fmtN(c.volumeTransferencia)} <span class="u">µL</span>) vai para uma <b>placa nova, nas mesmas posições</b> do mapa de execução.</p>`}</section>
+    <section data-sec="etanol" class="panel">${ethanolPrep(C)}</section>`;
   const vol = { beads: C.beads, beadsNeg: C.beadsNeg, beadsPos: C.beadsPos, transf1: C.sel?.volumeTransferencia1, eluido: c.volumeTransferencia };
   return h + (c.tuboUnico ? '' : trackPanel(step, trackItems(step), (w, ph) => `<span class="lc">${String(w.pos).padStart(2, '0')}</span><span class="sid">${esc(w.code)}</span><span class="qd">${fmtN(vol[ph])} µL</span>`, 'Mapa da placa · execução por poço'));
 }
@@ -1205,7 +1239,7 @@ function scatterSvg(items, q, med) {
 function renderQuant(step) {
   const Q = quantState(step), q = Q.q, s = st(step.id), meas = Q.items.filter(i => i.qubit > 0);
   const nS = Q.items.filter(i => i.kind === 'sample').length, sel = Q.selected, why = k => sel.filter(i => i.why === k).length;
-  let h = `<section class="panel"><div class="panel-h"><h3>Amplicons a quantificar</h3><span class="row"><button class="btn small" data-act="q-sel" data-m="suggest">Sugerir: controles + ${Math.round(q.frac * 100)}%</button><button class="btn small" data-act="q-sel" data-m="all">Todos</button><button class="btn small" data-act="q-sel" data-m="ctl">Só controles</button><button class="btn small" data-act="q-sel" data-m="none">Nenhum</button></span></div>
+  let h = `<section data-sec="selecao" class="panel"><div class="panel-h"><h3>Amplicons a quantificar</h3><span class="row"><button class="btn small" data-act="q-sel" data-m="suggest">Sugerir: controles + ${Math.round(q.frac * 100)}%</button><button class="btn small" data-act="q-sel" data-m="all">Todos</button><button class="btn small" data-act="q-sel" data-m="ctl">Só controles</button><button class="btn small" data-act="q-sel" data-m="none">Nenhum</button></span></div>
     <p class="hint">Sugestão do app: os controles e ${Math.round(q.frac * 100)}% das amostras. Metade na faixa de DNA genômico inicial de ${q.lo}–${q.hi} <span class="u">ng/µL</span>, espalhada pela faixa; a outra metade nos extremos (concentração inicial mais baixa e mais alta), sem considerar a normalização do QIAgility. Clique nos poços para mudar.</p>
     <div class="qpick">${quantPick(Q)}<div class="kpis" style="align-content:start"><div class="kpi"><span class="label">Amostras na rodada</span><span class="num">${nS}</span></div>
       <div class="kpi"><span class="label">A quantificar</span><span class="num">${sel.length}</span></div>
@@ -1213,20 +1247,22 @@ function renderQuant(step) {
       <div class="kpi"><span class="label">Medidos</span><span class="num">${meas.length}/${sel.length}</span></div></div></div>
     <div class="legend"><span><i style="background:var(--post);border-color:var(--post)"></i>Quantificar</span><span><i style="border-color:var(--line)"></i>Não quantificar (usa a mediana)</span><span><i style="background:var(--post);border-color:var(--ink);border-width:2px"></i>Já medido</span><span><i style="border-color:var(--line);border-style:dashed"></i>Controle</span></div>
     ${Q.items.some(i => i.kind === 'sample' && i.stockConc == null) ? `<div class="banner warn"><span>${Q.items.filter(i => i.kind === 'sample' && i.stockConc == null).length} amostra(s) sem a concentração inicial no pacote do pré-PCR: ficam fora da sugestão.</span></div>` : ''}</section>`;
-  h += `<section class="panel"><div class="panel-h"><h3>${esc(q.metodo)} · ${fmtN(q.input)} <span class="u">µL</span> de amplicon</h3></div>
+  h += `<section data-sec="qubit" class="panel"><div class="panel-h"><h3>${esc(q.metodo)} · ${fmtN(q.input)} <span class="u">µL</span> de amplicon</h3></div>
     ${lotBanner(step)}
     <div class="recipe"><div class="recipe-h"><b>Solução de trabalho do Qubit</b><span class="hint">${Q.qubit.nTubes} tubos (${sel.length} amplicons + ${fmtN(q.qubit.padroes)} padrões) + ${fmtN(q.qubit.excedentePercentual)}%</span></div>
       <div class="calc"><span>Total: <b>${mlTxt(Q.qubit.ws)}</b> = ${mlTxt(Q.qubit.reagent)} de reagente (1:${fmtN(q.qubit.diluicaoReagente)}) + ${mlTxt(Q.qubit.buffer)} de tampão</span>
         <span>Amplicon: <b>${fmtN(Q.qubit.sampleWs)} <span class="u">µL</span></b> de solução + ${fmtN(q.input)} <span class="u">µL</span> de amplicon</span>
         <span>Padrões: <b>${fmtN(Q.qubit.stdWs)} <span class="u">µL</span></b> de solução + ${fmtN(q.qubit.volumePadrao)} <span class="u">µL</span> de cada padrão</span></div></div>
-    <div class="tbl"><table><thead><tr><th>Reagente</th><th>Lote · validade</th></tr></thead><tbody>${stepReagents(step).map(r => `<tr><td>${esc(r.name)}</td><td>${lotCell(step, r.key, r.name)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>Reagente</th><th>Lote · validade</th></tr></thead><tbody>${stepReagents(step).map(r => `<tr><td>${esc(r.name)}</td><td>${lotCell(step, r.key, r.name)}</td></tr>`).join('')}</tbody></table></div></section>
+    <section data-sec="leituras" class="panel"><div class="panel-h"><h3>Leituras do Qubit</h3><span class="hint">${Q.items.filter(i => i.sel && i.qubit > 0).length}/${sel.length} lidos</span></div>
     ${sel.length ? `<span class="label">Leituras do Qubit (concentração da amostra original, <span class="u">ng/µL</span>)</span>
     <p class="hint">No Qubit, informe ${fmtN(q.input)} <span class="u">µL</span> como volume de amostra para ler a concentração do amplicon. Enter passa para o próximo poço.</p>
     <div class="qgrid">${sel.map(i => `<label class="qcell ${i.qubit > 0 ? 'has' : ''}"><span class="well-tag">${i.destWell}</span><span class="mono qcode">${esc(i.code)}</span><input class="cell num" id="qv-${esc(slug(i.key))}" data-qv="${esc(i.key)}" value="${i.qubit != null ? fmt(i.qubit, 2) : ''}" inputmode="decimal" placeholder="${i.kind === 'cn' ? 'CN' : 'ng/µL'}" aria-label="Qubit ${esc(i.code)}"></label>`).join('')}</div>
     <details class="importer"><summary>Colar leituras</summary><p class="hint">Uma leitura por linha: só o valor (na ordem dos poços acima), poço e valor (<span class="mono">A1;12,4</span>) ou código da amostra e valor (<span class="mono">9001234_ABC;12,4</span>).</p><textarea id="paste-q" placeholder="12,4&#10;15,1&#10;…"></textarea><button class="btn small" data-act="q-paste">Usar leituras coladas</button></details>` : '<div class="empty"><strong>Nenhum amplicon selecionado</strong><span>Sem quantificação, não há mediana para calcular os volumes.</span></div>'}</section>`;
   // diluição
   const ready = Q.items.filter(i => i.vAmp != null), warns = Q.items.filter(i => i.status[0] === 'warn');
-  h += `<section class="panel"><div class="panel-h"><h3>Diluição para ${fmtN(q.mass)} ng em ${fmtN(q.finalVol)} <span class="u">µL</span></h3><span class="hint">amplicon <span class="u">µL</span> = ${fmtN(q.mass)} ng ÷ concentração; ${esc(q.diluente)} completa ${fmtN(q.finalVol)} <span class="u">µL</span></span></div>
+  const hasSrc = prevStep(step.id)?.type === 'handoff' && Q.items.some(i => i.srcWell);   // amplicon ainda na placa de PCR: mostra de onde pipetar
+  h += `<section data-sec="diluicao" class="panel"><div class="panel-h"><h3>Diluição para ${fmtN(q.mass)} ng em ${fmtN(q.finalVol)} <span class="u">µL</span></h3><span class="hint">amplicon <span class="u">µL</span> = ${fmtN(q.mass)} ng ÷ concentração; ${esc(q.diluente)} completa ${fmtN(q.finalVol)} <span class="u">µL</span></span></div>
     <div class="ctrls">${numField('q-mass', 'massa', 'Massa de amplicon (ng)', q.mass, 1)}${numField('q-vf', 'volFinal', 'Volume final (<span class="u">µL</span>)', q.finalVol, 1)}</div>
     <div class="kpis"><div class="kpi"><span class="label">Mediana dos volumes calculados</span><span class="num">${Q.medRaw != null ? fmtN(roundTo(Q.medRaw, 2)) : '—'} <span class="u">µL</span></span></div>
       <div class="kpi"><span class="label">Volume pela mediana</span><span class="num">${Q.medVol != null ? fmtN(Q.medVol) : '—'} <span class="u">µL</span></span></div>
@@ -1240,8 +1276,8 @@ function renderQuant(step) {
       <p class="hint">${Q.medRaw < q.minVol ? `Pela mediana seriam ${fmtN(roundTo(Q.medRaw, 2))} <span class="u">µL</span>; arredondado para ${fmtN(q.minVol)} <span class="u">µL</span>, o volume mínimo de pipetagem (massa ≈ ${fmtN(roundTo(Q.medVol * Q.medConc, 1))} ng). ` : ''}Vale para os poços não quantificados e para os quantificados em que a caixa “Usei o calculado” ficar desmarcada.</p></div>` : ''}
     ${Q.items.some(i => i.calc) ? `<div class="row"><span class="hint">Amplicons quantificados: marque na tabela “Usei o calculado” quando pipetar o volume calculado para o poço. Desmarcado = usou a mediana.</span><span class="row" style="margin-left:auto"><button class="btn small" data-act="q-use-all" data-v="1">Marcar todos</button><button class="btn small" data-act="q-use-all" data-v="0">Desmarcar todos</button></span></div>` : ''}
     ${ready.length ? trackPanel(step, Q.items, (w, ph) => `<span class="lc">${esc(w.code.split('_')[0].slice(-4))}</span><span class="qv">${w[ph === 'dil' ? 'vDil' : 'vAmp'] != null ? fmtN(w[ph === 'dil' ? 'vDil' : 'vAmp']) : '—'}</span><span class="qd">${ph === 'dil' ? 'diluente' : 'amplicon'}${w.base === 'mediana' ? ' · med.' : ''}</span>`, 'Mapa de pipetagem · execução por poço') : ''}
-    <div class="tbl"><table><thead><tr><th>Poço</th><th>Amostra</th><th>Tipo</th><th class="r">DNA inicial <span class="u">ng/µL</span></th><th>Seleção</th><th class="r">Amplicon <span class="u">ng/µL</span></th><th class="r">Calculado <span class="u">µL</span></th><th>Usei o calculado</th><th>Base</th><th class="r">Amplicon <span class="u">µL</span></th><th class="r">${esc(q.diluente)} <span class="u">µL</span></th><th class="r">Massa ng</th><th>Status</th></tr></thead><tbody>
-    ${Q.items.map(i => `<tr class="${i.kind !== 'sample' ? 'ctl' : ''}"><td><span class="well-tag">${i.destWell}</span></td><td class="mono">${esc(i.code)}</td><td>${chip(KIND[i.kind] || KIND.sample)}</td><td class="r num">${i.stockConc != null ? fmt(i.stockConc) : '—'}</td><td>${i.sel ? chip(Q_REASON[i.why] || Q_REASON.manual) : '<span class="muted">—</span>'}</td>
+    <div class="tbl"><table><thead><tr><th>Poço</th>${hasSrc ? '<th>Origem (PCR)</th>' : ''}<th>Amostra</th><th>Tipo</th><th class="r">DNA inicial <span class="u">ng/µL</span></th><th>Seleção</th><th class="r">Amplicon <span class="u">ng/µL</span></th><th class="r">Calculado <span class="u">µL</span></th><th>Usei o calculado</th><th>Base</th><th class="r">Amplicon <span class="u">µL</span></th><th class="r">${esc(q.diluente)} <span class="u">µL</span></th><th class="r">Massa ng</th><th>Status</th></tr></thead><tbody>
+    ${Q.items.map(i => `<tr class="${i.kind !== 'sample' ? 'ctl' : ''}"><td><span class="well-tag">${i.destWell}</span></td>${hasSrc ? `<td class="mono">${esc([i.srcBatch, i.srcWell].filter(Boolean).join(' · ') || '—')}</td>` : ''}<td class="mono">${esc(i.code)}</td><td>${chip(KIND[i.kind] || KIND.sample)}</td><td class="r num">${i.stockConc != null ? fmt(i.stockConc) : '—'}</td><td>${i.sel ? chip(Q_REASON[i.why] || Q_REASON.manual) : '<span class="muted">—</span>'}</td>
       <td class="r num">${i.qubit != null ? fmt(i.qubit, 2) : (i.base === 'mediana' ? `<span class="muted">${fmt(i.conc, 2)}</span>` : '—')}</td><td class="r num">${i.calc ? fmtN(i.calc.vAmp) + (i.calc.raw != null ? ` <small>(calc. ${fmtN(roundTo(i.calc.raw, 2))})</small>` : '') : '—'}</td>
       <td>${i.calc ? `<label class="check"><input type="checkbox" id="quse-${esc(slug(i.key))}" data-act="q-use" data-k="${esc(i.key)}" ${i.used ? 'checked' : ''} aria-label="Usei o volume calculado para ${esc(i.code)}">sim</label>` : '<span class="muted">—</span>'}</td>
       <td>${i.base === 'medido' ? 'calculado' : i.base === 'mediana' ? '<span class="muted">mediana</span>' : '—'}</td>
@@ -1317,11 +1353,11 @@ function renderBarcode(step) {
   const shown = [...new Set([...B.plates, S.plate])].filter(Boolean).sort();
   const C = cfgOf(step), md = bcMode(step), pre = !!(step.config.barcode || {}).preDispensado;
   let h = '';
-  if (md) h += `<section class="panel"><div class="panel-h"><h3>Uso da placa de índices</h3><span class="hint">${B.items.length} amostra(s)${B.items.length % 96 === 0 && B.items.length ? ' · placa(s) inteira(s)' : ''}</span></div>
+  if (md) h += `<section data-sec="modo" class="panel"><div class="panel-h"><h3>Uso da placa de índices</h3><span class="hint">${B.items.length} amostra(s)${B.items.length % 96 === 0 && B.items.length ? ' · placa(s) inteira(s)' : ''}</span></div>
     <div class="seg" role="group" aria-label="Uso da placa de índices">${Object.entries(step.config.modos).map(([k, m]) => `<button data-act="bc-mode" data-k="${esc(k)}" aria-pressed="${k === md}">${esc(m.modeName || k)}<small>${fmtN(m.mixes[0]?.components.reduce((a, x) => a + x.vol, 0))} µL de mix por poço</small></button>`).join('')}</div>
     <p class="hint">${md === 'completa' ? `Placa completa: o mix vai em todos os poços da placa ${esc(cfg.name)} e ${fmtN(C.templateVol)} µL do eluído de cada amostra vão para o poço de índice indicado. Total ${fmtN(C.rxnVol)} µL.` : `Placa parcial: o mix vai só nos poços de índice indicados; depois ${fmtN(C.volumeIndice)} µL do índice ressuspendido vão para o poço do eluído de cada amostra. Total ${fmtN(C.rxnVol)} µL. Os poços restantes da placa ficam para outras rodadas.`}</p></section>`;
   h += renderMix(step);
-  h += `<section class="panel"><div class="panel-h"><h3>${pre ? 'Índices por amostra' : 'Barcodes por amplicon'}</h3><span class="hint">${esc(cfg.set ? cfg.set.nome : cfg.name)} · ${pre ? 'índices secos na placa' : `${fmtN(cfg.vol)} <span class="u">µL</span> por poço`} · placas ${cfg.plates.map(esc).join(', ')}</span></div>
+  h += `<section data-sec="indices" class="panel"><div class="panel-h"><h3>${pre ? 'Índices por amostra' : 'Barcodes por amplicon'}</h3><span class="hint">${esc(cfg.set ? cfg.set.nome : cfg.name)} · ${pre ? 'índices secos na placa' : `${fmtN(cfg.vol)} <span class="u">µL</span> por poço`} · placas ${cfg.plates.map(esc).join(', ')}</span></div>
     <p class="hint">Informe a placa e o primeiro poço de barcode usados: o app associa os amplicons em sequência (por coluna: A1, B1 … H1, A2 …), passando para a próxima placa depois do H12. Depois, ajuste na tabela se precisar.</p>
     <div class="ctrls bcctl"><label class="field"><span class="label">Conjunto de barcodes</span><select id="bc-set">${BARCODES.map(c => `<option value="${esc(c.id)}" ${c.id === cfg.setId ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}<option value="" ${!cfg.setId ? 'selected' : ''}>Sem sequências (só placa + poço)</option></select></label>
       <label class="field"><span class="label">Placa de barcode inicial</span><select id="bc-plate">${cfg.plates.map(p => `<option ${p === S.plate ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
@@ -1424,7 +1460,7 @@ function poolEqState(step) {
 }
 function renderPoolEq(step) {
   const S = poolEqState(step), cfg = S.cfg, P = S.P, bad = S.issues.some(i => i[0] === 'bad');
-  return `<section class="panel"><div class="panel-h"><h3>${esc(cfg.metodo)}</h3><span class="hint">mesmo volume de cada biblioteca · ${fmtN(cfg.vmin)}–${fmtN(cfg.vmax)} <span class="u">µL</span> · pool de pelo menos ${fmtN(cfg.minPoolVol)} <span class="u">µL</span></span></div>
+  return `<section data-sec="volume" class="panel"><div class="panel-h"><h3>${esc(cfg.metodo)}</h3><span class="hint">mesmo volume de cada biblioteca · ${fmtN(cfg.vmin)}–${fmtN(cfg.vmax)} <span class="u">µL</span> · pool de pelo menos ${fmtN(cfg.minPoolVol)} <span class="u">µL</span></span></div>
     <div class="kpis"><div class="kpi"><span class="label">Bibliotecas no pool</span><span class="num">${S.eq.n}</span></div>
       <div class="kpi"><span class="label">Volume por biblioteca</span><span class="num">${fmtN(S.eq.v)} <span class="u">µL</span></span></div>
       <div class="kpi"><span class="label">Soma dos volumes</span><span class="num">${fmtN(roundTo(P.sumV, 2))} <span class="u">µL</span></span></div>
@@ -1489,13 +1525,14 @@ function reprSvg(S) {
 function renderPool(step) {
   if ((step.config || {}).modo === 'volumeIgual') return renderPoolEq(step);
   const S = poolState(step), cfg = S.cfg, P = S.P, s = st(step.id), inc = S.items.filter(i => i.inPool), bad = S.issues.some(i => i[0] === 'bad');
-  let h = `<section class="panel"><div class="panel-h"><h3>${esc(cfg.metodo)} · todas as bibliotecas</h3><span class="hint">${fmtN(cfg.input)} <span class="u">µL</span> de cada biblioteca</span></div>
+  let h = `<section data-sec="qubit" class="panel"><div class="panel-h"><h3>${esc(cfg.metodo)} · todas as bibliotecas</h3><span class="hint">${fmtN(cfg.input)} <span class="u">µL</span> de cada biblioteca</span></div>
     ${lotBanner(step)}${qubitBox(S.kq, inc.length, 'bibliotecas', cfg.input)}
-    <div class="tbl"><table><thead><tr><th>Reagente</th><th>Lote · validade</th></tr></thead><tbody>${stepReagents(step).map(r => `<tr><td>${esc(r.name)}</td><td>${lotCell(step, r.key, r.name)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>Reagente</th><th>Lote · validade</th></tr></thead><tbody>${stepReagents(step).map(r => `<tr><td>${esc(r.name)}</td><td>${lotCell(step, r.key, r.name)}</td></tr>`).join('')}</tbody></table></div></section>
+    <section data-sec="leituras" class="panel"><div class="panel-h"><h3>Leituras do Qubit HS</h3><span class="hint">${S.items.filter(i => i.qhs > 0).length}/${inc.length} lidas</span></div>
     <span class="label">Leituras (concentração da biblioteca, <span class="u">ng/µL</span>)</span>
     <div class="qgrid">${S.items.map(i => `<label class="qcell ${i.qhs > 0 ? 'has' : ''} ${i.inPool ? '' : 'off'}"><span class="well-tag">${i.destWell}</span><span class="mono qcode">${esc(i.code)}</span><input class="cell num" id="pv-${esc(slug(i.key))}" data-pv="${esc(i.key)}" value="${i.qhs != null ? fmt(i.qhs, 2) : ''}" inputmode="decimal" placeholder="${i.kind === 'cn' ? 'CN' : 'ng/µL'}" aria-label="Qubit HS ${esc(i.code)}"></label>`).join('')}</div>
     <details class="importer"><summary>Colar leituras</summary><p class="hint">Uma leitura por linha: só o valor (na ordem dos poços acima), poço e valor (<span class="mono">A1;12,4</span>) ou código da amostra e valor (<span class="mono">9001234_ABC;12,4</span>).</p><textarea id="paste-pv" placeholder="12,4&#10;15,1&#10;…"></textarea><button class="btn small" data-act="pv-paste">Usar leituras coladas</button></details></section>`;
-  h += `<section class="panel"><div class="panel-h"><h3>Referência de normalização</h3><span class="hint">volume = ${fmtN(cfg.vmax)} µL × referência ÷ concentração (máx. ${fmtN(cfg.vmax)} µL por biblioteca)</span></div>
+  h += `<section data-sec="referencia" class="panel"><div class="panel-h"><h3>Referência de normalização</h3><span class="hint">volume = ${fmtN(cfg.vmax)} µL × referência ÷ concentração (máx. ${fmtN(cfg.vmax)} µL por biblioteca)</span></div>
     <div class="seg refseg" role="group" aria-label="Referência">${Object.entries(POOL_REFS).map(([k, [lab]]) => `<button data-act="pref" data-k="${k}" aria-pressed="${cfg.ref === k}">${lab}<small>${k === 'manual' ? (cfg.manual ? fmtN(cfg.manual) + ' ng/µL' : 'digitar') : S.R[k] != null ? fmtN(roundTo(S.R[k], 2)) + ' ng/µL' : '—'}</small></button>`).join('')}</div>
     <p class="hint">${esc(POOL_REFS[cfg.ref]?.[1] || '')}. Bibliotecas abaixo da referência entram com ${fmtN(cfg.vmax)} µL e contribuem com menos massa (menos leituras); as demais recebem a mesma massa (${S.ref ? fmtN(roundTo(cfg.vmax * S.ref, 1)) + ' ng' : '—'}).${S.R.outliers ? ` Há ${S.R.outliers} outlier(s) baixo(s) entre as amostras.` : ''}</p>
     <div class="ctrls">${cfg.ref === 'manual' ? `<label class="field"><span class="label">Referência manual (ng/µL)</span><input id="p-man" class="num" data-pman value="${cfg.manual != null ? fmt(cfg.manual, 2) : ''}" inputmode="decimal"></label>` : ''}
@@ -1504,7 +1541,7 @@ function renderPool(step) {
     <div class="tbl"><table><thead><tr><th>Referência</th><th class="r"><span class="u">ng/µL</span></th><th class="r">Abaixo dela</th><th class="r">Menor massa</th><th class="r">Pré-diluições</th><th class="r">Soma dos volumes</th><th class="r">Pool final</th><th class="r">Conc. do pool</th><th title="Pool com pelo menos ${fmtN(cfg.minPoolVol)} µL e ${fmtN(cfg.minPoolConc)} ng/µL">Atende?</th></tr></thead><tbody>
     ${S.compare.map(c => `<tr class="${c.k === cfg.ref ? 'cur' : ''}"><td><button class="btn small ghost" data-act="pref" data-k="${c.k}">${esc(POOL_REFS[c.k][0])}</button></td><td class="r num">${c.ref != null ? fmtN(roundTo(c.ref, 2)) : '—'}</td><td class="r num">${c.under}/${c.n}</td><td class="r num">${c.minRepr != null ? Math.round(c.minRepr * 100) + '%' : '—'}</td><td class="r num">${c.nPre}</td><td class="r num">${fmtN(roundTo(c.sumV, 1))} µL</td><td class="r num">${fmtN(roundTo(c.finalVol, 1))} µL</td><td class="r num">${c.conc != null ? fmtN(roundTo(c.conc, 2)) : '—'}</td><td>${c.ref == null ? '—' : c.ok ? chip(['ok', 'Atende']) : chip(['bad', 'Não atende'])}</td></tr>`).join('')}
     </tbody></table></div>` : '<div class="empty"><strong>Faltam leituras</strong><span>Os gráficos e a comparação das referências aparecem com 3 ou mais bibliotecas quantificadas.</span></div>'}</section>`;
-  h += `<section class="panel"><div class="panel-h"><h3>Montagem do pool</h3><span class="hint">tubo de 1,5 mL</span></div>
+  h += `<section data-sec="montagem" class="panel"><div class="panel-h"><h3>Montagem do pool</h3><span class="hint">tubo de 1,5 mL</span></div>
     <div class="kpis"><div class="kpi"><span class="label">Bibliotecas no pool</span><span class="num">${P.rows.filter(r => r.vol != null).length}</span></div>
       <div class="kpi"><span class="label">Soma dos volumes</span><span class="num">${fmtN(roundTo(P.sumV, 1))} <span class="u">µL</span></span></div>
       <div class="kpi"><span class="label">${esc(cfg.diluente)} para completar</span><span class="num">${fmtN(P.te)} <span class="u">µL</span></span></div>
@@ -1538,9 +1575,10 @@ function poolqcState(step) {
 }
 function renderPoolqc(step) {
   const F = poolqcState(step), prev = proto().steps.slice(0, stepIndex(step.id)).reverse().find(x => x.type === 'pool'), PS = prev ? poolState(prev) : null;
-  let h = `<section class="panel"><div class="panel-h"><h3>${esc(F.metodo)} · pool final</h3><span class="hint">${fmtN(F.input)} <span class="u">µL</span> do pool purificado</span></div>
+  let h = `<section data-sec="qubit" class="panel"><div class="panel-h"><h3>${esc(F.metodo)} · pool final</h3><span class="hint">${fmtN(F.input)} <span class="u">µL</span> do pool purificado</span></div>
     ${lotBanner(step)}${qubitBox(F.kq, 1, 'pool', F.input)}
     <div class="tbl"><table><thead><tr><th>Reagente</th><th>Lote · validade</th></tr></thead><tbody>${stepReagents(step).map(r => `<tr><td>${esc(r.name)}</td><td>${lotCell(step, r.key, r.name)}</td></tr>`).join('')}</tbody></table></div>
+    </section><section data-sec="leitura" class="panel"><div class="panel-h"><h3>Leitura do pool final</h3></div>
     <div class="ctrls"><label class="field"><span class="label">Concentração do pool final (<span class="u">ng/µL</span>)</span><input id="fq" class="num" data-fq value="${F.conc != null ? fmt(F.conc, 2) : ''}" inputmode="decimal"></label>
       ${F.fator ? '' : numField('fq-bp', 'bp', 'Tamanho médio da biblioteca (pb, opcional)', F.bp ?? 0, 0)}</div>
     <div class="kpis"><div class="kpi"><span class="label">Pool final</span><span class="num">${F.conc != null ? fmtN(F.conc) : '—'} <span class="u">ng/µL</span></span></div>
@@ -1592,7 +1630,7 @@ function trackPanel(step, items, cell, title) {
   const T = trackState(step, items); if (!T.ph.length || !items.length) return '';
   const by = {}; items.forEach(i => by[i.dest || wellIdxName(i.destWell)] = i);
   const p = T.prog.find(x => x.id === T.cur);
-  let h = `<section class="panel track"><div class="panel-h"><h3>${esc(title || 'Execução por poço')}</h3><span class="hint">Clique no poço depois de pipetar. Clique no número da coluna para marcar a coluna inteira.</span></div>
+  let h = `<section data-sec="execucao" class="panel track"><div class="panel-h"><h3>${esc(title || 'Execução por poço')}</h3><span class="hint">Clique no poço depois de pipetar. Clique no número da coluna para marcar a coluna inteira.</span></div>
     ${T.ph.length > 1 ? `<div class="seg" role="group" aria-label="Fase">${T.prog.map(x => `<button data-act="wphase" data-ph="${x.id}" aria-pressed="${x.id === T.cur}">${esc(x.lab)}<small>${x.n}/${x.total}${x.n >= x.total ? ' ✓' : ''}</small></button>`).join('')}</div>` : ''}
     <div class="row"><div class="tbar" role="progressbar" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.n}"><span style="width:${p.total ? p.n / p.total * 100 : 0}%"></span></div><span class="num"><b>${p.n}</b>/${p.total} poços${p.n >= p.total ? ' · fase concluída' : ''}</span>
       <span class="row" style="margin-left:auto"><button class="btn small" data-act="wall" data-v="1">Marcar todos</button><button class="btn small" data-act="wall" data-v="0">Desmarcar fase</button></span></div>
@@ -1898,7 +1936,7 @@ function benchGuide(step, N, ordered) {
     srcHtml = grid(cells, 'Origem: tubos/poços de diluição', 'mesmas posições da placa de reação');
   } else srcHtml = `<div class="gab gab-src"><div class="gab-h"><b>Origem</b></div><div class="watercard"><span class="label">${esc(cur.from)}</span><b class="num">${fmt(cur.vol, round ? 0 : 2)} <span class="u">µL</span></b></div></div>`;
   const destTitle = ph === 'reacao' ? 'Destino: placa de reação' : 'Destino: tubos/poços de diluição';
-  return `<section class="panel"><div class="panel-h"><h3>Gabarito de pipetagem</h3><span class="hint">Clique no poço em que vai trabalhar; ao terminar, “Feito”.</span></div>
+  return `<section data-sec="gabarito" class="panel"><div class="panel-h"><h3>Gabarito de pipetagem</h3><span class="hint">Clique no poço em que vai trabalhar; ao terminar, “Feito”.</span></div>
     <div class="seg" role="group" aria-label="Fase">${BENCH_PH.filter(p => T[p[0]].length).map(([id, lab]) => { const d = (s.bdone[id] || {}), k = T[id].filter(t => d[bkey(t.r)]).length; return `<button data-act="bphase" data-ph="${id}" aria-pressed="${id === ph}">${lab}<small>${k}/${T[id].length}${k >= T[id].length ? ' ✓' : ''}</small></button>`; }).join('')}</div>
     <div class="gabwrap">${srcHtml}<div class="gab-arrow" aria-hidden="true">→</div>${grid(destCells, destTitle, `${n}/${tasks.length} feitos`)}</div>
     <div class="taskcard"><div><span class="label">Agora</span><b class="mono">${esc(cur.r.code)}</b><span class="hint">${esc(cur.from)} → ${esc(cur.to)}</span></div>
@@ -1936,7 +1974,7 @@ setInterval(() => {
 function renderIntake(step) {
   const s = st(step.id), I = intakeState(step), rows = I.rows;
   const maps = s.maps.slice().sort((a, b) => (a.rows[0]?.seq ?? 0) - (b.rows[0]?.seq ?? 0));
-  let h = `<section class="panel"><div class="panel-h"><h3>Arquivos da bateria</h3><span class="row"><span class="hint">Os arquivos são lidos neste navegador e não são enviados a nenhum servidor.</span>${s.txt || s.maps.length ? '<button class="btn small" data-act="reset-batch">Limpar bateria</button>' : ''}</span></div>
+  let h = `<section data-sec="arquivos" class="panel"><div class="panel-h"><h3>Arquivos da bateria</h3><span class="row"><span class="hint">Os arquivos são lidos neste navegador e não são enviados a nenhum servidor.</span>${s.txt || s.maps.length ? '<button class="btn small" data-act="reset-batch">Limpar bateria</button>' : ''}</span></div>
   <div class="sources">
     <div class="drop ${s.txt ? 'filled' : ''}" data-drop="txt"><h4>Lista do LIMS <span class="ext">.txt</span></h4>
       ${s.txt ? `<ul class="filelist"><li><span><b>${esc(s.txt.file)}</b><small>${I.txtCount} testes · ${rows.filter(r => r.kind !== 'sample').length} controles</small></span><button class="btn small" data-act="rm-txt">Remover</button></li></ul>`
@@ -1956,7 +1994,7 @@ function renderIntake(step) {
   const samples = rows.filter(r => r.kind === 'sample'), concs = samples.map(r => r.conc).filter(v => v != null);
   const plates = {}; rows.filter(r => r.source === 'stock' && r.storeNum).forEach(r => (plates[plateKey(r)] ||= []).push(r));
   const bad = I.issues.filter(i => i[0] === 'bad').length;
-  h += `<section class="panel"><div class="panel-h"><h3>Bateria consolidada</h3><span class="hint">Amostras identificadas como IL_INICIAIS. Nomes completos não são guardados.</span></div>
+  h += `<section data-sec="bateria" class="panel"><div class="panel-h"><h3>Bateria consolidada</h3><span class="hint">Amostras identificadas como IL_INICIAIS. Nomes completos não são guardados.</span></div>
   <div class="kpis">
     <div class="kpi"><span class="label">Testes</span><span class="num">${rows.filter(r => r.include).length}</span></div>
     <div class="kpi"><span class="label">Amostras</span><span class="num">${samples.length}</span></div>
@@ -2002,7 +2040,7 @@ const NORM_KEYS = ['mode', 'target', 'finalVol', 'minVolAuto', 'dilDeadVol', 'pr
 function numField(id, key, label, val, d = 1) { return `<label class="field"><span class="label">${label}</span><input id="${id}" class="num" data-ov="${key}" value="${fmt(val, d)}" inputmode="decimal"></label>`; }
 function renderNormalize(step) {
   const N = normState(step), c = N.c, auto = c.mode === 'qiagility';
-  let h = `<section class="panel"><div class="panel-h"><h3>Modo de normalização</h3></div>
+  let h = `<section data-sec="modo" class="panel"><div class="panel-h"><h3>Modo de normalização</h3></div>
     <div class="seg" role="group" aria-label="Modo">
       <button data-act="mode" data-mode="qiagility" aria-pressed="${auto}">QIAgility<small>arquivo .QAS para o robô</small></button>
       <button data-act="mode" data-mode="bench" aria-pressed="${!auto}">Bancada<small>planilha de pipetagem manual</small></button></div>
@@ -2018,7 +2056,7 @@ function renderNormalize(step) {
       <label class="check"><input type="checkbox" id="n-end" data-flag="manualAtEnd" ${c.manualAtEnd ? 'checked' : ''}>Itens manuais no fim da placa</label>
     </div>
     ${NORM_KEYS.some(k => st(step.id).overrides[k] != null && st(step.id).overrides[k] !== step.config[k]) ? `<div class="banner info"><span>Valores alterados nesta corrida. Os valores padrão vêm do kit “${esc(proto().name)}”.</span><button class="btn small" data-act="norm-save">Salvar no kit</button></div>` : ''}</section>`;
-  if (N.errors.length) h += `<div class="banner bad"><ul class="issues">${N.errors.map(e => `<li>${chip(['bad', 'Resolver'])}<span>${esc(e)}</span></li>`).join('')}</ul></div>`;
+  if (N.errors.length) h += `<div data-sec="modo" class="banner bad"><ul class="issues">${N.errors.map(e => `<li>${chip(['bad', 'Resolver'])}<span>${esc(e)}</span></li>`).join('')}</ul></div>`;
   h += auto ? renderQiagility(step, N) : renderBench(step, N);
   return h;
 }
@@ -2103,7 +2141,7 @@ function renderQiagility(step, N0) {
   const dil = items.reduce((a, r) => a + (r.vDil || 0), 0), man = nP > 1 ? [] : items.filter(r => r.source === 'manual');
   const partsHtml = nP > 1 ? `<div class="banner info"><span><b>${N0.parts.reduce((a, P) => a + P.keys.length, 0)} placas de estoque</b> e o deck tem ${slots.length} posições de placa: a normalização é feita em <b>${nP} corridas parciais</b>, na mesma placa de reação. Faça a corrida 1, troque as placas de estoque conforme o deck da corrida 2 e rode a corrida 2 (cada uma com o seu .QAS e o seu relatório).</span></div>
     <div class="seg" role="group" aria-label="Corrida parcial">${N0.parts.map(P => `<button data-act="qas-part" data-n="${P.n}" aria-pressed="${P.n === N0.part}">Corrida ${P.n} de ${nP}${done[P.n] ? ' ✓' : ''}<small>${esc(P.keys.join(', '))} · ${P.items.length} poços</small></button>`).join('')}</div>` : '';
-  let h = `<section class="panel"><div class="panel-h"><h3>Deck do QIAgility</h3><span class="row"><span class="hint">${esc(qasTpl.name)}</span>
+  let h = `<section data-sec="deck" class="panel"><div class="panel-h"><h3>Deck do QIAgility</h3><span class="row"><span class="hint">${esc(qasTpl.name)}</span>
       <label class="btn small">Carregar modelo .QAS<input type="file" id="f-qas" accept=".qas,.QAS,.xml" hidden></label>${qasTpl.builtin ? '' : '<button class="btn small ghost" data-act="tpl-reset">Usar modelo do laboratório</button>'}</span></div>
     ${partsHtml}
     ${deckDiagram(N)}
@@ -2114,7 +2152,7 @@ function renderQiagility(step, N0) {
     <div class="row"><button class="btn primary" data-act="qas" ${N.errors.length ? 'disabled' : ''}>Gerar arquivo QIAgility (.QAS)${nP > 1 ? ` · corrida ${N0.part}` : ''}</button><button class="btn" data-act="qas-view" ${N.errors.length ? 'disabled' : ''}>Ver XML</button>
       <span class="hint mono">${esc(qasName(N0, N0.part))}</span></div>
     <p class="hint">Abra o arquivo no software do QIAgility e confira o relatório pré-corrida antes de executar. O app gera o arquivo; o software do robô continua sendo a validação final.</p></section>`;
-  h += `<section class="panel"><div class="panel-h"><h3>Placa de reação</h3><span class="hint">DNA e diluente calculados como o robô: alvo ${fmt(c.target)} <span class="u">ng/µL</span> em ${fmtN(c.finalVol)} <span class="u">µL</span></span></div>
+  h += `<section data-sec="placa-reacao" class="panel"><div class="panel-h"><h3>Placa de reação</h3><span class="hint">DNA e diluente calculados como o robô: alvo ${fmt(c.target)} <span class="u">ng/µL</span> em ${fmtN(c.finalVol)} <span class="u">µL</span></span></div>
     <div class="tbl"><table><thead><tr><th>Poço</th><th>Amostra</th><th>Origem</th><th class="r"><span class="u">ng/µL</span></th><th class="r">DNA <span class="u">µL</span></th><th class="r">Diluente <span class="u">µL</span></th><th class="r">Final <span class="u">ng/µL</span></th><th>Status</th></tr></thead><tbody>
     ${items.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''}"><td><span class="well-tag">${r.destWell}</span></td><td>${code(r)}</td><td>${loc(r)}</td>
       <td class="r num">${fmt(r.conc)}</td><td class="r num"><b>${fmt(r.vDNA, 2)}</b></td><td class="r num">${fmt(r.vDil, 2)}</td><td class="r num">${r.finalConc ? fmt(r.finalConc, 2) + (r.adjusted ? ' *' : '') : '—'}</td><td>${chip(r.status)}</td></tr>`).join('')}
@@ -2127,7 +2165,7 @@ function renderPostRun(step, N) {
   const dropZone = k => `<div class="drop" data-drop="posrun" data-part="${k}"><h4>Post-Run Report <span class="ext">.htm</span></h4>
     <p class="hint">Depois da corrida, carregue aqui o relatório que o QIAgility salva em HTML (pasta <span class="mono">QIAgility\\Data\\Reports</span>, arquivo <span class="mono">… Report AAAA-MM-DD_hh-mm-ss.htm</span>). O app confere poço a poço se o robô executou o que foi previsto: amostra, volumes de DNA e diluente, ajustes (*), volume final e status.</p>
     <div class="row"><label class="btn primary">Carregar relatório<input type="file" id="f-posrun-${k}" data-part="${k}" accept=".htm,.html,text/html,.pdf" hidden></label><span class="hint">ou arraste o arquivo aqui. O PDF impresso ainda é aceito, mas o HTML é mais confiável.</span></div></div>`;
-  let h = `<section class="panel"><div class="panel-h"><h3>Relatório pós-corrida do QIAgility</h3>${P ? `<span class="row"><button class="btn small" data-act="pr-csv">Exportar validação</button><button class="btn small ghost" data-act="pr-rm">Remover relatório${nP > 1 ? 's' : ''}</button></span>` : ''}</div>`;
+  let h = `<section data-sec="relatorio" class="panel"><div class="panel-h"><h3>Relatório pós-corrida do QIAgility</h3>${P ? `<span class="row"><button class="btn small" data-act="pr-csv">Exportar validação</button><button class="btn small ghost" data-act="pr-rm">Remover relatório${nP > 1 ? 's' : ''}</button></span>` : ''}</div>`;
   if (nP > 1) h += `<div class="parts">${N.parts.map(Q => prs[Q.n] ? `<div class="part ok"><b>Corrida parcial ${Q.n}</b><span class="mono">${esc(prs[Q.n].file)}</span><button class="btn small ghost" data-act="pr-rm" data-part="${Q.n}">Trocar</button></div>`
     : `<div class="part"><b>Corrida parcial ${Q.n}</b> · ${esc(Q.keys.join(', '))}${dropZone(Q.n)}</div>`).join('')}</div>`;
   if (!P) return h + (nP > 1 ? '' : dropZone(1)) + '</section>';
@@ -2153,7 +2191,7 @@ function renderBench(step, N) {
   const { items, c } = N;
   const ordered = c.benchOrder === 'stock' ? items.slice().sort((a, b) => (a.source === 'stock' ? 0 : 1) - (b.source === 'stock' ? 0 : 1) || plateKey(a).localeCompare(plateKey(b)) || wellIndex(a.row || 'A', a.col || 1) - wellIndex(b.row || 'A', b.col || 1)) : items;
   const water = items.reduce((a, r) => a + (r.vDil || 0), 0);
-  return `<section class="panel"><div class="panel-h"><h3>Planilha de normalização</h3>
+  return `<section data-sec="planilha" class="panel"><div class="panel-h"><h3>Planilha de normalização</h3>
     <div class="seg" role="group" aria-label="Ordem"><button data-act="border" data-o="list" aria-pressed="${c.benchOrder !== 'stock'}">Ordem da bateria</button><button data-act="border" data-o="stock" aria-pressed="${c.benchOrder === 'stock'}">Ordem do estoque</button></div></div>
     <label class="check"><input type="checkbox" id="n-round" data-flag="benchRound" ${c.benchRound ? 'checked' : ''}>Arredondar volumes de DNA e água para µL inteiros (a tabela mostra também o valor exato e a concentração resultante)</label>
     <div class="kpis"><div class="kpi"><span class="label">Tubos/poços</span><span class="num">${items.length}</span></div>
@@ -2212,7 +2250,7 @@ function lotBanner(step) {
 }
 function renderMix(step) {
   const m = mmState(step), c = cfgOf(step);
-  let h = `<section class="panel"><div class="kpis">
+  let h = `<section data-sec="mix" class="panel"><div class="panel-h"><h3>${c.post ? 'Volumes do mix' : 'Volumes do master mix'}</h3><span class="hint">${m.nRx} reações + ${fmtN(m.overage)}% de excedente</span></div><div class="kpis">
     <div class="kpi"><span class="label">Amostras</span><span class="num">${m.nSamples}</span></div>
     <div class="kpi"><span class="label">Controles</span><span class="num">${m.nCtl}</span></div>
     <div class="kpi"><span class="label">Reações</span><span class="num">${m.nRx}</span></div>
@@ -2227,9 +2265,10 @@ function renderMix(step) {
     </tbody><tfoot><tr><td>Total do mix</td><td class="r num">${fmtN(x.perRx)}</td><td class="r num">${fmtN(x.total)}</td><td></td></tr></tfoot></table></div>
     ${Math.abs(diff) > 0.001 ? `<div class="banner bad" style="border-radius:0">Mix + DNA (${fmtN(c.templateVol)} <span class="u">µL</span>) = ${fmtN((c.mixIn ?? x.perRx) + c.templateVol)} <span class="u">µL</span>, diferente da reação de ${fmtN(c.rxnVol)} <span class="u">µL</span>.</div>` : ''}</div>`; }).join('')}</div>
   <p class="hint">${c.templateHint ? c.templateHint : c.post ? `Amplicon normalizado: <span class="num">${fmtN(c.templateVol)} <span class="u">µL</span></span> por poço (etapa de quantificação). Volume final por poço: <span class="num">${fmtN(c.rxnVol)} <span class="u">µL</span></span>.` : `DNA normalizado: <span class="num">${fmtN(c.templateVol)} <span class="u">µL</span></span> por poço, já dispensado na normalização.`}</p>`;
-  if ((c.program || []).length) h += `<div><span class="label">Programa do termociclador</span><div class="tbl" style="margin-top:6px"><table><thead><tr><th>Etapa</th><th class="r">Temperatura</th><th class="r">Tempo</th><th class="r">Ciclos</th></tr></thead><tbody>
-    ${c.program.map(r => `<tr><td>${esc(r.stage)}</td><td class="r num">${esc(r.temp)}</td><td class="r num">${esc(r.time)}</td><td class="r num">${esc(r.cycles)}</td></tr>`).join('')}</tbody></table></div></div>`;
-  return h + '</section>';
+  h += '</section>';
+  if ((c.program || []).length) h += `<section data-sec="programa" class="panel"><div class="panel-h"><h3>Programa do termociclador</h3></div><div class="tbl"><table><thead><tr><th>Etapa</th><th class="r">Temperatura</th><th class="r">Tempo</th><th class="r">Ciclos</th></tr></thead><tbody>
+    ${c.program.map(r => `<tr><td>${esc(r.stage)}</td><td class="r num">${esc(r.temp)}</td><td class="r num">${esc(r.time)}</td><td class="r num">${esc(r.cycles)}</td></tr>`).join('')}</tbody></table></div></section>`;
+  return h;
 }
 function plateItems(step) {
   const rows = st(step.id).rows;
@@ -2240,7 +2279,7 @@ function renderPlate(step) {
   const cyc = st(step.id).cycler;
   const cycHtml = step.type !== 'plate' ? '' : `<div class="ctrls"><label class="field"><span class="label">Termociclador</span><select id="f-cycler"><option value="">— selecionar —</option>${reg.cyclers.map(c => `<option value="${c.id}" ${c.id === cyc ? 'selected' : ''}>${esc(c.code)}${c.desc ? ' · ' + esc(c.desc) : ''}</option>`).join('')}<option value="__new">+ Cadastrar termociclador…</option></select></label>
     ${cyclerFor(cyc) ? '' : '<span class="chip warn">Selecione o termociclador desta corrida</span>'}</div>`;
-  let h = `<section class="panel">${step.type !== 'plate' ? '<div class="panel-h"><h3>Mapa da placa</h3></div>' : ''}${cycHtml}
+  let h = `<section data-sec="mapa" class="panel"><div class="panel-h"><h3>${step.type === 'plate' ? 'Mapa da placa de PCR e termociclador' : 'Mapa da placa'}</h3></div>${cycHtml}
     <div class="kpis"><div class="kpi"><span class="label">Reações</span><span class="num">${items.length}</span></div>
     <div class="kpi"><span class="label">Último poço</span><span class="num">${items.length ? items[items.length - 1].destWell : '—'}</span></div></div>
     <div class="legend"><span><i style="border-color:var(--m1)"></i>Amostra</span><span><i style="border-color:var(--m4)"></i>Controle +</span><span><i style="border-color:var(--m2);border-style:dashed"></i>Controle −</span><span><i style="border-color:var(--line);border-style:dotted"></i>Manual</span></div>
