@@ -129,6 +129,30 @@ Lista `etapas`, cada uma com `id`, `nome`, `tipo` e checklist. Tipos: `ficha` (f
 - Nos textos do pós-PCR, `{beads}`, `{amostra}`, `{razao}`, `{etanol}`, `{etanolPct}`, `{eluicao}`, `{transferencia}`, `{reagenteBeads}`, `{reagenteEluicao}` `{etanolTotal}`, `{etanolAbs}`, `{etanolAgua}`, `{etanolMargem}`, `{reagenteEtanol}` (purificação); `{input}`, `{massa}`, `{volumeFinal}`, `{trabalhoTotal}`, `{trabalhoReagente}`, `{trabalhoTampao}`, `{tubosQubit}`, `{volTrabalhoAmostra}`, `{volTrabalhoPadrao}`, `{volPadrao}`, `{reagenteQubit}` (quantificação); `{mixPorPoco}`, `{amostra}`, `{reagente1}`, `{reagente2}` (mix); `{barcodeVol}`, `{reagenteEnzimas}` (ligação); e os nomes em `tempos` são trocados pelos valores do kit.
 - Não mude o `id` das etapas: as corridas salvas usam esses ids.
 
+**Sequências de etapas por kit (`variantes`).** O `fluxo-pos-pcr.json` tem, além de `etapas` (sequência do AllType), o bloco `variantes`, com sequências próprias de outros kits. O kit escolhe a sua com `posPcr.fluxo` no `kits.json` (ex.: `"fluxo": "ngsgo"`). Kits sem `posPcr.fluxo` usam `etapas`.
+
+- `"quando": "placa-completa"` / `"placa-parcial"` mostra o item conforme o modo de uso da placa de índices; `"quando": "pool-completar"` só quando o pool precisa ser completado com diluente.
+- Na etapa `barcode`, o kit pode ter `modos` (cada um com `nome`, `reagentes`, `fases` e, se o mix chega ao poço por transferência, `volumeIndice`) e `barcode.preDispensado: true` para índices secos na placa. `{volumeIndice}` e `{volumeFinal}` ficam disponíveis no texto.
+- `"fases": [["chave", "Rótulo"], …]` em um bloco do `posPcr` troca as fases da execução por poço daquela etapa.
+- Na etapa `pool`, `"modo": "volumeIgual"` monta o pool com o mesmo volume de cada biblioteca, sem Qubit individual (`{volumePorBiblioteca}`, `{volumeTransferir}`, `{volumePool}`, `{lowTE}`, `{diluente}`).
+- Na etapa `poolqc`, `"fatorNm"` converte ng/µL em nM pelo fator do fabricante (nM = ng/µL × fator), sem precisar do tamanho médio.
+
+### Pós-PCR NGSgo (meia receita)
+
+Tirado do workbook GenDx *NGSgo Illumina edition 10-2023* (aba 3. Library prep, protocolos 3A–3E, e aba 4), com todos os volumes de reação pela metade:
+
+| Etapa | Meia receita |
+|---|---|
+| Fragmentação, end-repair e dA-tailing | 1 µL de amplicon (sem purificar) + 15,25 µL de mix: água 11,125 · End Prep Buffer 1,625 · Fragmentase Buffer 1 · Fragmentase Enzyme 0,75 · End Prep Enzyme 0,75. 25 °C 20 min · 70 °C 10 min · 15 °C |
+| Ligação do adaptador | 16,25 µL + 4,625 µL de mix: água 0,5 · Ligase Mix 3,75 · Ligation Enhancer 0,25 · Adapter AD-IL 0,125. 20 °C 15 min · 15 °C |
+| Limpeza 0,45× | 9,4 µL de beads em 20,875 µL; 3 × 100 µL de etanol 80%; eluição em 6,25 µL; 5 µL seguem para a indexação |
+| Indexação (NGSgo-IndX) | Placa completa: 6,25 µL de HiFi PCR Mix na placa IndX + 5 µL de eluído. Placa parcial: 7 µL de HiFi nos poços de índice, 6,25 µL do índice ressuspendido para o eluído. Total 11,25 µL. 98 °C 30 s · 10 × (98 °C 10 s, 65 °C 30 s, 72 °C 30 s) · 72 °C 5 min · 15 °C |
+| Pool | volumes iguais (1–10 µL por biblioteca), pool de pelo menos 50 µL; 50 µL seguem para a purificação |
+| Purificação do pool 0,6× | 30 µL de beads em 50 µL; 2 × 400 µL de etanol 80%; eluição em 33 µL; recuperar 30 µL |
+| Pool final | Qubit HS com 5 µL; nM = ng/µL × 1,9; diluir a 4 nM para o MiSeq |
+
+Excedente dos mixes: 15% (o workbook usa 10%). Todos os valores podem ser ajustados no bloco `posPcr` do kit.
+
 ### `tecnicos.json`, `reagentes.json`, `termocicladores.json`
 
 ```json

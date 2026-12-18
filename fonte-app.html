@@ -421,8 +421,9 @@ const progOf = l => (l || []).map(r => ({ stage: r.etapa, temp: r.temperatura, t
 function composeProtocol(flow, kit) {
   const n = { ...NORM_DEFAULT }; NORM_MAP.forEach(([i, p]) => { const v = getPath(kit.normalizacao || {}, p); if (v != null) n[i] = v; });
   const mixes = (Array.isArray(kit.masterMix) ? kit.masterMix : [kit.masterMix]).filter(Boolean), m0 = mixes[0] || {};
+  const vk = getPath(kit, 'posPcr.fluxo'), etapas = (vk && flow.variantes?.[vk]?.etapas) || flow.etapas || [];   // kit com sequência própria de etapas (ex.: NGSgo)
   return { id: kit.id, name: kit.nome, version: kit.versao || '', description: kit.descricao || '', kit,
-    steps: (flow.etapas || []).map(e => {
+    steps: etapas.map(e => {
       const st = { id: e.id, name: e.nome, zone: e.area === 'pos-pcr' ? 'post' : 'pre', type: e.tipo, description: e.descricao || '', icons: e.icones || [], paramKey: e.parametros || '' };
       if (e.tipo === 'normalize') { st.config = n; st.procedureQiagility = chkItems(e.checklistQIAgility); st.procedureBench = chkItems(e.checklistBancada); }
       else st.procedure = chkItems(e.checklist);
@@ -436,19 +437,23 @@ function composeProtocol(flow, kit) {
       if (e.tipo === 'plate') st.config = { rows: 8, cols: 12 };
       if (['cleanup', 'handoff', 'quant', 'pool', 'poolqc'].includes(e.tipo)) st.config = clone(getPath(kit, 'posPcr.' + (e.parametros || '')) || {});
       if (e.tipo === 'ficha') { const items = getPath(kit, 'fichaLotes.' + (e.parametros || (e.area === 'pos-pcr' ? 'pos' : 'pre'))) || []; st.config = { items: clone(items) }; }
-      if (e.tipo === 'barcode') {   // mix de ligação + barcode específico por poço
-        const q = getPath(kit, 'posPcr.' + (e.parametros || '')) || {}, comps = (q.reagentes || []).map(r => ({ name: r.nome, vol: +r.volumePorAmostra || 0 })), bc = q.barcode || {};
+      if (e.tipo === 'barcode') {   // mix comum + barcode específico por poço; o kit pode ter modos (ex.: placa de índices completa ou parcial)
+        const q = getPath(kit, 'posPcr.' + (e.parametros || '')) || {}, bc = q.barcode || {};
+        const mk = m => { const v = { ...q, ...(m || {}) }, comps = (v.reagentes || []).map(r => ({ name: r.nome, vol: +r.volumePorAmostra || 0 })), tv = +v.volumeAmostra || 0, mixIn = v.volumeIndice != null ? +v.volumeIndice : comps.reduce((a, k) => a + k.vol, 0);
+          return { rxnVol: tv + mixIn + (+bc.volumePorAmostra || 0), templateVol: tv, mixIn: v.volumeIndice != null ? mixIn : null, volumeIndice: v.volumeIndice ?? null, overage: v.excedentePercentual ?? 10, fases: v.fases || null, modeName: v.nome || '',
+            mixes: comps.length ? [{ name: q.nome || 'Mix', components: comps }] : [], empty: !comps.length,
+            templateHint: bc.preDispensado ? `${esc(v.textoAmostra || 'Amostra')}: <span class="num">${fmtN(tv)} <span class="u">µL</span></span> por poço. Índices secos na placa ${esc(bc.nome || '')}: cada amostra usa o poço indicado na tabela. Volume final por poço: <span class="num">${fmtN(tv + mixIn)} <span class="u">µL</span></span>.`
+              : `Amplicon fragmentado: <span class="num">${fmtN(tv)} <span class="u">µL</span></span> por poço. Barcode: <span class="num">${fmtN(+bc.volumePorAmostra || 0)} <span class="u">µL</span></span> por poço, adicionado à parte (específico de cada poço).` }; };
         st.post = true;
-        st.config = { rxnVol: (+q.volumeAmostra || 0) + comps.reduce((a, k) => a + k.vol, 0) + (+bc.volumePorAmostra || 0), templateVol: +q.volumeAmostra || 0, overage: q.excedentePercentual ?? 10, controls: [],
-          mixes: comps.length ? [{ name: q.nome || 'Mix', components: comps }] : [], program: progOf(q.termociclagem), post: true, tempos: q.tempos || {}, empty: !comps.length, barcode: bc, extraVol: +bc.volumePorAmostra || 0,
-          templateHint: `Amplicon fragmentado: <span class="num">${fmt(+q.volumeAmostra || 0)} <span class="u">µL</span></span> por poço. Barcode: <span class="num">${fmt(+bc.volumePorAmostra || 0)} <span class="u">µL</span></span> por poço, adicionado à parte (específico de cada poço).` };
+        st.config = { ...mk(q.modos ? q.modos[Object.keys(q.modos)[0]] : null), controls: [], program: progOf(q.termociclagem), post: true, tempos: q.tempos || {}, barcode: bc, extraVol: +bc.volumePorAmostra || 0,
+          modos: q.modos ? Object.fromEntries(Object.entries(q.modos).map(([k, m]) => [k, mk(m)])) : null, modoPadrao: q.modoPadrao || 'auto' };
         st.warnings = q.avisos || [];
       }
       if (e.tipo === 'mix') {   // mix do pós-PCR (ex.: fragmentação): mesmo motor do master mix, volumes de kits.json → posPcr
         const q = getPath(kit, 'posPcr.' + (e.parametros || '')) || {}, comps = (q.reagentes || []).map(r => ({ name: r.nome, vol: +r.volumePorAmostra || 0 }));
         st.type = 'mastermix'; st.post = true;
         st.config = { rxnVol: (+q.volumeAmostra || 0) + comps.reduce((a, k) => a + k.vol, 0), templateVol: +q.volumeAmostra || 0, overage: q.excedentePercentual ?? 10, controls: [],
-          mixes: comps.length ? [{ name: q.nome || 'Mix', components: comps }] : [], program: progOf(q.termociclagem), post: true, tempos: q.tempos || {}, empty: !comps.length,
+          mixes: comps.length ? [{ name: q.nome || 'Mix', components: comps }] : [], program: progOf(q.termociclagem), post: true, tempos: q.tempos || {}, empty: !comps.length, fases: q.fases || null,
           templateHint: q.textoAmostra ? `${esc(q.textoAmostra)}: <span class="num">${fmt(+q.volumeAmostra || 0)} <span class="u">µL</span></span> por poço. Volume final por poço: <span class="num">${fmt((+q.volumeAmostra || 0) + comps.reduce((a, k) => a + k.vol, 0))} <span class="u">µL</span></span>.` : null };
         st.warnings = q.avisos || [];
       }
@@ -471,8 +476,13 @@ function validateKit(k) {
 function validateFlow(f) {
   if (!f || !Array.isArray(f.etapas) || !f.etapas.length) return 'Falta a lista "etapas".';
   const types = ['intake', 'normalize', 'mastermix', 'plate', 'placeholder', 'handoff', 'cleanup', 'quant', 'mix', 'barcode', 'pool', 'poolqc', 'ficha'];
-  for (const e of f.etapas) { if (!e.id || !e.nome) return 'Toda etapa precisa de "id" e "nome".'; if (!types.includes(e.tipo)) return `Etapa "${e.id}": tipo "${e.tipo}" desconhecido.`; }
-  if (new Set(f.etapas.map(e => e.id)).size !== f.etapas.length) return 'Há etapas com "id" repetido.';
+  const check = (list, where) => {
+    if (!Array.isArray(list) || !list.length) return `${where}: falta a lista "etapas".`;
+    for (const e of list) { if (!e.id || !e.nome) return `${where}: toda etapa precisa de "id" e "nome".`; if (!types.includes(e.tipo)) return `${where}, etapa "${e.id}": tipo "${e.tipo}" desconhecido.`; }
+    if (new Set(list.map(e => e.id)).size !== list.length) return `${where}: há etapas com "id" repetido.`;
+    return null; };
+  const m = check(f.etapas, 'Fluxo principal'); if (m) return m;
+  for (const [k, v] of Object.entries(f.variantes || {})) { const x = check(v?.etapas, `Variante "${k}"`); if (x) return x; }
   return null;
 }
 /* JSON fácil de editar à mão: listas de itens simples ficam uma por linha */
@@ -580,7 +590,7 @@ const stepById = id => proto().steps.find(s => s.id === id);
 const stepIndex = id => proto().steps.findIndex(s => s.id === id);
 function newRun(pid, demo) {
   const p = protocols.find(x => x.id === pid) || protocols[0];
-  return { id: uid(), protocolId: p.id, meta: { name: '', nameAuto: true, operator: '', date: today() }, steps: {}, current: (demo ? p.steps.find(x => x.type !== 'ficha') || p.steps[0] : p.steps[0]).id, demo: !!demo, protoChosen: MODULE === 'pos' || !!demo };
+  return { id: uid(), protocolId: p.id, meta: { name: '', nameAuto: true, operator: '', date: today() }, steps: {}, current: (demo ? p.steps.find(x => x.type !== 'ficha') || p.steps[0] : p.steps[0]).id, demo: !!demo, protoChosen: !!demo };
 }
 let run = null;
 let pendingProtocol = null;
@@ -670,8 +680,17 @@ function normState(step) {
   const part = parts.length ? Math.min(s.qasPart || 1, parts.length) : 1;
   return { c, items, errors, plates, info, parts, part };
 }
+/* modo da etapa de barcode/indexação (ex.: NGSgo placa completa ou parcial): 'auto' = completa só quando as amostras enchem as placas */
+function bcMode(step) {
+  const c = step.config || {}; if (!c.modos) return null;
+  const ks = Object.keys(c.modos), s = st(step.id);
+  if (s.bcModo && ks.includes(s.bcModo)) return s.bcModo;
+  if (ks.includes(c.modoPadrao)) return c.modoPadrao;
+  const n = s.rows.length; return ks.includes('completa') && ks.includes('parcial') ? (n > 0 && n % 96 === 0 ? 'completa' : 'parcial') : ks[0];
+}
+const cfgOf = step => { const c = step.config || {}, m = bcMode(step); return m ? { ...c, ...c.modos[m], modo: m } : c; };
 function mmState(step) {
-  const s = st(step.id), c = step.config;
+  const s = st(step.id), c = cfgOf(step);
   const overage = s.overrides.overage ?? c.overage ?? 0;
   const nSamples = s.rows.filter(r => r.kind === 'sample').length, nCtl = s.rows.length - nSamples;
   const extraCtl = (c.controls || []).reduce((a, k) => a + (s.overrides['ctl:' + k.name] ?? k.count ?? 0), 0);
@@ -761,6 +780,8 @@ function procItems(step) {
     .filter(it => !it.when || whenCheck(step, it.when));
 }
 function whenCheck(step, w) {
+  if (w === 'placa-completa' || w === 'placa-parcial') return bcMode(step) === w.slice(6);
+  if (w === 'pool-completar') return step.type === 'pool' && poolState(step).P.te > 0;
   if (w === 'has-manual') return (step.type === 'normalize' ? normState(step).items : st(step.id).rows).some(r => r.source === 'manual');
   return true;
 }
@@ -779,7 +800,7 @@ function autoCheck(step, key) {
     case 'handoff-done': return !!s.handoffAt;
     case 'pkg-loaded': migratePkg(s); return !!(s.pkgs || []).length;
     case 'pool-read': { const S = poolState(step); return S.items.length > 0 && !S.pending; }
-    case 'pool-ok': { const S = poolState(step); return S.ref != null && !S.pending && S.P.ok && !S.issues.some(i => i[0] === 'bad'); }
+    case 'pool-ok': { const S = poolState(step); return (S.ref != null || S.cfg.modo === 'volumeIgual') && !S.pending && S.P.ok && !S.issues.some(i => i[0] === 'bad'); }
     case 'poolqc-read': return st(step.id).fq > 0;
     case 'wells-done': return trackState(step, trackItems(step)).all;
     case 'bc-ok': { const B = bcState(step); return B.items.length > 0 && !B.dups.length && !B.empty.length; }
@@ -982,7 +1003,7 @@ async function loadPkg(files) {
       const s = st(run.current); migratePkg(s); s.pkgs ||= []; s.excl ||= {};
       const key = pkgKeyOf(o);
       if (s.pkgs.some(p => p.key === key)) { toast(`${o.run?.batch || f.name} já está carregada`); continue; }
-      if (!s.pkgs.length && o.protocol?.id && o.protocol.id !== run.protocolId && protocols.some(p => p.id === o.protocol.id)) run.protocolId = o.protocol.id;
+      if (!s.pkgs.length && run.protoChosen === false && o.protocol?.id && protocols.some(p => p.id === o.protocol.id)) { run.protocolId = o.protocol.id; run.protoChosen = true; }   // protocolo ainda não escolhido: vem do pacote
       s.pkgs.push({ key, file: f.name, pkg: o });
       o.plate.wells.forEach(w => { if (claimOther(key, w.well)) s.excl[key + '|' + w.well] = true; });   // já processados em outra rodada: vêm desmarcados
       n++;
@@ -1001,7 +1022,7 @@ function cleanupState(step) {
   const beads = sel ? beadsNeg + beadsPos : (+c.volumeBeads || (+c.volumeAmostra || 0) * (+c.razaoBeads || 0)), et = (+c.volumeEtanol || 0) * (+c.lavagensEtanol || 0), el = +c.volumeEluicao || 0;
   const rg = c.reagentes || {}, pct = +c.etanolPercentual || 75, t = c.tempos || {};
   const reagents = [
-    { key: 'beads', name: rg.beads || 'AMPure XP beads', per: beads, total: beads * f, note: sel ? `seleção negativa ${fmtN(beadsNeg)} µL + positiva ${fmtN(beadsPos)} µL` : `${fmtN(beads / (+c.volumeAmostra || 1))}× sobre ${fmtN(c.volumeAmostra)} µL ${c.tuboUnico ? 'do pool' : 'de amplicon'}` },
+    { key: 'beads', name: rg.beads || 'AMPure XP beads', per: beads, total: beads * f, note: sel ? `seleção negativa ${fmtN(beadsNeg)} µL + positiva ${fmtN(beadsPos)} µL` : `${fmtN(beads / (+c.volumeAmostra || 1))}× sobre ${fmtN(c.volumeAmostra)} µL ${c.textoAmostra || (c.tuboUnico ? 'do pool' : 'de amplicon')}` },
     { key: 'etanol', name: rg.etanol || 'Etanol absoluto', per: et * pct / 100, total: et * fe * pct / 100, note: `para o etanol ${fmtN(pct)}% (margem ${fmtN(etOv)}%)`, ov: etOv },
     { key: 'eluicao', name: rg.eluicao || 'Low TE', per: el, total: el * f, note: 'eluição' }];
   const etTotal = et * fe, etAbs = etTotal * pct / 100, etWater = etTotal - etAbs;
@@ -1012,14 +1033,15 @@ function cleanupState(step) {
 }
 const mlTxt = v => v >= 1000 ? `${fmtN(v / 1000)} mL` : `${fmtN(v)} µL`;
 const tubeFor = v => v <= 1400 ? 'microtubo de 1,5 mL' : v <= 1900 ? 'microtubo de 2 mL' : v <= 4500 ? 'tubo de 5 mL' : v <= 14000 ? 'tubo cônico de 15 mL' : 'tubo cônico de 50 mL';
-const enzymesOf = x => joinPt((x?.components || []).map(k => k.name).filter(n => /enzyme|enzima|fragmentase|\bpol\b|polimerase/i.test(n))) || 'as enzimas';
+const enzymesOf = x => joinPt((x?.components || []).map(k => k.name).filter(n => /enzyme|enzima|fragmentase|\bpol\b|polimerase|ligase mix|hifi/i.test(n))) || 'as enzimas';
 function stepVars(step) {
   if (step.type === 'cleanup') return cleanupState(step).vars;
   if (step.type === 'quant') return quantState(step).vars;
   if (step.type === 'pool') return poolState(step).vars;
   if (step.type === 'poolqc') return poolqcState(step).vars;
-  if (step.type === 'barcode') { const m = mmState(step), x = m.mixes[0];
-    return { mixPorPoco: x ? x.perRx : null, amostra: step.config.templateVol, reacoes: m.nRx, barcodeVol: bcCfg(step).vol, barcode: bcCfg(step).name, reagenteEnzimas: enzymesOf(x), volumeFinal: step.config.rxnVol, ...(step.config.tempos || {}) }; }
+  if (step.type === 'barcode') { const m = mmState(step), x = m.mixes[0], c = cfgOf(step);
+    return { mixPorPoco: x ? x.perRx : null, amostra: c.templateVol, reacoes: m.nRx, barcodeVol: bcCfg(step).vol, barcode: bcCfg(step).name, reagenteEnzimas: enzymesOf(x), volumeFinal: c.rxnVol, volumeIndice: c.volumeIndice,
+      ...Object.fromEntries((x?.components || []).map((k, i) => ['reagente' + (i + 1), k.name])), ...(c.tempos || {}) }; }
   if (step.type === 'mastermix' && step.post) { const m = mmState(step), x = m.mixes[0];
     return { mixPorPoco: x ? x.perRx : null, amostra: step.config.templateVol, reacoes: m.nRx, reagenteEnzimas: enzymesOf(x), ...Object.fromEntries((x?.components || []).map((k, i) => ['reagente' + (i + 1), k.name])), ...(step.config.tempos || {}) }; }
   return null;
@@ -1041,7 +1063,7 @@ function transferNote(step, c) {
 function renderCleanup(step) {
   const C = cleanupState(step), c = C.c, u = C.unit, us = u === 'tubo' ? 'tubos' : 'poços';
   const ml = mlTxt, first = proto().steps.find(x => x.type === 'cleanup') === step;
-  const head = C.sel ? `dupla seleção · ${fmtN(c.volumeAmostra)} µL por ${u}` : `${fmtN(C.beads / (+c.volumeAmostra || 1))}× · ${fmtN(c.volumeAmostra)} µL ${c.tuboUnico ? 'do pool' : 'de amplicon por poço'}`;
+  const head = C.sel ? `dupla seleção · ${fmtN(c.volumeAmostra)} µL por ${u}` : `${fmtN(C.beads / (+c.volumeAmostra || 1))}× · ${fmtN(c.volumeAmostra)} µL ${c.tuboUnico ? 'do pool' : (c.textoAmostra || 'de amplicon') + ' por poço'}`;
   let h = `<section class="panel"><div class="panel-h"><h3>${esc(c.nome || step.name)}</h3><span class="hint">${head}</span></div>
     <div class="kpis"><div class="kpi"><span class="label">${u === 'tubo' ? 'Tubo' : 'Poços'}</span><span class="num">${C.n}</span></div>
       ${C.sel ? `<div class="kpi"><span class="label">Beads seleção negativa</span><span class="num">${fmtN(C.beadsNeg)} <span class="u">µL</span></span></div>
@@ -1293,8 +1315,13 @@ function bcMini(B, plate) {
 function renderBarcode(step) {
   const B = bcState(step), cfg = B.cfg, S = B.start, bad = B.issues.some(i => i[0] === 'bad');
   const shown = [...new Set([...B.plates, S.plate])].filter(Boolean).sort();
-  let h = renderMix(step);
-  h += `<section class="panel"><div class="panel-h"><h3>Barcodes por amplicon</h3><span class="hint">${esc(cfg.set ? cfg.set.nome : cfg.name)} · ${fmtN(cfg.vol)} <span class="u">µL</span> por poço · placas ${cfg.plates.map(esc).join(', ')}</span></div>
+  const C = cfgOf(step), md = bcMode(step), pre = !!(step.config.barcode || {}).preDispensado;
+  let h = '';
+  if (md) h += `<section class="panel"><div class="panel-h"><h3>Uso da placa de índices</h3><span class="hint">${B.items.length} amostra(s)${B.items.length % 96 === 0 && B.items.length ? ' · placa(s) inteira(s)' : ''}</span></div>
+    <div class="seg" role="group" aria-label="Uso da placa de índices">${Object.entries(step.config.modos).map(([k, m]) => `<button data-act="bc-mode" data-k="${esc(k)}" aria-pressed="${k === md}">${esc(m.modeName || k)}<small>${fmtN(m.mixes[0]?.components.reduce((a, x) => a + x.vol, 0))} µL de mix por poço</small></button>`).join('')}</div>
+    <p class="hint">${md === 'completa' ? `Placa completa: o mix vai em todos os poços da placa ${esc(cfg.name)} e ${fmtN(C.templateVol)} µL do eluído de cada amostra vão para o poço de índice indicado. Total ${fmtN(C.rxnVol)} µL.` : `Placa parcial: o mix vai só nos poços de índice indicados; depois ${fmtN(C.volumeIndice)} µL do índice ressuspendido vão para o poço do eluído de cada amostra. Total ${fmtN(C.rxnVol)} µL. Os poços restantes da placa ficam para outras rodadas.`}</p></section>`;
+  h += renderMix(step);
+  h += `<section class="panel"><div class="panel-h"><h3>${pre ? 'Índices por amostra' : 'Barcodes por amplicon'}</h3><span class="hint">${esc(cfg.set ? cfg.set.nome : cfg.name)} · ${pre ? 'índices secos na placa' : `${fmtN(cfg.vol)} <span class="u">µL</span> por poço`} · placas ${cfg.plates.map(esc).join(', ')}</span></div>
     <p class="hint">Informe a placa e o primeiro poço de barcode usados: o app associa os amplicons em sequência (por coluna: A1, B1 … H1, A2 …), passando para a próxima placa depois do H12. Depois, ajuste na tabela se precisar.</p>
     <div class="ctrls bcctl"><label class="field"><span class="label">Conjunto de barcodes</span><select id="bc-set">${BARCODES.map(c => `<option value="${esc(c.id)}" ${c.id === cfg.setId ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}<option value="" ${!cfg.setId ? 'selected' : ''}>Sem sequências (só placa + poço)</option></select></label>
       <label class="field"><span class="label">Placa de barcode inicial</span><select id="bc-plate">${cfg.plates.map(p => `<option ${p === S.plate ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
@@ -1318,7 +1345,8 @@ function renderBarcode(step) {
     </tbody></table></div>
     <p class="hint">A associação amplicon → barcode (placa, poço e sequências i7/i5) segue para as próximas etapas, para o CSV e para o registro final da biblioteca. O registro de barcodes já usados fica neste navegador.</p></section>`;
   const mixPer = mmState(step).mixes[0]?.perRx;
-  return h + trackPanel(step, B.items, (w, ph) => `<span class="lc">${esc(w.code.split('_')[0].slice(-4))}</span>${ph === 'bc' ? `<span class="qv">${w.ok ? bcId(w.plate, w.well) : '—'}</span><span class="qd">${fmtN(cfg.vol)} µL</span>` : `<span class="sid">${esc(w.code)}</span><span class="qd">${fmtN(mixPer)} µL de mix</span>`}`, 'Execução por poço');
+  const bcVol = pre ? (md === 'parcial' ? C.volumeIndice : C.templateVol) : cfg.vol;
+  return h + trackPanel(step, B.items, (w, ph) => `<span class="lc">${esc(w.code.split('_')[0].slice(-4))}</span>${ph === 'bc' ? `<span class="qv">${w.ok ? bcId(w.plate, w.well) : '—'}</span><span class="qd">${fmtN(bcVol)} µL</span>` : `<span class="sid">${pre && w.ok ? 'índice ' + bcId(w.plate, w.well) : esc(w.code)}</span><span class="qd">${fmtN(mixPer)} µL de mix</span>`}`, 'Execução por poço');
 }
 /* ---------- pós-PCR: Qubit HS de todas as bibliotecas e pool equimolar ---------- */
 const QUBIT_DEF = { padroes: 2, volumeTrabalho: 200, diluicaoReagente: 200, volumePadrao: 10, excedentePercentual: 10 };
@@ -1375,7 +1403,44 @@ function poolCompute(items, cfg, ref) {
   return { rows, sumV, mass, conc0, finalVol, te: roundTo(te, cfg.dec), conc: finalVol ? mass / finalVol : null, ok: ok && finalVol >= cfg.minPoolVol - 1e-9,
     note, under: s.filter(r => r.qhs < ref - 1e-9).length, minRepr: s.length ? Math.min(1, ...s.filter(r => r.qhs < ref - 1e-9).map(r => r.repr)) : null, nPre: rows.filter(r => r.predil).length, n: s.length };
 }
+/* pool em volumes iguais (ex.: NGSgo): sem Qubit por biblioteca; o volume por biblioteca é o menor que fecha o volume mínimo do pool */
+function poolEqState(step) {
+  const s = st(step.id), c = step.config || {}, ov = s.overrides, ex = s.pexcl || {};
+  const cfg = { modo: 'volumeIgual', metodo: c.nome || 'Pool em volumes iguais', vmin: +c.volumeMinimo || 1, vmax: ov.vmax ?? (+c.volumeMaximo || 10), dec: c.casasDecimais ?? 1,
+    minPoolVol: ov.minPoolVol ?? (+c.volumeMinimoPool || 50), transfer: +c.volumeTransferir || +c.volumeMinimoPool || 50, diluente: c.diluente || 'Low TE', ref: null, reagentes: {}, tempos: c.tempos || {} };
+  const items = s.rows.map(r => ({ ...r, key: rk(r), qhs: null, inPool: !ex[rk(r)] })), n = items.filter(i => i.inPool).length;
+  const auto = n ? Math.min(cfg.vmax, Math.max(cfg.vmin, Math.ceil(cfg.minPoolVol / n * 10 ** cfg.dec - 1e-9) / 10 ** cfg.dec)) : null;
+  const v = ov.eqVol ?? auto;
+  const rows = items.map(i => ({ ...i, vol: i.inPool && v != null ? v : null, predil: 0, mass: null, repr: null, status: i.inPool ? ['ok', 'Volume igual'] : ['info', 'Fora do pool'] }));
+  const sumV = n * (v || 0), te = sumV < cfg.minPoolVol ? roundTo(cfg.minPoolVol - sumV, cfg.dec) : 0, finalVol = sumV + te;
+  const issues = [];
+  if (!n) issues.push(['warn', 'Nenhuma biblioteca no pool.']);
+  if (v != null && v > cfg.vmax + 1e-9) issues.push(['bad', `${fmtN(v)} µL por biblioteca passa do máximo (${fmtN(cfg.vmax)} µL).`]);
+  if (v != null && v < cfg.vmin - 1e-9) issues.push(['bad', `${fmtN(v)} µL por biblioteca fica abaixo do mínimo de pipetagem (${fmtN(cfg.vmin)} µL).`]);
+  if (te > 0) issues.push(['warn', `Com ${n} biblioteca(s) × ${fmtN(v)} µL o pool soma ${fmtN(roundTo(sumV, 2))} µL: completar com ${fmtN(te)} µL de ${cfg.diluente} até ${fmtN(cfg.minPoolVol)} µL. As bibliotecas ficam mais diluídas.`]);
+  const P = { rows, sumV, mass: null, conc0: null, finalVol, te, conc: null, ok: n > 0 && v != null && finalVol >= cfg.minPoolVol - 1e-9, note: '', under: 0, minRepr: null, nPre: 0, n };
+  const vars = { volumePorBiblioteca: v, volumePool: roundTo(finalVol, 2), lowTE: te, diluente: cfg.diluente, volumeTransferir: Math.min(cfg.transfer, finalVol || cfg.transfer), volumeMaximo: cfg.vmax, ...cfg.tempos };
+  return { cfg, items, R: {}, ref: null, P, compare: [], pending: 0, issues, kq: null, vars, vals: [], eq: { n, v, auto } };
+}
+function renderPoolEq(step) {
+  const S = poolEqState(step), cfg = S.cfg, P = S.P, bad = S.issues.some(i => i[0] === 'bad');
+  return `<section class="panel"><div class="panel-h"><h3>${esc(cfg.metodo)}</h3><span class="hint">mesmo volume de cada biblioteca · ${fmtN(cfg.vmin)}–${fmtN(cfg.vmax)} <span class="u">µL</span> · pool de pelo menos ${fmtN(cfg.minPoolVol)} <span class="u">µL</span></span></div>
+    <div class="kpis"><div class="kpi"><span class="label">Bibliotecas no pool</span><span class="num">${S.eq.n}</span></div>
+      <div class="kpi"><span class="label">Volume por biblioteca</span><span class="num">${fmtN(S.eq.v)} <span class="u">µL</span></span></div>
+      <div class="kpi"><span class="label">Soma dos volumes</span><span class="num">${fmtN(roundTo(P.sumV, 2))} <span class="u">µL</span></span></div>
+      ${P.te ? `<div class="kpi"><span class="label">${esc(cfg.diluente)} para completar</span><span class="num">${fmtN(P.te)} <span class="u">µL</span></span></div>` : ''}
+      <div class="kpi"><span class="label">Para o tubo da purificação</span><span class="num">${fmtN(S.vars.volumeTransferir)} <span class="u">µL</span></span></div></div>
+    <div class="ctrls">${numField('pe-vol', 'eqVol', 'Volume por biblioteca (<span class="u">µL</span>)', S.eq.v ?? 0, cfg.dec)}${numField('p-vmax', 'vmax', 'Volume máx. por biblioteca (<span class="u">µL</span>)', cfg.vmax, 1)}${numField('p-minv', 'minPoolVol', 'Volume mínimo do pool (<span class="u">µL</span>)', cfg.minPoolVol, 0)}
+      ${st(step.id).overrides.eqVol != null ? `<button class="btn small ghost" data-act="pe-auto">Voltar ao calculado (${fmtN(S.eq.auto)} µL)</button>` : ''}</div>
+    <p class="hint">Volume calculado = volume mínimo do pool ÷ número de bibliotecas, arredondado para cima e limitado entre ${fmtN(cfg.vmin)} e ${fmtN(cfg.vmax)} µL. Pode aumentar à mão para ter sobra do pool.</p>
+    ${S.issues.length ? `<div class="banner ${bad ? 'bad' : 'warn'}"><ul class="issues">${S.issues.map(i => `<li>${chip([i[0], i[0] === 'bad' ? 'Resolver' : 'Conferir'])}<span>${esc(i[1])}</span></li>`).join('')}</ul></div>` : P.ok ? `<div class="banner ok"><span>Pool de ${fmtN(roundTo(P.finalVol, 2))} µL: ${fmtN(S.eq.v)} µL de cada uma das ${S.eq.n} bibliotecas.</span></div>` : ''}
+    ${trackPanel(step, trackItems(step), w => `<span class="lc">${esc(w.barcode || w.code.split('_')[0].slice(-4))}</span><span class="qv">${fmtN(w.vol)}</span><span class="qd">µL</span>`, 'Volume de cada biblioteca para o pool · execução por poço')}
+    <div class="tbl"><table><thead><tr><th>No pool</th><th>Poço</th><th>Amostra</th><th>Índice</th><th>Tipo</th><th class="r">Volume <span class="u">µL</span></th></tr></thead><tbody>
+    ${P.rows.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''} ${r.inPool ? '' : 'off'}"><td><input type="checkbox" id="pin-${esc(slug(r.key))}" data-act="p-in" data-k="${esc(r.key)}" ${r.inPool ? 'checked' : ''} aria-label="${esc(r.code)} no pool"></td><td><span class="well-tag">${r.destWell}</span></td><td class="mono">${esc(r.code)}</td><td class="mono">${esc(r.barcode || '—')}</td><td>${chip(KIND[r.kind] || KIND.sample)}</td><td class="r num"><b>${r.vol != null ? fmtN(r.vol) : '—'}</b></td></tr>`).join('')}
+    </tbody></table></div></section>`;
+}
 function poolState(step) {
+  if ((step.config || {}).modo === 'volumeIgual') return poolEqState(step);
   const s = st(step.id), cfg = poolCfg(step), pv = s.pv || {}, ex = s.pexcl || {};
   const items = s.rows.map(r => ({ ...r, key: rk(r), qhs: pv[rk(r)] ?? null, inPool: !ex[rk(r)] }));
   const vals = items.filter(i => i.inPool && i.kind !== 'cn' && i.qhs > 0).map(i => i.qhs), R = poolRefs(vals);
@@ -1422,6 +1487,7 @@ function reprSvg(S) {
   <div class="legend"><span><i style="background:var(--m1);border-color:var(--m1)"></i>100% (normalizada)</span><span><i style="background:var(--m4);border-color:var(--m4)"></i>Abaixo de 100%: menos leituras esperadas</span></div>`;
 }
 function renderPool(step) {
+  if ((step.config || {}).modo === 'volumeIgual') return renderPoolEq(step);
   const S = poolState(step), cfg = S.cfg, P = S.P, s = st(step.id), inc = S.items.filter(i => i.inPool), bad = S.issues.some(i => i[0] === 'bad');
   let h = `<section class="panel"><div class="panel-h"><h3>${esc(cfg.metodo)} · todas as bibliotecas</h3><span class="hint">${fmtN(cfg.input)} <span class="u">µL</span> de cada biblioteca</span></div>
     ${lotBanner(step)}${qubitBox(S.kq, inc.length, 'bibliotecas', cfg.input)}
@@ -1463,11 +1529,11 @@ function poolPlate(P) {
 }
 /* ---------- pós-PCR: quantificação final do pool ---------- */
 function poolqcState(step) {
-  const s = st(step.id), c = step.config || {}, conc = s.fq ?? null, bp = s.overrides.bp ?? (+c.tamanhoMedioPb || null), target = +c.alvoNm || 4;
-  const nM = conc > 0 && bp > 0 ? conc / (660 * bp) * 1e6 : null;
+  const s = st(step.id), c = step.config || {}, conc = s.fq ?? null, bp = s.overrides.bp ?? (+c.tamanhoMedioPb || null), target = +c.alvoNm || 4, fator = +c.fatorNm || null;
+  const nM = conc > 0 && fator ? conc * fator : conc > 0 && bp > 0 ? conc / (660 * bp) * 1e6 : null;   // fatorNm: conversão do fabricante (ex.: NGSgo 1,9)
   const kq = qubitCalc(1, c.qubit, +c.volumeInput || 1);
-  return { c, conc, bp, target, nM, factor: nM ? nM / target : null, metodo: c.metodo || 'Qubit dsDNA HS', input: +c.volumeInput || 1, kq,
-    vars: { metodo: c.metodo || 'Qubit dsDNA HS', input: +c.volumeInput || 1, reagenteQubit: (c.reagentes || {}).kit || 'Qubit dsDNA HS Assay Kit',
+  return { c, conc, bp, target, nM, fator, factor: nM ? nM / target : null, metodo: c.metodo || 'Qubit dsDNA HS', input: +c.volumeInput || 1, kq,
+    vars: { fatorNm: fator, alvoNm: target, metodo: c.metodo || 'Qubit dsDNA HS', input: +c.volumeInput || 1, reagenteQubit: (c.reagentes || {}).kit || 'Qubit dsDNA HS Assay Kit',
       trabalhoTotal: mlTxt(kq.ws), trabalhoReagente: mlTxt(kq.reagent), trabalhoTampao: mlTxt(kq.buffer), tubosQubit: kq.n, volTrabalhoAmostra: kq.sampleWs, volTrabalhoPadrao: kq.stdWs, volPadrao: kq.Q.volumePadrao, ...(c.tempos || {}) } };
 }
 function renderPoolqc(step) {
@@ -1476,12 +1542,12 @@ function renderPoolqc(step) {
     ${lotBanner(step)}${qubitBox(F.kq, 1, 'pool', F.input)}
     <div class="tbl"><table><thead><tr><th>Reagente</th><th>Lote · validade</th></tr></thead><tbody>${stepReagents(step).map(r => `<tr><td>${esc(r.name)}</td><td>${lotCell(step, r.key, r.name)}</td></tr>`).join('')}</tbody></table></div>
     <div class="ctrls"><label class="field"><span class="label">Concentração do pool final (<span class="u">ng/µL</span>)</span><input id="fq" class="num" data-fq value="${F.conc != null ? fmt(F.conc, 2) : ''}" inputmode="decimal"></label>
-      ${numField('fq-bp', 'bp', 'Tamanho médio da biblioteca (pb, opcional)', F.bp ?? 0, 0)}</div>
+      ${F.fator ? '' : numField('fq-bp', 'bp', 'Tamanho médio da biblioteca (pb, opcional)', F.bp ?? 0, 0)}</div>
     <div class="kpis"><div class="kpi"><span class="label">Pool final</span><span class="num">${F.conc != null ? fmtN(F.conc) : '—'} <span class="u">ng/µL</span></span></div>
       ${PS && PS.P.conc ? `<div class="kpi"><span class="label">Antes da purificação</span><span class="num">${fmtN(roundTo(PS.P.conc, 2))} <span class="u">ng/µL</span></span></div>` : ''}
       <div class="kpi"><span class="label">Molaridade</span><span class="num">${F.nM ? fmtN(roundTo(F.nM, 2)) + ' <span class="u">nM</span>' : '—'}</span></div>
       ${F.factor ? `<div class="kpi"><span class="label">Diluição para ${fmtN(F.target)} <span class="u">nM</span></span><span class="num">${F.factor >= 1 ? '1:' + fmtN(roundTo(F.factor, 2)) : 'abaixo do alvo'}</span></div>` : ''}</div>
-    <p class="hint">Molaridade (nM) = ng/µL ÷ (660 × pb) × 10⁶. Informe o tamanho médio (por exemplo, do TapeStation/Bioanalyzer) para o app calcular.</p>
+    <p class="hint">${F.fator ? `Molaridade (nM) = ng/µL × ${fmtN(F.fator)} (fator de correção do fabricante para o tamanho das bibliotecas). Para o sequenciador, diluir o pool a ${fmtN(F.target)} nM.` : 'Molaridade (nM) = ng/µL ÷ (660 × pb) × 10⁶. Informe o tamanho médio (por exemplo, do TapeStation/Bioanalyzer) para o app calcular.'}</p>
     ${F.conc != null ? '<div class="banner ok"><span>Fim do pós-PCR: baixe o registro da biblioteca abaixo (amostras, barcodes, quantificações, volumes do pool).</span></div>' : ''}</section>`;
   return h;
 }
@@ -1494,9 +1560,10 @@ function libraryRecord() {
   return { schema: 'bancada-ngs/biblioteca', version: 1, generatedAt: new Date().toISOString(),
     protocol: { id: P.id, name: P.name, version: P.version || '' }, round: { name: run.meta.name, operator: run.meta.operator, date: run.meta.date },
     batches: (h ? st(h.id).pkgs || [] : []).map(p => ({ batch: p.pkg.run?.batch, generatedAt: p.pkg.generatedAt, wells: (p.pkg.plate?.wells || []).length })),
-    pool: PS ? { reference: PS.cfg.ref, referenceConc: rnd(PS.ref), maxVol: PS.cfg.vmax, sumVol: rnd(PS.P.sumV), lowTE: PS.P.te, finalVol: rnd(PS.P.finalVol), expectedConc: rnd(PS.P.conc) } : null,
+    pool: PS ? (PS.cfg.modo === 'volumeIgual' ? { mode: 'equal-volume', volPerLibrary: PS.eq.v, libraries: PS.eq.n, sumVol: rnd(PS.P.sumV), diluentVol: PS.P.te, finalVol: rnd(PS.P.finalVol), transferredToCleanup: PS.vars.volumeTransferir }
+      : { mode: 'equimolar', reference: PS.cfg.ref, referenceConc: rnd(PS.ref), maxVol: PS.cfg.vmax, sumVol: rnd(PS.P.sumV), lowTE: PS.P.te, finalVol: rnd(PS.P.finalVol), expectedConc: rnd(PS.P.conc) }) : null,
     lotSheets: { pre: (h ? st(h.id).pkgs || [] : []).map(p => ({ batch: p.pkg.run?.batch, ...(p.pkg.lotSheet || {}) })), pos: fichaExport() },
-    finalPool: F ? { conc: F.conc, sizeBp: F.bp || null, nM: rnd(F.nM) } : null,
+    finalPool: F ? { conc: F.conc, sizeBp: F.bp || null, nMFactor: F.fator || null, nM: rnd(F.nM) } : null,
     reagents: steps.flatMap(x => stepReagents(x).length ? lotStatus(x).list.map(l => ({ step: x.id, ...l })) : []),
     wells: (h ? pkgState(h)?.rows || [] : []).map(r => { const k = rk(r), qq = qm[k], b = bm[k], p = pm[k];
       return { well: r.destWell, code: r.code, il: r.id, type: r.kind, source: { batch: r.srcBatch, well: r.srcWell },
@@ -1507,7 +1574,8 @@ function libraryRecord() {
 }
 /* ---------- execução por poço: o técnico marca cada poço ao pipetar (por fase da etapa) ---------- */
 function trackPhases(step) {
-  const c = step.config || {};
+  const c = cfgOf(step);
+  if (c.fases) return c.fases;
   if (step.type === 'cleanup') return c.tuboUnico ? [] : c.selecao ? [['beadsNeg', 'Beads · seleção negativa'], ['transf1', 'Sobrenadante → placa 2'], ['beadsPos', 'Beads · seleção positiva'], ['eluido', 'Eluído → placa 3']] : [['beads', 'Beads'], ['eluido', 'Eluído → placa nova']];
   if (step.type === 'quant') return [['dil', 'Diluente'], ['amp', 'Amplicon']];
   if (step.type === 'barcode') return [['mix', 'Mix de ligação'], ['bc', 'Barcode']];
@@ -2046,7 +2114,7 @@ function renderQiagility(step, N0) {
     <div class="row"><button class="btn primary" data-act="qas" ${N.errors.length ? 'disabled' : ''}>Gerar arquivo QIAgility (.QAS)${nP > 1 ? ` · corrida ${N0.part}` : ''}</button><button class="btn" data-act="qas-view" ${N.errors.length ? 'disabled' : ''}>Ver XML</button>
       <span class="hint mono">${esc(qasName(N0, N0.part))}</span></div>
     <p class="hint">Abra o arquivo no software do QIAgility e confira o relatório pré-corrida antes de executar. O app gera o arquivo; o software do robô continua sendo a validação final.</p></section>`;
-  h += `<section class="panel"><div class="panel-h"><h3>Placa de reação</h3><span class="hint">DNA e diluente calculados como o robô: alvo ${fmt(c.target)} <span class="u">ng/µL</span> em ${fmt(c.finalVol)} <span class="u">µL</span></span></div>
+  h += `<section class="panel"><div class="panel-h"><h3>Placa de reação</h3><span class="hint">DNA e diluente calculados como o robô: alvo ${fmt(c.target)} <span class="u">ng/µL</span> em ${fmtN(c.finalVol)} <span class="u">µL</span></span></div>
     <div class="tbl"><table><thead><tr><th>Poço</th><th>Amostra</th><th>Origem</th><th class="r"><span class="u">ng/µL</span></th><th class="r">DNA <span class="u">µL</span></th><th class="r">Diluente <span class="u">µL</span></th><th class="r">Final <span class="u">ng/µL</span></th><th>Status</th></tr></thead><tbody>
     ${items.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''}"><td><span class="well-tag">${r.destWell}</span></td><td>${code(r)}</td><td>${loc(r)}</td>
       <td class="r num">${fmt(r.conc)}</td><td class="r num"><b>${fmt(r.vDNA, 2)}</b></td><td class="r num">${fmt(r.vDil, 2)}</td><td class="r num">${r.finalConc ? fmt(r.finalConc, 2) + (r.adjusted ? ' *' : '') : '—'}</td><td>${chip(r.status)}</td></tr>`).join('')}
@@ -2094,12 +2162,12 @@ function renderBench(step, N) {
     <div class="tbl"><table><thead><tr><th>Destino</th><th>Amostra</th><th>Estoque</th><th class="r"><span class="u">ng/µL</span></th><th class="r">Água <span class="u">µL</span></th><th class="r">DNA <span class="u">µL</span></th><th class="r">Preparado <span class="u">µL</span></th><th>Status</th><th>Para a reação</th></tr></thead><tbody>
     ${ordered.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''}"><td><span class="well-tag">${r.destWell}</span></td><td>${code(r)}</td><td>${loc(r)}</td>
       <td class="r num">${fmt(r.conc)}</td><td class="r num">${r.rounded ? `<b>${fmt(r.vDil, 0)}</b> <small class="muted">${fmt(r.exact.vDil, 2)}</small>` : fmt(r.vDil, 2)}</td><td class="r num">${r.rounded ? `<b>${fmt(r.vDNA, 0)}</b> <small class="muted">${fmt(r.exact.vDNA, 2)}</small>` : `<b>${fmt(r.vDNA, 2)}</b>`}${r.predil ? ` <span class="hint">(1:${r.predil})</span>` : ''}</td><td class="r num">${fmt(r.vPrep, r.rounded ? 0 : 1)}${r.rounded ? `<br><small class="muted">${fmt(r.finalConc, 2)} ng/µL</small>` : ''}</td>
-      <td>${chip(r.status)}</td><td class="num">${r.source === 'manual' ? '—' : fmt(c.finalVol) + ' <span class="u">µL</span> → ' + r.destWell}</td></tr>`).join('')}
+      <td>${chip(r.status)}</td><td class="num">${r.source === 'manual' ? '—' : fmtN(c.finalVol) + ' <span class="u">µL</span> → ' + r.destWell}</td></tr>`).join('')}
     </tbody></table></div>
     <p class="hint">DNA <span class="u">µL</span> = alvo × volume preparado ÷ concentração. DNA e água nunca ficam abaixo do volume mínimo de pipetagem: o app aumenta o volume preparado até o máximo do tubo e, se não couber, indica a menor pré-diluição que resolve.</p></section>` + benchGuide(step, N, ordered);
 }
 function stepReagents(step) {
-  if (step.type === 'barcode') return [...step.config.mixes.flatMap(x => x.components.map(k => ({ key: x.name + '::' + k.name, name: k.name, mix: x.name }))),
+  if (step.type === 'barcode') return [...cfgOf(step).mixes.flatMap(x => x.components.map(k => ({ key: x.name + '::' + k.name, name: k.name, mix: x.name }))),
     ...bcState(step).plates.map(p => ({ key: 'bc:' + p, name: `${bcCfg(step).name} placa ${p}`, mix: 'barcodes' }))];
   if (step.type === 'mastermix') return step.config.mixes.flatMap(x => x.components.map(k => ({ key: x.name + '::' + k.name, name: k.name, mix: x.name })));
   if (step.type === 'cleanup') return cleanupState(step).reagents.map(r => ({ key: r.key, name: r.name, mix: step.config.nome || step.name }));
@@ -2143,22 +2211,22 @@ function lotBanner(step) {
   return `<div class="banner ok"><span>Lotes registrados e dentro da validade.</span></div>`;
 }
 function renderMix(step) {
-  const m = mmState(step), c = step.config;
+  const m = mmState(step), c = cfgOf(step);
   let h = `<section class="panel"><div class="kpis">
     <div class="kpi"><span class="label">Amostras</span><span class="num">${m.nSamples}</span></div>
     <div class="kpi"><span class="label">Controles</span><span class="num">${m.nCtl}</span></div>
     <div class="kpi"><span class="label">Reações</span><span class="num">${m.nRx}</span></div>
     <div class="kpi"><span class="label">Fator com excedente</span><span class="num">${fmt(m.factor, 2)}</span></div>
-    <div class="kpi"><span class="label">${c.post ? 'Volume final' : 'Reação'}</span><span class="num">${fmt(c.rxnVol)} <span class="u">µL</span></span></div></div>
+    <div class="kpi"><span class="label">${c.post ? 'Volume final' : 'Reação'}</span><span class="num">${fmtN(c.rxnVol)} <span class="u">µL</span></span></div></div>
   <div class="ctrls">${numField('mm-over', 'overage', 'Excedente (%)', m.overage, 0)}</div>
   ${lotBanner(step)}
-  <div class="mixes">${m.mixes.map(x => { const diff = x.perRx + c.templateVol + (c.extraVol || 0) - c.rxnVol;
-    return `<div class="mix"><div class="mix-h"><b>${esc(x.name)}</b><span class="hint">dispensar <span class="num">${fmt(x.perRx)} <span class="u">µL</span></span>/poço</span></div>
+  <div class="mixes">${m.mixes.map(x => { const diff = (c.mixIn ?? x.perRx) + c.templateVol + (c.extraVol || 0) - c.rxnVol;
+    return `<div class="mix"><div class="mix-h"><b>${esc(x.name)}</b><span class="hint">dispensar <span class="num">${fmtN(x.perRx)} <span class="u">µL</span></span>/poço</span></div>
     <div class="tbl"><table><thead><tr><th>Componente</th><th class="r"><span class="u">µL</span>/rx</th><th class="r">Total <span class="u">µL</span></th><th>Lote · validade</th></tr></thead><tbody>
-    ${x.components.map(k => `<tr><td>${esc(k.name)}</td><td class="r num">${fmt(k.vol)}</td><td class="r num"><b>${fmt(k.total)}</b></td><td>${lotCell(step, x.name + '::' + k.name, k.name)}</td></tr>`).join('')}
-    </tbody><tfoot><tr><td>Total do mix</td><td class="r num">${fmt(x.perRx)}</td><td class="r num">${fmt(x.total)}</td><td></td></tr></tfoot></table></div>
-    ${Math.abs(diff) > 0.001 ? `<div class="banner bad" style="border-radius:0">Mix + DNA (${fmt(c.templateVol)} <span class="u">µL</span>) = ${fmt(x.perRx + c.templateVol)} <span class="u">µL</span>, diferente da reação de ${fmt(c.rxnVol)} <span class="u">µL</span>.</div>` : ''}</div>`; }).join('')}</div>
-  <p class="hint">${c.templateHint ? c.templateHint : c.post ? `Amplicon normalizado: <span class="num">${fmt(c.templateVol)} <span class="u">µL</span></span> por poço (etapa de quantificação). Volume final por poço: <span class="num">${fmt(c.rxnVol)} <span class="u">µL</span></span>.` : `DNA normalizado: <span class="num">${fmt(c.templateVol)} <span class="u">µL</span></span> por poço, já dispensado na normalização.`}</p>`;
+    ${x.components.map(k => `<tr><td>${esc(k.name)}</td><td class="r num">${fmtN(k.vol)}</td><td class="r num"><b>${fmtN(k.total)}</b></td><td>${lotCell(step, x.name + '::' + k.name, k.name)}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td>Total do mix</td><td class="r num">${fmtN(x.perRx)}</td><td class="r num">${fmtN(x.total)}</td><td></td></tr></tfoot></table></div>
+    ${Math.abs(diff) > 0.001 ? `<div class="banner bad" style="border-radius:0">Mix + DNA (${fmtN(c.templateVol)} <span class="u">µL</span>) = ${fmtN((c.mixIn ?? x.perRx) + c.templateVol)} <span class="u">µL</span>, diferente da reação de ${fmtN(c.rxnVol)} <span class="u">µL</span>.</div>` : ''}</div>`; }).join('')}</div>
+  <p class="hint">${c.templateHint ? c.templateHint : c.post ? `Amplicon normalizado: <span class="num">${fmtN(c.templateVol)} <span class="u">µL</span></span> por poço (etapa de quantificação). Volume final por poço: <span class="num">${fmtN(c.rxnVol)} <span class="u">µL</span></span>.` : `DNA normalizado: <span class="num">${fmtN(c.templateVol)} <span class="u">µL</span></span> por poço, já dispensado na normalização.`}</p>`;
   if ((c.program || []).length) h += `<div><span class="label">Programa do termociclador</span><div class="tbl" style="margin-top:6px"><table><thead><tr><th>Etapa</th><th class="r">Temperatura</th><th class="r">Tempo</th><th class="r">Ciclos</th></tr></thead><tbody>
     ${c.program.map(r => `<tr><td>${esc(r.stage)}</td><td class="r num">${esc(r.temp)}</td><td class="r num">${esc(r.time)}</td><td class="r num">${esc(r.cycles)}</td></tr>`).join('')}</tbody></table></div></div>`;
   return h + '</section>';
@@ -2407,6 +2475,8 @@ document.addEventListener('click', async e => {
       P.all.filter(w => w.key === k).forEach(w => { s.excl[k + '|' + w.well] = m === 'none' || (m === 'pending' && !!w.claim); }); refreshPkgRows(step); render(); break; }
     case 'layout': s.layout = el.dataset.l; refreshPkgRows(step); render(); break;
     case 'q-well': { quantState(step); const k = el.dataset.k; s.qsel[k] = !s.qsel[k]; if (s.qsel[k]) (s.qwhy ||= {})[k] ||= 'manual'; render(); break; }
+    case 'pe-auto': delete s.overrides.eqVol; render(); break;
+    case 'bc-mode': s.bcModo = el.dataset.k; render(); break;
     case 'bc-fill': { const plate = $('#bc-plate').value, w = bcNorm($('#bc-well').value), skip = $('#bc-skip').checked;
       if (!w) { toast('Poço inicial inválido: use A1 a H12'); break; }
       s.bcStart = { plate, well: w, skip }; const r = bcAutofill(step, plate, w, skip); render();

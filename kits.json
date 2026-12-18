@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "11/12/2026",
+  "atualizadoEm": "18/12/2026",
   "kits": [
     {
       "id": "alltype-ngs-11-loci-meia",
@@ -231,8 +231,8 @@
     {
       "id": "ngsgo-mx6-meia-receita",
       "nome": "NGSgo 6 loci - meia receita",
-      "versao": "0.2",
-      "descricao": "Protocolo para amplificação de 6 genes HLA (HLA-A, -B, -C, -DRB1, -DQB1, -DPB1).",
+      "versao": "0.3",
+      "descricao": "Protocolo para amplificação de 6 genes HLA (HLA-A, -B, -C, -DRB1, -DQB1, -DPB1) e preparo de biblioteca NGSgo-LibrX/IndX, em meia receita.",
       "qc": { "concMinima": 5 },
       "normalizacao": {
         "concAlvo": 15,
@@ -253,8 +253,7 @@
         "reagentes": [
           { "nome": "GenDx LongMix (4x)", "volumePorAmostra": 1.87 },
           { "nome": "NGSgo-Mx6-1 primer", "volumePorAmostra": 0.75 },
-          { "nome": "Enhancer", "volumePorAmostra": 0.75 },
-          { "nome": "Água livre de nuclease", "volumePorAmostra": 0 }
+          { "nome": "Enhancer", "volumePorAmostra": 0.75 }
         ]
       },
       "termociclagem": [
@@ -280,7 +279,188 @@
             "tipo": "Batch",
             "etapas": ["pcr-mm"]
           }
+        ],
+        "pos": [
+          {
+            "id": "librx",
+            "nome": "NGSgo-LibrX (fragmentação, ligação e HiFi PCR Mix)",
+            "tipo": "Lote",
+            "etapas": ["mix-fragmentacao", "ligacao-adaptador", "indexacao"]
+          },
+          {
+            "id": "indx",
+            "nome": "NGSgo-IndX (adaptador AD-IL e placas de índice)",
+            "tipo": "Lote",
+            "reagentes": [
+              "NGSgo-IndX Adapter AD-IL",
+              "NGSgo-IndX placa I",
+              "NGSgo-IndX placa II",
+              "NGSgo-IndX placa III",
+              "NGSgo-IndX placa IV"
+            ]
+          }
         ]
+      },
+      "posPcr": {
+        "fluxo": "ngsgo",
+        "origem": "Workbook GenDx NGSgo Illumina edition 10-2023 (aba 3. Library prep, protocolos 3A–3E; aba 4, Qubit). Todos os volumes de reação pela metade (meia receita).",
+        "mixFragmentacao": {
+          "nome": "Mix de fragmentação, end-repair e dA-tailing",
+          "volumeAmostra": 1,
+          "textoAmostra": "Amplicon da PCR, sem purificar",
+          "excedentePercentual": 15,
+          "reagentes": [
+            { "nome": "Água livre de nuclease", "volumePorAmostra": 11.125 },
+            { "nome": "NGSgo-LibrX End Prep Buffer", "volumePorAmostra": 1.625 },
+            { "nome": "NGSgo-LibrX Fragmentase Buffer", "volumePorAmostra": 1.0 },
+            { "nome": "NGSgo-LibrX Fragmentase Enzyme", "volumePorAmostra": 0.75 },
+            { "nome": "NGSgo-LibrX End Prep Enzyme", "volumePorAmostra": 0.75 }
+          ],
+          "avisos": [
+            "Montar todas as reações a 4 °C (gelo ou bloco refrigerado).",
+            "Não é ponto de parada seguro: seguir direto para a ligação do adaptador."
+          ],
+          "termociclagem": [
+            { "etapa": "Fragmentação e end-repair", "temperatura": "25 °C", "tempo": "20 min", "ciclos": "1" },
+            { "etapa": "Fragmentação e end-repair", "temperatura": "70 °C", "tempo": "10 min", "ciclos": "1" },
+            { "etapa": "Resfriamento", "temperatura": "15 °C", "tempo": "∞", "ciclos": "1" }
+          ],
+          "fases": [
+            ["amp", "Amplicon → poço com mix"]
+          ]
+        },
+        "mixLigacao": {
+          "nome": "Mix de ligação do adaptador",
+          "volumeAmostra": 16.25,
+          "textoAmostra": "DNA fragmentado (reação inteira da etapa anterior)",
+          "excedentePercentual": 15,
+          "reagentes": [
+            { "nome": "Água livre de nuclease", "volumePorAmostra": 0.5 },
+            { "nome": "NGSgo-LibrX Ligase Mix", "volumePorAmostra": 3.75 },
+            { "nome": "NGSgo-LibrX Ligation Enhancer", "volumePorAmostra": 0.25 },
+            { "nome": "NGSgo-IndX Adapter AD-IL", "volumePorAmostra": 0.125 }
+          ],
+          "avisos": ["Não é ponto de parada seguro: seguir direto para a limpeza com beads."],
+          "termociclagem": [
+            { "etapa": "Ligação do adaptador", "temperatura": "20 °C", "tempo": "15 min", "ciclos": "1" },
+            { "etapa": "Resfriamento", "temperatura": "15 °C", "tempo": "∞", "ciclos": "1" }
+          ]
+        },
+        "limpezaLigacao": {
+          "nome": "Limpeza e seleção de tamanho com beads 0,45×",
+          "volumeAmostra": 20.875,
+          "textoAmostra": "de reação de ligação",
+          "volumeBeads": 9.4,
+          "razaoBeads": 0.45,
+          "volumeEtanol": 100,
+          "lavagensEtanol": 3,
+          "etanolPercentual": 80,
+          "volumeEluicao": 6.25,
+          "volumeTransferencia": 5,
+          "excedentePercentual": 10,
+          "excedenteEtanolPercentual": 20,
+          "fases": [
+            ["beads", "Beads"]
+          ],
+          "reagentes": { "beads": "Beads SPRI", "etanol": "Etanol absoluto", "eluicao": "Tampão de eluição" },
+          "tempos": {
+            "ambientarBeadsMin": 30,
+            "ligacaoMin": 5,
+            "separacaoMin": 5,
+            "etanolSeg": 30,
+            "secagemMin": 3,
+            "eluicaoMin": 2
+          }
+        },
+        "mixIndexacao": {
+          "nome": "Reação de indexação",
+          "volumeAmostra": 5,
+          "excedentePercentual": 15,
+          "modoPadrao": "auto",
+          "modos": {
+            "completa": {
+              "nome": "Placa completa",
+              "reagentes": [
+                { "nome": "NGSgo-LibrX HiFi PCR Mix", "volumePorAmostra": 6.25 }
+              ],
+              "textoAmostra": "Eluído da limpeza 0,45×, transferido para o poço da placa NGSgo-IndX",
+              "fases": [
+                ["mix", "HiFi PCR Mix → placa IndX"],
+                ["bc", "Eluído → poço do índice"]
+              ]
+            },
+            "parcial": {
+              "nome": "Placa parcial",
+              "reagentes": [
+                { "nome": "NGSgo-LibrX HiFi PCR Mix", "volumePorAmostra": 7 }
+              ],
+              "volumeIndice": 6.25,
+              "textoAmostra": "Eluído da limpeza 0,45×, mantido na placa; recebe o índice ressuspendido",
+              "fases": [
+                ["mix", "HiFi PCR Mix → poço do índice"],
+                ["bc", "Índice ressuspendido → poço do eluído"]
+              ]
+            }
+          },
+          "barcode": {
+            "nome": "NGSgo-IndX",
+            "volumePorAmostra": 0,
+            "preDispensado": true,
+            "placas": ["I", "II", "III", "IV"],
+            "conjunto": "gendx-384"
+          },
+          "tempos": { "reidratacaoMin": 3 },
+          "termociclagem": [
+            { "etapa": "Desnaturação inicial", "temperatura": "98 °C", "tempo": "30 s", "ciclos": "1" },
+            { "etapa": "Desnaturação", "temperatura": "98 °C", "tempo": "10 s", "ciclos": "10" },
+            { "etapa": "Anelamento", "temperatura": "65 °C", "tempo": "30 s", "ciclos": "" },
+            { "etapa": "Extensão", "temperatura": "72 °C", "tempo": "30 s", "ciclos": "" },
+            { "etapa": "Extensão final", "temperatura": "72 °C", "tempo": "5 min", "ciclos": "1" },
+            { "etapa": "Resfriamento", "temperatura": "15 °C", "tempo": "∞", "ciclos": "1" }
+          ]
+        },
+        "poolVolume": {
+          "nome": "Pool em volumes iguais",
+          "modo": "volumeIgual",
+          "volumeMinimo": 1,
+          "volumeMaximo": 10,
+          "casasDecimais": 1,
+          "volumeMinimoPool": 50,
+          "volumeTransferir": 50,
+          "diluente": "Tampão de eluição"
+        },
+        "limpezaPool": {
+          "nome": "Purificação do pool com beads 0,6×",
+          "tuboUnico": true,
+          "volumeAmostra": 50,
+          "volumeBeads": 30,
+          "razaoBeads": 0.6,
+          "volumeEtanol": 400,
+          "lavagensEtanol": 2,
+          "etanolPercentual": 80,
+          "volumeEluicao": 33,
+          "volumeTransferencia": 30,
+          "excedentePercentual": 10,
+          "excedenteEtanolPercentual": 20,
+          "reagentes": { "beads": "Beads SPRI", "etanol": "Etanol absoluto", "eluicao": "Tampão de eluição" },
+          "tempos": {
+            "ambientarBeadsMin": 30,
+            "ligacaoMin": 5,
+            "separacaoMin": 5,
+            "etanolSeg": 30,
+            "secagemMin": 3,
+            "eluicaoMin": 2
+          }
+        },
+        "poolFinal": {
+          "metodo": "Qubit dsDNA HS",
+          "volumeInput": 5,
+          "fatorNm": 1.9,
+          "alvoNm": 4,
+          "qubit": { "padroes": 2, "volumePadrao": 10, "volumeTrabalho": 200, "diluicaoReagente": 200, "excedentePercentual": 10 },
+          "reagentes": { "kit": "Qubit dsDNA HS Assay Kit" },
+          "tempos": { "incubacaoMin": 2 }
+        }
       }
     }
   ]

@@ -483,7 +483,8 @@ function genPkgs() {
   const g = { uma: ['Carregue o pacote no pós-PCR e siga todas as etapas.', 'Rodada parcial: escolha só as colunas 1–6 (48 poços), conclua; depois Limpar → Nova corrida, carregue o mesmo pacote: os poços já feitos vêm desmarcados.'],
     duas: ['Carregue os dois pacotes na mesma rodada: o app compacta os poços em sequência e mostra a tabela origem → poço novo na purificação.'],
     problemas: ['O app lista as divergências da bateria ao carregar o pacote.'], outroKit: ['O app avisa que os pacotes são de kits diferentes.'] }[scen];
-  const notes = [...g, ...out.flatMap(o => o.notes), 'Depois, gere as leituras do Qubit na seção abaixo (usa estes pacotes).'];
+  const ngs = kit.posPcr?.fluxo === 'ngsgo';
+  const notes = [...g, ...out.flatMap(o => o.notes), ngs ? 'NGSgo: o pós-PCR não quantifica as bibliotecas uma a uma (pool em volumes iguais); só o pool final vai ao Qubit, digitado no app.' : 'Depois, gere as leituras do Qubit na seção abaixo (usa estes pacotes).'];
   const zipName = `simulado_pacotes_${scen}.zip`;
   keep('LEIA-ME-pos.txt', utf8(`Cenário: ${S.t}\n\n` + notes.map(x => '- ' + x).join('\n') + '\n'), 'text/plain');
   keep(zipName, zip([...names, 'LEIA-ME-pos.txt'].map(n2 => ({ name: n2, bytes: FILES[n2].bytes }))), 'application/zip');
