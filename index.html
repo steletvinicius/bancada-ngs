@@ -44,8 +44,8 @@ a.mod:focus-visible{outline:2px solid var(--pre);outline-offset:2px}
 <main>
   <header>
     <h1>Bancada NGS</h1>
-    <p class="lede">Protocolos de preparo de bibliotecas para sequenciamento, divididos pela área do laboratório. O pré-PCR entrega ao pós-PCR um pacote por bateria; o pós-PCR pode unir baterias ou levar só parte delas em cada rodada.</p>
-      <!--VERSAO--><div class="ver"><span>Versão vigente do app:</span><b>1.6.0</b><span>18/12/2026</span><details><summary>Histórico de versões</summary><ul><li><span>1.6.0</span> · 18/12/2026: NGSgo: quantificação e normalização dos amplicons antes da fragmentação (como no AllType); Todas as etapas: checklist em trechos, com tabelas, mapas e programas na ordem de preparo; Versão do app na página inicial e no cabeçalho dos módulos</li><li><span>1.5.0</span> · 18/12/2026: Pós-PCR NGSgo-MX6 em meia receita: fragmentação, ligação do adaptador, limpeza 0,45×, indexação NGSgo-IndX, pool em volumes iguais, pool final em nM; Pós-PCR exige escolher o protocolo na ficha</li><li><span>1.4.0</span> · 11/12/2026: NGSgo pré-PCR sem água de volume zero; volumes por reação com até 2 casas decimais</li><li><span>1.3.0</span> · 11/12/2026: Protocolo obrigatório na ficha do pré-PCR; pendências da ficha no cabeçalho; Corridas parciais no QIAgility (mais de 4 placas); bancada com arredondamento e gabarito de pipetagem; Cadastros sem valores padrão</li><li><span>1.2.0</span> · 11/12/2026: Ficha da corrida: operador e lotes por item do kit, manual ou por planilha</li><li><span>1.1.0</span> · 11/12/2026: Barcodes GenDx; simulador de testes; leituras coladas por código da amostra</li><li><span>1.0.0</span> · 12/11/2026: Primeira versão publicada (pré-PCR e pós-PCR AllType)</li></ul></details></div><!--/VERSAO-->
+    <p class="lede">Protocolos de preparo de bibliotecas para sequenciamento, divididos pela área do laboratório. O pré-PCR entrega ao pós-PCR um pacote por bateria; o pós-PCR pode unir baterias ou levar só parte delas em cada rodada e entrega um registro da biblioteca, que a carga no MiSeq usa para diluir, conferir os índices e gerar a sample sheet.</p>
+      <!--VERSAO--><div class="ver"><span>Versão vigente do app:</span><b>1.7.0</b><span>19/12/2026</span><details><summary>Histórico de versões</summary><ul><li><span>1.7.0</span> · 19/12/2026: Módulo 03 · Carga no MiSeq: bibliotecas finais do pós-PCR, conferência de índices, diluição a 4 nM, NaOH 0,2 N, desnaturação, PhiX, diluição final e sample sheet no formato GenDx; Planilha única de lotes do laboratório (todos os reagentes rastreados), com lista de lotes na ficha de cada módulo; NGSgo: indexação sempre na placa das amostras, ressuspensão dos índices com 14 µL no 1º uso, 2 usos por poço; pool e purificação em receita inteira; sem agitador; Menu de etapas recolhível; tabelas compactas com os campos de entrada logo após a amostra</li><li><span>1.6.0</span> · 18/12/2026: NGSgo: quantificação e normalização dos amplicons antes da fragmentação (como no AllType); Todas as etapas: checklist em trechos, com tabelas, mapas e programas na ordem de preparo; Versão do app na página inicial e no cabeçalho dos módulos</li><li><span>1.5.0</span> · 18/12/2026: Pós-PCR NGSgo-MX6 em meia receita: fragmentação, ligação do adaptador, limpeza 0,45×, indexação NGSgo-IndX, pool em volumes iguais, pool final em nM; Pós-PCR exige escolher o protocolo na ficha</li><li><span>1.4.0</span> · 11/12/2026: NGSgo pré-PCR sem água de volume zero; volumes por reação com até 2 casas decimais</li><li><span>1.3.0</span> · 11/12/2026: Protocolo obrigatório na ficha do pré-PCR; pendências da ficha no cabeçalho; Corridas parciais no QIAgility (mais de 4 placas); bancada com arredondamento e gabarito de pipetagem; Cadastros sem valores padrão</li><li><span>1.2.0</span> · 11/12/2026: Ficha da corrida: operador e lotes por item do kit, manual ou por planilha</li><li><span>1.1.0</span> · 11/12/2026: Barcodes GenDx; simulador de testes; leituras coladas por código da amostra</li><li><span>1.0.0</span> · 12/11/2026: Primeira versão publicada (pré-PCR e pós-PCR AllType)</li></ul></details></div><!--/VERSAO-->
   </header>
   <section class="flow" aria-label="Módulos">
     <a class="mod pre" href="pre-pcr.html">
@@ -60,14 +60,20 @@ a.mod:focus-visible{outline:2px solid var(--pre);outline-offset:2px}
       <ol><li>Amplicons da PCR (uma ou várias baterias, completas ou parciais)</li><li>Quantificação e normalização dos amplicons</li><li>Fragmentação, ligação de barcodes ou adaptador, limpezas com beads</li><li>Indexação, pool e quantificação final</li></ol><p class="desc">Protocolos: AllType 11 loci e NGSgo-MX6 (meia receita).</p>
       <span class="go">Abrir módulo →</span>
     </a>
+    <a class="mod post seq" href="carga-miseq.html">
+      <span class="tag">Sequenciador</span>
+      <h2>Carga no MiSeq</h2>
+      <ol><li>Bibliotecas finais (uma ou várias, de kits diferentes) e conferência dos índices</li><li>Diluição a 4 nM, NaOH 0,2 N e desnaturação</li><li>PhiX e diluição final (700 µL, carga de 600 µL)</li><li>Sample sheet (.csv) e registro da corrida</li></ol>
+      <span class="go">Abrir módulo →</span>
+    </a>
   </section>
   <a class="mod sim" href="simulador.html">
     <span class="tag">Testes</span>
     <h2>Simulador de dados</h2>
-    <p class="desc">Gera arquivos fictícios para testar os dois módulos: lista do LIMS e mapas em PDF, relatório do QIAgility a partir do .QAS, pacotes do pré-PCR e leituras do Qubit, com cenários prontos e o roteiro do que conferir.</p>
+    <p class="desc">Gera arquivos fictícios para testar os três módulos: lista do LIMS e mapas em PDF, relatório do QIAgility a partir do .QAS, pacotes do pré-PCR, leituras do Qubit e registros de biblioteca para a carga, com cenários prontos e o roteiro do que conferir.</p>
     <span class="go">Abrir simulador →</span>
   </a>
-  <p class="note">Os arquivos carregados (listas, mapas, relatórios, pacotes) são processados somente no navegador de quem usa o app. Nada é enviado a servidores.</p>
+  <p class="note">Os arquivos carregados (listas, mapas, relatórios, pacotes, registros e a planilha de lotes) são processados somente no navegador de quem usa o app. Nada é enviado a servidores.</p>
 </main>
 </body>
 </html>

@@ -24,7 +24,7 @@ assert idx2 != idx or block in idx, 'marcador de versão não encontrado no inde
 head = ('<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n</head>\n<body>\n')
 (root / 'dist').mkdir(exist_ok=True)
-for mod, out, flow_file, title in [('pre', 'pre-pcr.html', 'fluxo-pre-pcr.json', 'Bancada NGS Pré-PCR'), ('pos', 'pos-pcr.html', 'fluxo-pos-pcr.json', 'Bancada NGS Pós-PCR')]:
+for mod, out, flow_file, title in [('pre', 'pre-pcr.html', 'fluxo-pre-pcr.json', 'Bancada NGS Pré-PCR'), ('pos', 'pos-pcr.html', 'fluxo-pos-pcr.json', 'Bancada NGS Pós-PCR'), ('seq', 'carga-miseq.html', 'fluxo-carga-miseq.json', 'Bancada NGS Carga MiSeq')]:
     flow = json.loads(read(flow_file))
     body = (src.replace('/*__CORE__*/', core)
                .replace('/*__TEMPLATE__*/""', json.dumps(tpl, ensure_ascii=False))
@@ -43,7 +43,8 @@ for mod, out, flow_file, title in [('pre', 'pre-pcr.html', 'fluxo-pre-pcr.json',
 
 # simulador de testes: página independente, usa o mesmo núcleo (iniciais, poços, números) e os kits
 sim = (read('fonte-simulador.html').replace('/*__CORE__*/', core)
-          .replace('/*__KITS__*/{ "kits": [] }', json.dumps(kits, ensure_ascii=False)))
+          .replace('/*__KITS__*/{ "kits": [] }', json.dumps(kits, ensure_ascii=False))
+          .replace('/*__BARCODES__*/{ "conjuntos": [] }', json.dumps(barcodes, ensure_ascii=False, separators=(',', ':'))))
 assert '/*__' not in sim, 'marcador não substituído (simulador)'
 (root / 'simulador.html').write_text(sim, encoding='utf-8')
 (root / 'dist' / 'simulador-artifact.html').write_text('\n'.join(l for l in sim.split('\n') if 'data-home' not in l), encoding='utf-8')

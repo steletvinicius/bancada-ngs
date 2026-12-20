@@ -125,10 +125,19 @@ th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu
     </div>
     <div id="qubit-out"></div>
   </section>
+
+  <section class="panel" id="sec-lib">
+    <div class="panel-h"><div><span class="tag post">Carga · 1</span><h2>Bibliotecas finais (registros do pós-PCR)</h2></div><span class="hint">Carregue na etapa “Bibliotecas finais” do módulo de carga no MiSeq</span></div>
+    <p class="hint">Atalho para testar o módulo 03 sem passar pelo pós-PCR. Os registros seguem o formato <span class="mono">bancada-ngs/biblioteca</span>, com índices reais (barcodes.json), concentração do pool final e data da quantificação.</p>
+    <div class="scen" id="lib-scen"></div>
+    <div class="ctrls"><label class="field"><span class="label">Semente</span><input type="number" id="lib-seed" value="1"></label><button class="btn primary" data-act="gen-lib">Gerar registros</button></div>
+    <div id="lib-out"></div>
+  </section>
 </main>
 <script>
 /*__CORE__*/
 const KITS_FILE = /*__KITS__*/{ "kits": [] };
+const BARCODES = (/*__BARCODES__*/{ "conjuntos": [] }).conjuntos || [];
 let KITS = KITS_FILE.kits;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -241,6 +250,11 @@ const REP_SCEN = {
   desvios: { t: 'Com desvios', d: 'Um poço com volume diferente, um com status de erro, um ausente e duas amostras trocadas.' },
   ajuste: { t: 'Ajuste não previsto', d: 'O robô marca * num poço que o app não previa (e o contrário em outro).' }
 };
+const LIB_SCEN = {
+  ngsgo: { t: 'Uma biblioteca NGSgo (94 amostras + CP + CN, placa de índices I), quantificada hoje', d: 'Fluxo completo de uma corrida comum.' },
+  misto: { t: 'NGSgo (96) + AllType (9 + CP + CN) na mesma corrida; o AllType foi quantificado ontem', d: 'Combinação por número de amostras e aviso para requantificar.' },
+  conflito: { t: 'Duas bibliotecas NGSgo com os mesmos índices (placa I)', d: 'A conferência bloqueia os pares i7 + i5 idênticos.' },
+  baixa: { t: 'Biblioteca com 3,2 nM (abaixo de 4 nM)', d: 'A diluição a 4 nM fica bloqueada até requantificar ou reduzir o alvo.' } };
 const PKG_SCEN = {
   uma: { t: 'Uma bateria', d: 'Pacote completo, validação OK. Use também para testar rodadas parciais (ex.: 48 + 46).' },
   duas: { t: 'Duas baterias para unir', d: 'Duas baterias pequenas do mesmo kit para unir numa rodada.', sizes: [20, 14] },
@@ -492,6 +506,40 @@ function genPkgs() {
   $('#pkg-src').textContent = `${PKGS.length} pacote(s) gerado(s) nesta página: ${PKGS.map(p => p.run.batch).join(', ')}.`;
 }
 
+/* ---------- CARGA · 1: registros de biblioteca do pós-PCR ---------- */
+function genLibRecord(R, kit, n, batch, dateISO, opt = {}) {
+  const ss = kit.sampleSheet || {}, blk = Object.values(kit.posPcr || {}).find(b => b && b.barcode) || {}, setId = blk.barcode?.conjunto, set = BARCODES.find(c => c.id === setId);
+  const plates = set ? Object.keys(set.placas) : [], usedIL = new Set(), newIL = () => { let v; do v = String(R.int(9000000, 9999999)); while (usedIL.has(v)); usedIL.add(v); return v; };
+  let pi = Math.max(0, plates.indexOf(opt.plate || plates[0])), wi = 1;
+  const wells = [], codes = [];
+  for (let i = 0; i < n; i++) codes.push([sampleCode(newIL(), initials(fakeName(R))), 'sample']);
+  codes.push([sampleCode(newIL(), 'CP'), 'cp'], [sampleCode('0', 'CN'), 'cn']);
+  codes.forEach(([code, type], i) => { const p = plates[pi], w = wellName(wi), q = set?.placas?.[p]?.[w];
+    wells.push({ well: wellName(i + 1), code, type, source: { batch, well: wellName(i + 1) },
+      barcode: q ? { plate: p, well: w, id: p + '-' + w, set: setId, use: 1, position: q.posicao, i7Id: q.I7_Index_ID, i7: q.index, i5Id: q.I5_Index_ID, i5: q.index2 } : null, library: { inPool: true } });
+    if (++wi > 96) { wi = 1; pi++; } });
+  const nM = opt.nM ?? R.int(600, 1400) / 100, factor = kit.id.startsWith('ngsgo') ? 1.9 : null, bp = factor ? null : 450;
+  const conc = factor ? +(nM / factor).toFixed(2) : +(nM * 660 * bp / 1e6).toFixed(2);
+  return { schema: 'bancada-ngs/biblioteca', version: 1, generatedAt: new Date().toISOString(), simulado: true,
+    protocol: { id: kit.id, name: kit.nome, version: kit.versao || '', sampleSheet: ss }, round: { name: batch, operator: 'Técnico simulado', date: opt.quantDate || dateISO },
+    finalPool: { conc, sizeBp: bp, nMFactor: factor, nM: factor ? +(conc * factor).toFixed(3) : +(conc / (660 * bp) * 1e6).toFixed(3), date: opt.quantDate || dateISO }, wells };
+}
+function genLibs() {
+  const scen = document.querySelector('input[name=lib]:checked').value, R = rng(+$('#lib-seed').value || 1);
+  const ng = KITS.find(k => k.id.startsWith('ngsgo')) || KITS[0], at = KITS.find(k => k.id.startsWith('alltype')) || KITS[0];
+  const d = new Date(), iso = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`, dc = `${pad2(d.getDate())}${pad2(d.getMonth() + 1)}${d.getFullYear()}`;
+  const y = new Date(d - 864e5), yiso = `${y.getFullYear()}-${pad2(y.getMonth() + 1)}-${pad2(y.getDate())}`;
+  const recs = [];
+  if (scen === 'ngsgo') recs.push(genLibRecord(R, ng, 94, `SIM${dc}PL05`, iso));
+  if (scen === 'misto') { recs.push(genLibRecord(R, ng, 94, `SIM${dc}PL05`, iso)); recs.push(genLibRecord(R, at, 9, `SIM${dc}PL02`, iso, { quantDate: yiso })); }
+  if (scen === 'conflito') { recs.push(genLibRecord(R, ng, 22, `SIM${dc}PL05`, iso)); recs.push(genLibRecord(R, ng, 10, `SIM${dc}PL06`, iso)); }
+  if (scen === 'baixa') recs.push(genLibRecord(R, ng, 30, `SIM${dc}PL07`, iso, { nM: 3.2 }));
+  Object.keys(FILES).filter(k => k.endsWith('_biblioteca.json')).forEach(k => delete FILES[k]);
+  const names = recs.map(r => keep(`${r.round.name}_biblioteca.json`, utf8(JSON.stringify(r, null, 2)), 'application/json'));
+  const notes = [LIB_SCEN[scen].d, 'Na ficha do módulo de carga, carregue também uma planilha de lotes (flow cell, cartucho e PhiX) ou digite os lotes.'];
+  $('#lib-out').innerHTML = filesBlock(names, null, `<ol>${notes.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`);
+}
+
 /* ---------- PÓS-PCR · 2: leituras do Qubit ---------- */
 function genQubit() {
   if (!PKGS.length) { toast('Gere ou carregue pacotes primeiro'); return; }
@@ -542,7 +590,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act],[data-dl],[data-copy]'); if (!b) return;
   if (b.dataset.dl) return download(b.dataset.dl);
   if (b.dataset.copy) { const ta = $('#' + b.dataset.copy); ta.select(); navigator.clipboard?.writeText(ta.value).then(() => toast('Copiado'), () => { document.execCommand('copy'); toast('Copiado'); }); return; }
-  try { ({ 'gen-pre': genPre, 'gen-rep': genReport, 'gen-pkg': genPkgs, 'gen-qubit': genQubit })[b.dataset.act]?.(); } catch (err) { console.error(err); toast('Erro: ' + err.message); }
+  try { ({ 'gen-pre': genPre, 'gen-rep': genReport, 'gen-pkg': genPkgs, 'gen-qubit': genQubit, 'gen-lib': genLibs })[b.dataset.act]?.(); } catch (err) { console.error(err); toast('Erro: ' + err.message); }
 });
 document.addEventListener('change', e => {
   const el = e.target;
@@ -558,7 +606,7 @@ document.addEventListener('change', e => {
 });
 async function boot() {
   try { const r = await fetch('kits.json', { cache: 'no-cache' }); if (r.ok) { const k = await r.json(); if (k?.kits?.length) KITS = k.kits; } } catch (e) {}
-  scenRadios($('#pre-scen'), PRE_SCEN, 'pre'); scenRadios($('#rep-scen'), REP_SCEN, 'rep'); scenRadios($('#pkg-scen'), PKG_SCEN, 'pkg');
+  scenRadios($('#pre-scen'), PRE_SCEN, 'pre'); scenRadios($('#rep-scen'), REP_SCEN, 'rep'); scenRadios($('#pkg-scen'), PKG_SCEN, 'pkg'); scenRadios($('#lib-scen'), LIB_SCEN, 'lib');
   $('#pre-date').value = todayBR();
   $('#pkg-kit').innerHTML = KITS.map(k => `<option value="${esc(k.id)}">${esc(k.nome)}</option>`).join('');
 }

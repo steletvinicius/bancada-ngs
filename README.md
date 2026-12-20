@@ -230,6 +230,49 @@ Mesma semente → mesmos arquivos, para repetir um teste. O campo “Colar leitu
 
 Na última etapa do pós-PCR, **Baixar registro (.json)** gera `<rodada>_biblioteca.json` (schema `bancada-ngs/biblioteca`): por poço, código IL_INICIAIS, bateria e poço de origem, DNA inicial, Qubit do amplicon, normalização usada, barcode (conjunto, placa + poço, posição 1–384 e sequências i7/i5 com seus IDs), razão 260/280 do DNA, Qubit HS, volume no pool e massa relativa; mais a referência do pool, o pool final e os lotes de todos os reagentes.
 
+## Módulo 03 · Carga no MiSeq (`carga-miseq.html`)
+
+Recebe um ou mais registros de biblioteca do pós-PCR (`…_biblioteca.json`) e segue o protocolo 5 do workbook GenDx:
+
+1. **Ficha da corrida:** flow cell (V2 Nano, Micro ou Standard), cartucho (300 ou 500 ciclos) e PhiX (lote e data de diluição; aviso após 21 dias).
+2. **Bibliotecas finais:**
+   - Confere os índices de todas as amostras: par i7 + i5 idêntico bloqueia; até 2 bases de diferença nos dois índices gera aviso.
+   - Usa a concentração do registro. Se a quantificação não é de hoje, sugere requantificar; a nova leitura em ng/µL é convertida para nM como no pós-PCR.
+   - Cada biblioteca tem um peso (fração de leituras por amostra).
+3. **Diluição a 4 nM:** cada biblioteca em água (10 µL de biblioteca + água). Com mais de uma, combinação proporcional a amostras × peso.
+4. **NaOH 0,2 N:** 200 µL de NaOH 1 N + 800 µL de água; volume ajustável.
+5. **Desnaturação:** 5 µL do pool + 5 µL de NaOH por 5 min, depois 990 µL de HT1 gelado (20 pM).
+6. **PhiX e diluição final:** concentração em pM e % de PhiX escolhidos pelo técnico, em 700 µL; carga de 600 µL.
+7. **Carga e sample sheet:**
+   - Ciclos da corrida: 300 (reads de 154) por padrão; 500 (reads de 254) só com cartucho de 500. Cartucho de 500 aceita corrida de 300.
+   - A sample sheet (.csv) segue o modelo da GenDx: 10 colunas, `Sample_ID` = código com hífen, `Sample_Name`/`Sample_Plate`/`Sample_Project` com o sufixo do kit (`kits.json → sampleSheet.sufixo`), `Sample_Well` = `Plate_<placa>_<poço>`.
+   - Sample_ID repetido entre bibliotecas é renomeado.
+
+Parâmetros em `kits.json → equipamentos → miseq → carga`; checklists em `fluxo-carga-miseq.json`.
+
+## Planilha de lotes do laboratório
+
+Um único arquivo (.xlsx ou .csv) com todos os reagentes rastreados, de todos os kits e módulos.
+
+- **Formato:** uma linha por lote disponível, com as colunas `codigo`, Reagente, Kit · módulo, Modelo, Lote, Validade, Data de diluição e Observação. O código vem de `kits.json → fichaLotes → codigo`.
+- **Modelo:** baixe-o na ficha de qualquer módulo; ele já traz uma linha por item rastreado. Para cadastrar outro lote do mesmo reagente, copie a linha.
+- **Uso:** carregue o arquivo na ficha de qualquer módulo. Ele fica guardado no navegador e vale para os três módulos.
+- **Na ficha:**
+  - cada item mostra a lista dos seus lotes;
+  - se houver um único lote dentro da validade, ele é preenchido sozinho;
+  - o lote escolhido vai para o registro da corrida.
+
+## Indexação NGSgo (2 usos por poço)
+
+A reação é montada sempre na placa das amostras, com 5 µL de eluído + 6,25 µL de índice ressuspendido.
+
+- **1º uso de um poço:** o índice seco é ressuspendido com 14 µL de HiFi PCR Mix (receita original), com repouso de 3 min, vórtex e spin.
+- **2º uso:** só se retiram 6,25 µL.
+
+O app sabe qual é o caso pelo registro de barcodes usados deste navegador (`barcode.usosPorPoco` no kit):
+- bloqueia poços já usados 2 vezes;
+- o autopreenchimento pula esses poços.
+
 ## Versão do app
 
 A versão vigente e o histórico ficam em `versao.json`. O `build.py` grava a versão na página inicial (`index.html`) e no cabeçalho de cada módulo; a cada mudança, acrescente uma entrada no histórico e gere de novo. Se a página inicial e um módulo mostram versões diferentes, algum arquivo não foi atualizado no GitHub.

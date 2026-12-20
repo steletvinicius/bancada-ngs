@@ -599,8 +599,8 @@
             { "painel": "etanol" },
             { "secao": "Ligação às beads" },
             "Vortexar bem as beads e adicionar {beads} µL a cada poço com {amostra} µL de reação de ligação ({razao}×).",
-            "Homogeneizar bem.",
-            { "texto": "Incubar {ligacaoMin} min em temperatura ambiente no agitador (1500 rpm).", "timer": "ligacaoMin" },
+            "Homogeneizar bem por pipetagem (10 vezes), sem formar bolhas.",
+            { "texto": "Incubar {ligacaoMin} min em temperatura ambiente.", "timer": "ligacaoMin" },
             "Spin rápido (3–4 s a 500 rpm).",
             { "painel": "execucao" },
             { "secao": "Lavagens na rack magnética" },
@@ -626,10 +626,10 @@
             "Retirar a placa da rack magnética.",
             "Adicionar {eluicao} µL de {reagenteEluicao} em cada poço.",
             "Vortexar por 30 s, até as beads ficarem em suspensão.",
-            { "texto": "Incubar {eluicaoMin} min em temperatura ambiente no agitador (1500 rpm).", "timer": "eluicaoMin" },
+            { "texto": "Incubar {eluicaoMin} min em temperatura ambiente.", "timer": "eluicaoMin" },
             "Spin rápido (3–4 s a 500 rpm); as beads continuam em suspensão.",
             { "texto": "Colocar a placa na rack magnética até clarear (~5 min) e mantê-la na rack.", "icone": "magneto" },
-            "Enquanto a solução clareia, preparar a reação de indexação (próxima etapa).",
+            "Enquanto a solução clareia, separar as placas NGSgo-IndX indicadas na próxima etapa e o HiFi PCR Mix.",
             {
               "texto": "O eluído ({transferencia} µL por poço) vai direto para a indexação. Para guardar: transferir para placa nova (ponto de parada seguro a 4–8 °C).",
               "icone": "magneto"
@@ -643,54 +643,54 @@
           "tipo": "barcode",
           "parametros": "mixIndexacao",
           "icones": ["gelo"],
-          "descricao": "Cada amostra recebe um poço da placa NGSgo-IndX (índices i7 + i5 secos na placa) e o HiFi PCR Mix (protocolo 3C). Placa completa: o eluído vai para a placa IndX. Placa parcial: o índice ressuspendido vai para a placa do eluído.",
+          "descricao": "Cada amostra recebe um poço da placa NGSgo-IndX. No 1º uso, o índice seco do poço é ressuspendido com 14 µL de HiFi PCR Mix (volume da receita original, para render dois usos); nos dois usos, 6,25 µL do índice ressuspendido vão para o eluído da amostra (5 µL). A reação acontece na placa das amostras, nunca na placa de índices.",
           "checklist": [
-            { "painel": "modo" },
             { "painel": "indices" },
-            { "secao": "Reagentes e placas de índice" },
-            { "texto": "Cada amostra com um poço de índice, sem repetição de placa + poço", "auto": "bc-ok" },
-            { "texto": "Montar as reações a 4 °C.", "icone": "gelo" },
-            { "texto": "Descongelar o {reagente1}, homogeneizar bem e dar spin antes de usar.", "icone": "gelo" },
+            { "secao": "Antes de começar" },
+            { "texto": "Cada amostra com um poço de índice, sem repetição e sem poço esgotado", "auto": "bc-ok" },
             { "texto": "Lotes da ficha da corrida conferidos, nenhum vencido", "auto": "lots-ok" },
-            { "texto": "Dar spin nas placas NGSgo-IndX indicadas e remover o selo.", "quando": "placa-completa" },
             {
-              "texto": "Dar spin nas placas NGSgo-IndX indicadas e remover o selo só dos poços que serão usados.",
-              "quando": "placa-parcial"
-            },
-            { "texto": "Registrar a placa IndX usada (preenchida na tabela de índices).", "quando": "placa-completa" },
-            { "painel": "mix" },
-            { "secao": "Reidratar os índices" },
-            {
-              "texto": "Adicionar {mixPorPoco} µL de {reagente1} em cada poço da placa NGSgo-IndX.",
-              "quando": "placa-completa"
+              "texto": "Montar as reações a 4 °C (gelo ou bloco refrigerado); a placa com os eluídos continua na rack magnética.",
+              "icone": "gelo"
             },
             {
-              "texto": "Adicionar {mixPorPoco} µL de {reagente1} em cada poço de índice indicado na tabela.",
-              "quando": "placa-parcial"
+              "texto": "Retirar as placas NGSgo-IndX indicadas do freezer; descongelar o {reagenteRessusp} em temperatura ambiente, vortexar, dar spin e manter no gelo.",
+              "icone": "gelo"
+            },
+            "Dar spin nas placas NGSgo-IndX antes de abrir qualquer poço.",
+            { "painel": "ressuspensao" },
+            { "secao": "Ressuspender os índices (só poços em 1º uso)", "quando": "bc-novos" },
+            {
+              "texto": "Abrir apenas os poços em 1º uso (destacados no mapa acima) e adicionar {volRessusp} µL de {reagenteRessusp} em cada um, trocando a ponteira.",
+              "quando": "bc-novos"
             },
             {
-              "texto": "Fechar os poços com tampas e deixar descansar por pelo menos {reidratacaoMin} min.",
-              "timer": "reidratacaoMin"
-            },
-            "Vortexar bem a placa IndX, dar spin e retirar as tampas.",
-            { "secao": "Transferir" },
-            {
-              "texto": "Transferir {amostra} µL do eluído de cada amostra (placa na rack) para o poço de índice indicado na tabela, trocando a ponteira. Volume final: {volumeFinal} µL.",
-              "alerta": true,
-              "quando": "placa-completa"
+              "texto": "Fechar os poços com tampas e deixar em repouso por pelo menos {reidratacaoMin} min em temperatura ambiente.",
+              "timer": "reidratacaoMin",
+              "quando": "bc-novos"
             },
             {
-              "texto": "Transferir {volumeIndice} µL do índice ressuspendido de cada poço indicado para o poço do eluído correspondente, trocando a ponteira. Volume final: {volumeFinal} µL.",
-              "alerta": true,
-              "quando": "placa-parcial"
+              "texto": "Vortexar bem a placa NGSgo-IndX (cerca de 10 s, variando a posição) para dissolver os índices.",
+              "quando": "bc-novos"
+            },
+            { "texto": "Dar spin na placa para descer todo o líquido e retirar as tampas.", "quando": "bc-novos" },
+            { "secao": "Poços em 2º uso (já ressuspendidos)", "quando": "bc-reuso" },
+            {
+              "texto": "Abrir os poços em 2º uso, homogeneizar o índice por pipetagem suave e seguir para a transferência (sem adicionar HiFi PCR Mix).",
+              "quando": "bc-reuso"
+            },
+            { "secao": "Transferir o índice para o eluído" },
+            {
+              "texto": "Transferir {barcodeVol} µL do índice ressuspendido de cada poço indicado para o poço do eluído da amostra ({amostra} µL), trocando a ponteira. Volume final: {volumeFinal} µL.",
+              "alerta": true
             },
             "Conferir a placa e o poço de índice antes de cada transferência.",
             { "painel": "execucao" },
             { "secao": "Termociclador" },
-            { "texto": "Transferências feitas em todos os poços (marcadas no mapa de execução)", "auto": "wells-done" },
-            "Selar, vortexar brevemente e dar spin.",
+            { "texto": "Índice transferido em todos os poços (marcados no mapa de execução)", "auto": "wells-done" },
+            "Selar a placa das amostras, vortexar brevemente e dar spin.",
             "Levar ao termociclador com a tampa aquecida e rodar o programa de indexação (tabela abaixo).",
-            { "texto": "Fechar com tampas os poços usados da placa IndX e guardar a −20 °C.", "quando": "placa-parcial" },
+            "Fechar com tampas os poços usados da placa NGSgo-IndX e guardar a −20 °C (os poços em 1º uso ficam com volume para mais um uso).",
             "Ponto de parada seguro: as bibliotecas podem ficar a 4–8 °C.",
             { "painel": "programa" }
           ]
@@ -701,7 +701,7 @@
           "area": "pos-pcr",
           "tipo": "pool",
           "parametros": "poolVolume",
-          "descricao": "Pool das bibliotecas indexadas em volumes iguais (protocolo 3D), sem quantificação individual. Uma alíquota do pool segue para a purificação em tubo.",
+          "descricao": "Pool das bibliotecas indexadas em volumes iguais (protocolo 3D, receita inteira), sem quantificação individual. 100 µL do pool seguem para a purificação em tubo.",
           "checklist": [
             { "painel": "volume" },
             { "secao": "Montar o pool" },
@@ -722,7 +722,7 @@
           "area": "pos-pcr",
           "tipo": "cleanup",
           "parametros": "limpezaPool",
-          "descricao": "Limpeza e seleção de tamanho do pool com beads 0,6×, em tubo de 1,5 mL (protocolo 3E).",
+          "descricao": "Limpeza e seleção de tamanho do pool com beads 0,6×, em tubo de 1,5 mL (protocolo 3E, receita inteira).",
           "checklist": [
             { "secao": "Preparar os reagentes" },
             {
@@ -738,8 +738,8 @@
             { "painel": "etanol" },
             { "secao": "Ligação às beads" },
             "Adicionar {beads} µL de beads a {amostra} µL do pool ({razao}×).",
-            "Homogeneizar bem.",
-            { "texto": "Incubar {ligacaoMin} min em temperatura ambiente no agitador (1500 rpm).", "timer": "ligacaoMin" },
+            "Homogeneizar bem por pipetagem (10 vezes), sem formar bolhas.",
+            { "texto": "Incubar {ligacaoMin} min em temperatura ambiente.", "timer": "ligacaoMin" },
             "Spin rápido.",
             { "secao": "Lavagens na rack magnética" },
             {
@@ -764,7 +764,7 @@
             { "secao": "Eluição" },
             "Retirar o tubo da rack magnética.",
             "Adicionar {eluicao} µL de {reagenteEluicao} e homogeneizar bem.",
-            { "texto": "Incubar {eluicaoMin} min em temperatura ambiente no agitador (1500 rpm).", "timer": "eluicaoMin" },
+            { "texto": "Incubar {eluicaoMin} min em temperatura ambiente.", "timer": "eluicaoMin" },
             "Spin rápido; as beads continuam em suspensão.",
             { "texto": "Colocar na rack magnética até clarear (~5 min).", "icone": "magneto" },
             {

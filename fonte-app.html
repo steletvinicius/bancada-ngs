@@ -43,6 +43,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand{display:flex;flex-direction:column;gap:2px;margin-right:auto;min-width:0}
 .brand h1{font-size:20px}
 .brand span{color:var(--muted);font-size:13px}
+.sheetpre{background:var(--sunk);border:1px solid var(--line);border-radius:6px;padding:10px;font-family:var(--f-mono);font-size:12px;overflow:auto;max-height:340px;white-space:pre}
 .brand .appver{font-family:var(--f-mono);font-size:11.5px}
 .checkseg .checks{margin-top:4px}
 .checktotal{margin:-4px 2px 4px;text-align:right}
@@ -156,6 +157,7 @@ tr.cur td{background:var(--post-bg)}
 .bcplate-h{display:flex;justify-content:space-between;align-items:baseline}
 .mp .d.dupw,.legend i.dupw{background:repeating-linear-gradient(45deg,var(--bad) 0 2px,var(--surface) 2px 4px);border:2px solid var(--bad)}
 .mp .d.usedw{border:1.5px dashed var(--warn)}
+.mp .d.neww{background:var(--post);border-color:var(--post)} .mp .d.reusew{background:var(--pre);border-color:var(--pre)} .mp .d.openw{border:1.5px solid var(--pre)}
 tr.dup td{background:var(--bad-bg)}
 .bcctl{align-items:end}
 .medvals{display:flex;flex-wrap:wrap;align-items:end;gap:6px 14px}
@@ -204,6 +206,19 @@ tr.dup td{background:var(--bad-bg)}
 @media (max-width:520px){.reset-opt{grid-template-columns:minmax(0,1fr)}}
 
 .frame{display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;padding:20px 16px;max-width:1360px;margin:0 auto}
+/* menu de etapas recolhido: só os números; abre por cima do conteúdo ao passar o mouse ou com o foco; "Fixar" deixa aberto */
+@media (min-width:861px){
+  body:not(.rail-pin) .frame{grid-template-columns:46px minmax(0,1fr);max-width:1500px}
+  body:not(.rail-pin) .rail{width:46px;z-index:30;border-radius:var(--r);transition:width .12s ease}
+  body:not(.rail-pin) .rail:not(:hover):not(:focus-within) .stp{min-width:0;grid-template-columns:26px;padding:6px 8px 6px 9px}
+  body:not(.rail-pin) .rail:not(:hover):not(:focus-within) .stp > span:last-child,
+  body:not(.rail-pin) .rail:not(:hover):not(:focus-within) .rail-pin-btn span{display:none}
+  body:not(.rail-pin) .rail:not(:hover):not(:focus-within) .zone-h{font-size:0;margin:6px 4px}
+  body:not(.rail-pin) .rail:hover, body:not(.rail-pin) .rail:focus-within{width:290px;background:var(--bg);box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px;margin:-6px}
+}
+.rail-pin-btn{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:var(--r);padding:5px 9px;font:inherit;font-size:12.5px;cursor:pointer;margin-bottom:4px}
+.rail-pin-btn:hover{color:var(--ink)}
+@media (max-width:860px){.rail-pin-btn{display:none}}
 @media (max-width:860px){.frame{grid-template-columns:minmax(0,1fr)}}
 .rail{display:flex;flex-direction:column;gap:4px;align-self:start;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
 @media (max-width:860px){.rail{position:static;flex-direction:row;overflow-x:auto;padding-bottom:6px}}
@@ -255,9 +270,11 @@ tr.dup td{background:var(--bad-bg)}
 .filelist small{display:block;color:var(--muted);font-size:12.5px}
 
 .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
-th{background:var(--sunk);font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
+th{background:var(--sunk);font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:700;white-space:normal;line-height:1.25;vertical-align:bottom;min-width:3.2em}
+th .u{text-transform:none;letter-spacing:0;font-weight:500}
+td.inp,th.inp{background:var(--pre-bg)} tr.ctl td.inp{background:var(--pre-bg)}
 td.r,th.r{text-align:right}
 tr:last-child td{border-bottom:0}
 tr.off td{opacity:.45}
@@ -397,9 +414,11 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 };
-const MODULE = /*__MODULE__*/'pre';   // 'pre' = pré-PCR, 'pos' = pós-PCR (mesmo motor, fluxos diferentes)
-const FLOW_NAME = MODULE === 'pos' ? 'fluxo-pos-pcr.json' : 'fluxo-pre-pcr.json';
-const RUN_KEY = MODULE === 'pos' ? 'bancadaNGS.runPos.v1' : 'bancadaNGS.run.v3', FLOW_KEY = 'bancadaNGS.fluxoLocal.v1' + (MODULE === 'pos' ? '.pos' : ''), KITS_KEY = 'bancadaNGS.kitsLocal.v1', TPL_KEY = 'bancadaNGS.qasTemplate.v1', PREF_KEY = 'bancadaNGS.prefs.v1';
+const MODULE = /*__MODULE__*/'pre';   // 'pre' = pré-PCR, 'pos' = pós-PCR, 'seq' = carga no sequenciador (mesmo motor, fluxos diferentes)
+const MOD_INFO = { pre: { flow: 'fluxo-pre-pcr.json', run: 'bancadaNGS.run.v3', file: 'pre-pcr', label: 'pré-PCR' }, pos: { flow: 'fluxo-pos-pcr.json', run: 'bancadaNGS.runPos.v1', file: 'pos-pcr', label: 'pós-PCR' },
+  seq: { flow: 'fluxo-carga-miseq.json', run: 'bancadaNGS.runSeq.v1', file: 'carga-miseq', label: 'carga no MiSeq' } }[MODULE];
+const FLOW_NAME = MOD_INFO.flow;
+const RUN_KEY = MOD_INFO.run, FLOW_KEY = 'bancadaNGS.fluxoLocal.v1' + (MODULE === 'pre' ? '' : '.' + MODULE), KITS_KEY = 'bancadaNGS.kitsLocal.v1', TPL_KEY = 'bancadaNGS.qasTemplate.v1', PREF_KEY = 'bancadaNGS.prefs.v1';
 /* versões anteriores guardavam nomes completos: apaga */
 try { ['bancadaNGS.run.v1', 'bancadaNGS.run.v2', 'bancadaNGS.prefs.v1'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
 const KIND = { sample: ['info', 'Amostra'], cp: ['warn', 'Controle +'], cn: ['ok', 'Controle −'], ctl: ['warn', 'Controle'] };
@@ -413,7 +432,7 @@ const NORM_DEFAULT = { mode: 'qiagility', target: 7, finalVol: 4.3, allowBelow: 
    As cópias embutidas abaixo são usadas só se os arquivos do site não puderem ser lidos. */
 const FLOW_FILE = /*__FLOW__*/{ "etapas": [] };
 const KITS_FILE = /*__KITS__*/{ "kits": [] };
-let FLOW = FLOW_FILE, KITS = KITS_FILE.kits;
+let FLOW = FLOW_FILE, KITS = KITS_FILE.kits, EQUIP = KITS_FILE.equipamentos || [];
 const BARCODES_FILE = /*__BARCODES__*/{ "conjuntos": [] };
 let BARCODES = BARCODES_FILE.conjuntos || [];
 const NORM_MAP = [['target', 'concAlvo'], ['finalVol', 'volumeFinal'], ['mode', 'modoPadrao'], ['minVolAuto', 'volumeMinimoRobo'], ['dilDeadVol', 'volumeMortoDiluente'],
@@ -422,6 +441,7 @@ const getPath = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o)
 const setPath = (o, p, v) => { const ks = p.split('.'); let a = o; ks.slice(0, -1).forEach(k => { a = a[k] ||= {}; }); a[ks[ks.length - 1]] = v; };
 /* checklist: além dos passos, marcadores de layout — { "secao": "Título" } abre um trecho novo; { "painel": "nome" } encaixa ali o quadro da etapa (tabela do mix, mapa…) */
 const chkItems = l => (l || []).map(x => typeof x === 'string' ? x : x.painel ? { panel: x.painel, when: x.quando } : x.secao ? { title: x.secao, when: x.quando } : { text: x.texto, auto: x.auto, when: x.quando, timer: x.timer, alert: !!x.alerta, icon: x.icone });
+const SEQ_TYPES = ['libs', 'dil4', 'naoh', 'denat', 'loadmix', 'sheet'];
 const isMarker = x => x && typeof x === 'object' && (x.panel || x.title);
 const progOf = l => (l || []).map(r => ({ stage: r.etapa, temp: r.temperatura, time: r.tempo, cycles: r.ciclos }));
 function composeProtocol(flow, kit) {
@@ -430,7 +450,7 @@ function composeProtocol(flow, kit) {
   const vk = getPath(kit, 'posPcr.fluxo'), etapas = (vk && flow.variantes?.[vk]?.etapas) || flow.etapas || [];   // kit com sequência própria de etapas (ex.: NGSgo)
   return { id: kit.id, name: kit.nome, version: kit.versao || '', description: kit.descricao || '', kit,
     steps: etapas.map(e => {
-      const st = { id: e.id, name: e.nome, zone: e.area === 'pos-pcr' ? 'post' : 'pre', type: e.tipo, description: e.descricao || '', icons: e.icones || [], paramKey: e.parametros || '' };
+      const st = { id: e.id, name: e.nome, zone: e.area === 'pos-pcr' ? 'post' : e.area === 'sequenciamento' ? 'seq' : 'pre', type: e.tipo, description: e.descricao || '', icons: e.icones || [], paramKey: e.parametros || '' };
       if (e.tipo === 'normalize') { st.config = n; st.procedureQiagility = chkItems(e.checklistQIAgility); st.procedureBench = chkItems(e.checklistBancada); }
       else st.procedure = chkItems(e.checklist);
       if (e.tipo === 'intake') st.config = { minConc: kit.qc?.concMinima, ratioMin: kit.qc?.razao260280Min, ratioMax: kit.qc?.razao260280Max };
@@ -442,6 +462,7 @@ function composeProtocol(flow, kit) {
       }
       if (e.tipo === 'plate') st.config = { rows: 8, cols: 12 };
       if (['cleanup', 'handoff', 'quant', 'pool', 'poolqc'].includes(e.tipo)) st.config = clone(getPath(kit, 'posPcr.' + (e.parametros || '')) || {});
+      if (SEQ_TYPES.includes(e.tipo)) st.config = clone(getPath(kit, 'carga.' + (e.parametros || '')) || {});
       if (e.tipo === 'ficha') { const items = getPath(kit, 'fichaLotes.' + (e.parametros || (e.area === 'pos-pcr' ? 'pos' : 'pre'))) || []; st.config = { items: clone(items) }; }
       if (e.tipo === 'barcode') {   // mix comum + barcode específico por poço; o kit pode ter modos (ex.: placa de índices completa ou parcial)
         const q = getPath(kit, 'posPcr.' + (e.parametros || '')) || {}, bc = q.barcode || {};
@@ -481,7 +502,7 @@ function validateKit(k) {
 }
 function validateFlow(f) {
   if (!f || !Array.isArray(f.etapas) || !f.etapas.length) return 'Falta a lista "etapas".';
-  const types = ['intake', 'normalize', 'mastermix', 'plate', 'placeholder', 'handoff', 'cleanup', 'quant', 'mix', 'barcode', 'pool', 'poolqc', 'ficha'];
+  const types = ['intake', 'normalize', 'mastermix', 'plate', 'placeholder', 'handoff', 'cleanup', 'quant', 'mix', 'barcode', 'pool', 'poolqc', 'ficha', 'libs', 'dil4', 'naoh', 'denat', 'loadmix', 'sheet'];
   const check = (list, where) => {
     if (!Array.isArray(list) || !list.length) return `${where}: falta a lista "etapas".`;
     for (const e of list) { if (!e.id || !e.nome) return `${where}: toda etapa precisa de "id" e "nome".`; if (!types.includes(e.tipo)) return `${where}, etapa "${e.id}": tipo "${e.tipo}" desconhecido.`; }
@@ -538,7 +559,7 @@ async function loadRepo() {
   const [fl, kt, t, r, c, bc] = await Promise.all([FLOW_NAME, 'kits.json', 'tecnicos.json', 'reagentes.json', 'termocicladores.json', ...(MODULE === 'pos' ? ['barcodes.json'] : [])].map(fetchJson));
   if (bc?.conjuntos?.length) { BARCODES = bc.conjuntos; REPO.barcodes = true; }
   if (fl && !validateFlow(fl)) { FLOW = fl; REPO.fluxo = true; }
-  if (kt?.kits?.length) { KITS = kt.kits.filter(k => !validateKit(k)); REPO.kits = true; }
+  if (kt?.kits?.length) { KITS = kt.kits.filter(k => !validateKit(k)); REPO.kits = true; if (kt.equipamentos?.length) EQUIP = kt.equipamentos; }
   if (t || r || c) { regRepo = regFromFiles(t, r, c); REPO.cadastros = true; }
   regRepoHash = hash(JSON.stringify(regRepo)); reg = regRepo;
   const d = store.get(REG_DRAFT_KEY), legacy = store.get(REG_LEGACY_KEY);
@@ -588,6 +609,7 @@ function localFlow() {
 function allKits() { const m = new Map(KITS.map(k => [k.id, { kit: clone(k), local: false }])); localKits().forEach(k => m.set(k.id, { kit: k, local: true })); return [...m.values()]; }
 function loadProtocols() {
   const flow = localFlow() || FLOW;
+  if (MODULE === 'seq') { const eq = EQUIP.find(e => e.id === 'miseq') || EQUIP[0]; return eq ? [composeProtocol(flow, eq)] : []; }   // carga: um "protocolo" por equipamento
   return allKits().map(({ kit, local }) => ({ ...composeProtocol(flow, kit), custom: local }));
 }
 let protocols = [];
@@ -596,7 +618,7 @@ const stepById = id => proto().steps.find(s => s.id === id);
 const stepIndex = id => proto().steps.findIndex(s => s.id === id);
 function newRun(pid, demo) {
   const p = protocols.find(x => x.id === pid) || protocols[0];
-  return { id: uid(), protocolId: p.id, meta: { name: '', nameAuto: true, operator: '', date: today() }, steps: {}, current: (demo ? p.steps.find(x => x.type !== 'ficha') || p.steps[0] : p.steps[0]).id, demo: !!demo, protoChosen: !!demo };
+  return { id: uid(), protocolId: p.id, meta: { name: '', nameAuto: true, operator: '', date: today() }, steps: {}, current: (demo ? p.steps.find(x => x.type !== 'ficha') || p.steps[0] : p.steps[0]).id, demo: !!demo, protoChosen: !!demo || MODULE === 'seq' };
 }
 let run = null;
 let pendingProtocol = null;
@@ -608,6 +630,7 @@ function st(id) {
 function save() { afterSave(store.set(RUN_KEY, run)); }
 function seedDemo() {
   const first = proto().steps.find(x => x.type !== 'ficha');
+  if (MODULE === 'seq') return;
   if (first.type === 'handoff') {
     const s = st(first.id), codes = DEMO_MAPS.flatMap(m => m.rows).map(r => [r.id, r.id + '_' + r.ini]);
     const concs = DEMO_MAPS.flatMap(m => m.rows).map(r => r.conc ?? null);
@@ -774,7 +797,7 @@ function autoBatchName() {
   const m = run.meta, auto = m.nameAuto === true || (m.nameAuto == null && (!m.name || /^Corrida \d{4}-/.test(m.name)));
   if (!auto) return;
   const h = MODULE === 'pos' ? proto().steps.find(x => x.type === 'handoff') : null, P = h ? pkgState(h) : null;
-  const b = MODULE === 'pos' ? (P ? [...new Set(P.used.map(w => w.batch))].join(' + ') : '') : mapsBase(); m.nameAuto = true; m.name = b;
+  const b = MODULE === 'seq' ? seqAutoName() : MODULE === 'pos' ? (P ? [...new Set(P.used.map(w => w.batch))].join(' + ') : '') : mapsBase(); m.nameAuto = true; m.name = b;
 }
 function procOf(step) {
   if (step.type === 'normalize') { const m = normCfg(step).mode; return { list: (m === 'bench' ? step.procedureBench : step.procedureQiagility) || [], prefix: m + ':' }; }
@@ -797,6 +820,9 @@ function procSections(step) {   // trechos do checklist intercalados com os quad
   return out;
 }
 function whenCheck(step, w) {
+  if (w === 'multi-lib') return seqLibs().length > 1;
+  if (w === 'com-phix') return finalState().p > 0;
+  if (w === 'bc-novos' || w === 'bc-reuso') { if (step.type !== 'barcode') return false; const B = bcState(step); return w === 'bc-novos' ? B.fresh.length > 0 : B.reuse.length > 0; }
   if (w === 'placa-completa' || w === 'placa-parcial') return bcMode(step) === w.slice(6);
   if (w === 'pool-completar') return step.type === 'pool' && poolState(step).P.te > 0;
   if (w === 'has-manual') return (step.type === 'normalize' ? normState(step).items : st(step.id).rows).some(r => r.source === 'manual');
@@ -804,6 +830,7 @@ function whenCheck(step, w) {
 }
 function autoCheck(step, key) {
   const s = st(step.id);
+  if (MODULE === 'seq') { const r = seqAuto(step, key); if (r !== null) return r; }
   switch (key) {
     case 'txt-loaded': return !!s.txt?.entries?.length;
     case 'maps-loaded': return s.maps.length > 0;
@@ -820,7 +847,7 @@ function autoCheck(step, key) {
     case 'pool-ok': { const S = poolState(step); return (S.ref != null || S.cfg.modo === 'volumeIgual') && !S.pending && S.P.ok && !S.issues.some(i => i[0] === 'bad'); }
     case 'poolqc-read': return st(step.id).fq > 0;
     case 'wells-done': return trackState(step, trackItems(step)).all;
-    case 'bc-ok': { const B = bcState(step); return B.items.length > 0 && !B.dups.length && !B.empty.length; }
+    case 'bc-ok': { const B = bcState(step); return B.items.length > 0 && !B.dups.length && !B.empty.length && !B.spent.length; }
     case 'quant-sel': return quantState(step).selected.length > 0;
     case 'quant-done': { const Q = quantState(step); return Q.selected.length > 0 && !Q.pending && Q.items.every(i => i.vAmp != null); }
     case 'pkg-ok': { const P = pkgState(step); return !!P && P.rows.length > 0 && !P.issues.some(x => x[0] === 'bad'); }
@@ -829,18 +856,23 @@ function autoCheck(step, key) {
 }
 const itemDone = (step, it) => it.auto ? autoCheck(step, it.auto) : !!st(step.id).checks[it.k];
 function checkCount(step) { return procItems(step).filter(it => itemDone(step, it)).length; }
-function stepCount(step) { if (step.type === 'ficha') return fichaStatus().filled; return step.type === 'intake' || step.type === 'handoff' ? outputOf(step).length : st(step.id).rows.length; }
+function stepCount(step) { if (step.type === 'ficha') return fichaStatus().filled; if (SEQ_TYPES.includes(step.type)) return seqLibs().length; return step.type === 'intake' || step.type === 'handoff' ? outputOf(step).length : st(step.id).rows.length; }
 function stepDone(step) { const n = procItems(step).length; return step.type !== 'placeholder' && n > 0 && checkCount(step) >= n && stepCount(step) > 0; }
+const ZONE_LABEL = { pre: 'Área pré-PCR', post: 'Área pós-PCR', seq: 'Sequenciador MiSeq' };
+const RAIL_KEY = 'bancadaNGS.menuFixo.v1';
+if (store.get(RAIL_KEY)) document.body.classList.add('rail-pin');
+const shortName = n => /água/i.test(n || '') ? 'Água' : String(n || '').replace(/^(.{14}).+$/, '$1…');
 function renderRail() {
   let html = '', zone = null;
   proto().steps.forEach((s, i) => {
-    if (s.zone !== zone) { zone = s.zone; html += `<div class="zone-h ${zone}">${zone === 'post' ? 'Área pós-PCR' : 'Área pré-PCR'}</div>`; }
+    if (s.zone !== zone) { zone = s.zone; html += `<div class="zone-h ${zone === 'pre' ? 'pre' : 'post'}">${ZONE_LABEL[zone] || 'Área pré-PCR'}</div>`; }
     const n = procItems(s).length;
     const sub = s.type === 'placeholder' ? 'A definir' : s.type === 'ficha' ? `${fichaStatus().filled}/${fichaItems().length} lotes · ${checkCount(s)}/${n} passos` : `${stepCount(s)} itens · ${checkCount(s)}/${n} passos`;
-    html += `<button class="stp ${s.zone === 'post' ? 'post' : ''} ${run.current === s.id ? 'active' : ''} ${stepDone(s) ? 'done' : ''} ${s.type === 'placeholder' ? 'locked' : ''}" data-act="go" data-id="${esc(s.id)}" ${run.current === s.id ? 'aria-current="step"' : ''}>
+    html += `<button class="stp ${s.zone !== 'pre' ? 'post' : ''} ${run.current === s.id ? 'active' : ''} ${stepDone(s) ? 'done' : ''} ${s.type === 'placeholder' ? 'locked' : ''}" data-act="go" data-id="${esc(s.id)}" ${run.current === s.id ? 'aria-current="step"' : ''}>
       <span class="ix">${i + 1}</span><span><b>${esc(s.name)}</b><small>${sub}</small></span></button>`;
   });
-  $('#rail').innerHTML = html;
+  const pinned = document.body.classList.contains('rail-pin');
+  $('#rail').innerHTML = `<button class="rail-pin-btn" data-act="rail-pin" aria-pressed="${pinned}" title="${pinned ? 'Recolher o menu de etapas' : 'Deixar o menu de etapas sempre aberto'}">${pinned ? '«' : '»'}<span>${pinned ? 'Recolher menu' : 'Fixar menu aberto'}</span></button>` + html;
 }
 const chip = ([k, t]) => `<span class="chip ${k}">${esc(t)}</span>`;
 /* condições de bancada sinalizadas com ícone: placa na rack magnética, reagentes/placa no gelo */
@@ -849,7 +881,7 @@ const ICONS = {
   gelo: { label: 'No gelo', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9 4l3 2.5L15 4M9 20l3-2.5 3 2.5M4 10.2l3.7.3L6 13.8M20 13.8l-3.7-.3 1.7-3.3M4 13.8l3.7-.3L6 10.2M20 10.2l-3.7.3 1.7 3.3"/></g></svg>' } };
 const iconTag = (k, big) => ICONS[k] ? `<span class="ico ico-${k} ${big ? 'big' : ''}" title="${ICONS[k].label}">${ICONS[k].svg}${big ? `<span>${ICONS[k].label}</span>` : ''}</span>` : '';
 function stepIcons(step) { const set = new Set(step.icons || []); procItems(step).forEach(it => it.icon && set.add(it.icon)); return [...set].filter(k => ICONS[k]); }
-const missingParams = step => step.zone === 'post' && step.paramKey && (step.config?.empty || !step.config || !Object.keys(step.config).length);
+const missingParams = step => step.zone === 'post' && step.paramKey && ((step.config?.empty && !(step.type === 'barcode' && step.config.barcode?.nome)) || !step.config || !Object.keys(step.config).length);   // barcode sem mix comum (NGSgo) é válido
 const loc = r => r.source === 'tube' ? 'Bloco R1 · A1' : r.source === 'stock' && r.storeNum ? `${esc((r.storeType || 'PLACA').charAt(0) + (r.storeType || 'PLACA').slice(1).toLowerCase())} ${esc(r.storeNum)} · ${esc(r.row || '?')}${esc(r.col || '?')}` : `<span class="muted">${esc(SOURCE[r.source] || '—')}</span>`;
 const code = r => `<span class="mono">${esc(r.code || r.id)}</span>`;
 
@@ -864,8 +896,8 @@ function renderWork() {
   }
   if (!STORAGE_OK && !run.demo) html += `<div class="banner bad"><span>Este navegador não está guardando o progresso: se a janela fechar, o trabalho se perde. Ligue o salvamento automático em arquivo ou baixe a corrida ao fim de cada etapa.</span><button class="btn small" data-act="runs">Corridas</button></div>`;
   if (run.demo) html += `<div class="banner info"><span>Corrida de demonstração com dados fictícios. Para trabalhar com a sua bateria, comece uma corrida real.</span><button class="btn small" data-act="new-run">Começar corrida real</button></div>`;
-  html += `<div class="stephead"><span class="zone ${step.zone === 'post' ? 'post' : 'pre'}">${step.zone === 'post' ? 'Área pós-PCR' : 'Área pré-PCR'} · etapa ${stepIndex(step.id) + 1} de ${proto().steps.length}</span>
-    <h2>${esc(step.name)}</h2>${stepIcons(step).length ? `<div class="conds">${stepIcons(step).map(k => iconTag(k, true)).join('')}</div>` : ''}${step.description ? `<p>${esc(step.description)}</p>` : ''}</div>`;
+  html += `<div class="stephead"><span class="zone ${step.zone === 'pre' ? 'pre' : 'post'}">${ZONE_LABEL[step.zone] || 'Área pré-PCR'} · etapa ${stepIndex(step.id) + 1} de ${proto().steps.length}</span>
+    <h2>${esc(step.name)}</h2>${stepIcons(step).length ? `<div class="conds">${stepIcons(step).map(k => iconTag(k, true)).join('')}</div>` : ''}${step.description ? `<p>${esc(MODULE === 'seq' ? fillVars(step, step.description) : step.description)}</p>` : ''}</div>`;
   if (missingParams(step)) {
     html += `<section class="panel"><div class="empty"><strong>Etapa sem parâmetros para o kit “${esc(proto().name)}”</strong>
       <span>O kit não tem o bloco <span class="mono">posPcr.${esc(step.paramKey)}</span> em <span class="mono">kits.json</span>. O pós-PCR deste kit ainda não foi definido.</span></div></section>`;
@@ -883,6 +915,7 @@ function renderWork() {
   if (step.type === 'intake') body = renderIntake(step);
   else if (step.type === 'handoff') body = renderHandoff(step);
   else if (step.type === 'ficha') body = renderFicha(step);
+  else if (SEQ_TYPES.includes(step.type)) body = renderSeq(step);   // carga: os dados vêm das bibliotecas importadas, não de linhas de poço
   else {
     if (p && s.importedHash && s.importedHash !== hash(JSON.stringify(outputOf(p))))
       html += `<div class="banner warn"><span>A etapa “${esc(p.name)}” mudou depois da importação desta lista.</span><button class="btn small" data-act="import-prev">Reimportar</button></div>`;
@@ -891,7 +924,7 @@ function renderWork() {
   }
   // checklist: itens comprovados pelo app são marcados sozinhos; os de bancada, pelo técnico.
   // Com marcadores no fluxo, o checklist vem em trechos, e os quadros da etapa entram entre eles, na ordem de preparo.
-  const items = procItems(step), secs = procSections(step), slotted = secs.some(x => x.panel) && !!body;
+  const items = procItems(step), secs = procSections(step), slotted = secs.some(x => x.panel) && /data-sec=/.test(body);   // sem quadros (ex.: etapa ainda vazia): corpo primeiro, checklist inteiro depois
   const checkLi = it => { const ok = itemDone(step, it), text = fillVars(step, it.text), ic = it.icon ? iconTag(it.icon) : '';
     if (it.auto) return `<li><div class="autoline"><span class="abox ${ok ? 'on' : ''}" aria-hidden="true">${ok ? '✓' : ''}</span><span class="${ok ? 'done-t' : ''}">${ic}${esc(text)}</span>${chip(ok ? ['ok', 'feito pelo app'] : ['info', 'automático'])}</div></li>`;
     const c = s.checks[it.k], tm = timerButton(step, it);
@@ -923,6 +956,11 @@ function renderWork() {
     const nx = proto().steps[stepIndex(step.id) + 1], F = fichaStatus(), pend = !run.meta.operator || F.missing || F.expired;
     if (nx && run.protoChosen !== false) html += `<section class="panel"><div class="panel-h"><h3>Continuar</h3><button class="btn primary" data-act="next">Ir para “${esc(nx.name)}”</button></div>
       <p class="hint">${pend ? 'A ficha ainda tem pendências. Dá para seguir: elas ficam sinalizadas no cabeçalho das próximas etapas até serem resolvidas.' : 'Ficha completa.'}</p></section>`;
+  } else if (MODULE === 'seq' && SEQ_TYPES.includes(step.type)) {
+    const nx = proto().steps[stepIndex(step.id) + 1];
+    if (nx && seqLibs().length) html += `<section class="panel"><div class="panel-h"><h3>Continuar</h3><button class="btn primary" data-act="next">Ir para “${esc(nx.name)}”</button></div></section>`;
+    else if (!nx && seqLibs().length) html += `<section class="panel"><div class="panel-h"><h3>Registro da corrida</h3><button class="btn primary" data-act="seq-record">Baixar registro (.json)</button></div>
+      <p class="hint">Fim da carga. O registro reúne as bibliotecas e amostras com seus índices, as diluições, o PhiX, a ficha (flow cell, cartucho, PhiX) e a sample sheet. Guarde junto com a corrida.</p></section>`;
   } else if (stepCount(step)) {
     const nx = proto().steps[stepIndex(step.id) + 1];
     html += nx ? `<section class="panel"><div class="panel-h"><h3>Saída da etapa</h3><button class="btn primary" data-act="next">Ir para “${esc(nx.name)}”</button></div>
@@ -1069,12 +1107,14 @@ const mlTxt = v => v >= 1000 ? `${fmtN(v / 1000)} mL` : `${fmtN(v)} µL`;
 const tubeFor = v => v <= 1400 ? 'microtubo de 1,5 mL' : v <= 1900 ? 'microtubo de 2 mL' : v <= 4500 ? 'tubo de 5 mL' : v <= 14000 ? 'tubo cônico de 15 mL' : 'tubo cônico de 50 mL';
 const enzymesOf = x => joinPt((x?.components || []).map(k => k.name).filter(n => /enzyme|enzima|fragmentase|\bpol\b|polimerase|ligase mix|hifi/i.test(n) && !/buffer|tamp[aã]o/i.test(n))) || 'as enzimas';
 function stepVars(step) {
+  if (SEQ_TYPES.includes(step.type)) return seqVars(step);
   if (step.type === 'cleanup') return cleanupState(step).vars;
   if (step.type === 'quant') return quantState(step).vars;
   if (step.type === 'pool') return poolState(step).vars;
   if (step.type === 'poolqc') return poolqcState(step).vars;
   if (step.type === 'barcode') { const m = mmState(step), x = m.mixes[0], c = cfgOf(step);
-    return { mixPorPoco: x ? x.perRx : null, amostra: c.templateVol, reacoes: m.nRx, barcodeVol: bcCfg(step).vol, barcode: bcCfg(step).name, reagenteEnzimas: enzymesOf(x), volumeFinal: c.rxnVol, volumeIndice: c.volumeIndice,
+    const R = bcCfg(step).ress || {};
+    return { mixPorPoco: x ? x.perRx : null, amostra: c.templateVol, reacoes: m.nRx, barcodeVol: bcCfg(step).vol, volRessusp: R.volume, reagenteRessusp: R.reagente, barcode: bcCfg(step).name, reagenteEnzimas: enzymesOf(x), volumeFinal: c.rxnVol, volumeIndice: c.volumeIndice,
       ...Object.fromEntries((x?.components || []).map((k, i) => ['reagente' + (i + 1), k.name])), ...(c.tempos || {}) }; }
   if (step.type === 'mastermix' && step.post) { const m = mmState(step), x = m.mixes[0];
     return { mixPorPoco: x ? x.perRx : null, amostra: step.config.templateVol, reacoes: m.nRx, reagenteEnzimas: enzymesOf(x), ...Object.fromEntries((x?.components || []).map((k, i) => ['reagente' + (i + 1), k.name])), ...(step.config.tempos || {}) }; }
@@ -1276,12 +1316,15 @@ function renderQuant(step) {
       <p class="hint">${Q.medRaw < q.minVol ? `Pela mediana seriam ${fmtN(roundTo(Q.medRaw, 2))} <span class="u">µL</span>; arredondado para ${fmtN(q.minVol)} <span class="u">µL</span>, o volume mínimo de pipetagem (massa ≈ ${fmtN(roundTo(Q.medVol * Q.medConc, 1))} ng). ` : ''}Vale para os poços não quantificados e para os quantificados em que a caixa “Usei o calculado” ficar desmarcada.</p></div>` : ''}
     ${Q.items.some(i => i.calc) ? `<div class="row"><span class="hint">Amplicons quantificados: marque na tabela “Usei o calculado” quando pipetar o volume calculado para o poço. Desmarcado = usou a mediana.</span><span class="row" style="margin-left:auto"><button class="btn small" data-act="q-use-all" data-v="1">Marcar todos</button><button class="btn small" data-act="q-use-all" data-v="0">Desmarcar todos</button></span></div>` : ''}
     ${ready.length ? trackPanel(step, Q.items, (w, ph) => `<span class="lc">${esc(w.code.split('_')[0].slice(-4))}</span><span class="qv">${w[ph === 'dil' ? 'vDil' : 'vAmp'] != null ? fmtN(w[ph === 'dil' ? 'vDil' : 'vAmp']) : '—'}</span><span class="qd">${ph === 'dil' ? 'diluente' : 'amplicon'}${w.base === 'mediana' ? ' · med.' : ''}</span>`, 'Mapa de pipetagem · execução por poço') : ''}
-    <div class="tbl"><table><thead><tr><th>Poço</th>${hasSrc ? '<th>Origem (PCR)</th>' : ''}<th>Amostra</th><th>Tipo</th><th class="r">DNA inicial <span class="u">ng/µL</span></th><th>Seleção</th><th class="r">Amplicon <span class="u">ng/µL</span></th><th class="r">Calculado <span class="u">µL</span></th><th>Usei o calculado</th><th>Base</th><th class="r">Amplicon <span class="u">µL</span></th><th class="r">${esc(q.diluente)} <span class="u">µL</span></th><th class="r">Massa ng</th><th>Status</th></tr></thead><tbody>
-    ${Q.items.map(i => `<tr class="${i.kind !== 'sample' ? 'ctl' : ''}"><td><span class="well-tag">${i.destWell}</span></td>${hasSrc ? `<td class="mono">${esc([i.srcBatch, i.srcWell].filter(Boolean).join(' · ') || '—')}</td>` : ''}<td class="mono">${esc(i.code)}</td><td>${chip(KIND[i.kind] || KIND.sample)}</td><td class="r num">${i.stockConc != null ? fmt(i.stockConc) : '—'}</td><td>${i.sel ? chip(Q_REASON[i.why] || Q_REASON.manual) : '<span class="muted">—</span>'}</td>
-      <td class="r num">${i.qubit != null ? fmt(i.qubit, 2) : (i.base === 'mediana' ? `<span class="muted">${fmt(i.conc, 2)}</span>` : '—')}</td><td class="r num">${i.calc ? fmtN(i.calc.vAmp) + (i.calc.raw != null ? ` <small>(calc. ${fmtN(roundTo(i.calc.raw, 2))})</small>` : '') : '—'}</td>
-      <td>${i.calc ? `<label class="check"><input type="checkbox" id="quse-${esc(slug(i.key))}" data-act="q-use" data-k="${esc(i.key)}" ${i.used ? 'checked' : ''} aria-label="Usei o volume calculado para ${esc(i.code)}">sim</label>` : '<span class="muted">—</span>'}</td>
+    <div class="tbl"><table><thead><tr><th>Poço</th><th>Amostra</th><th class="inp">Usei o<br>calculado</th><th class="r">Amplicon<br><span class="u">µL</span></th><th class="r">${esc(shortName(q.diluente))}<br><span class="u">µL</span></th>${hasSrc ? '<th>Origem<br>(PCR)</th>' : ''}<th>Base</th><th class="r">Qubit<br><span class="u">ng/µL</span></th><th class="r">Calc.<br><span class="u">µL</span></th><th class="r">Massa<br><span class="u">ng</span></th><th>Status</th><th>Seleção</th><th class="r">DNA ini.<br><span class="u">ng/µL</span></th><th>Tipo</th></tr></thead><tbody>
+    ${Q.items.map(i => `<tr class="${i.kind !== 'sample' ? 'ctl' : ''}"><td><span class="well-tag">${i.destWell}</span></td><td class="mono">${esc(i.code)}</td>
+      <td class="inp">${i.calc ? `<label class="check"><input type="checkbox" id="quse-${esc(slug(i.key))}" data-act="q-use" data-k="${esc(i.key)}" ${i.used ? 'checked' : ''} aria-label="Usei o volume calculado para ${esc(i.code)}">sim</label>` : '<span class="muted">—</span>'}</td>
+      <td class="r num"><b>${i.vAmp != null ? fmtN(i.vAmp) + (i.predil ? ` <small>(1:${i.predil})</small>` : '') : '—'}</b></td><td class="r num">${i.vDil != null ? fmtN(i.vDil) : '—'}</td>
+      ${hasSrc ? `<td class="mono">${esc([i.srcBatch, i.srcWell].filter(Boolean).join(' · ') || '—')}</td>` : ''}
       <td>${i.base === 'medido' ? 'calculado' : i.base === 'mediana' ? '<span class="muted">mediana</span>' : '—'}</td>
-      <td class="r num"><b>${i.vAmp != null ? fmtN(i.vAmp) + (i.predil ? ` <small>(1:${i.predil})</small>` : '') : '—'}</b></td><td class="r num">${i.vDil != null ? fmtN(i.vDil) : '—'}</td><td class="r num">${i.mass != null ? fmtN(roundTo(i.mass, 1)) : '—'}</td><td>${chip(i.status)}</td></tr>`).join('')}
+      <td class="r num">${i.qubit != null ? fmt(i.qubit, 2) : (i.base === 'mediana' ? `<span class="muted">${fmt(i.conc, 2)}</span>` : '—')}</td><td class="r num">${i.calc ? fmtN(i.calc.vAmp) + (i.calc.raw != null ? ` <small>(${fmtN(roundTo(i.calc.raw, 2))})</small>` : '') : '—'}</td>
+      <td class="r num">${i.mass != null ? fmtN(roundTo(i.mass, 1)) : '—'}</td><td>${chip(i.status)}</td>
+      <td>${i.sel ? chip(Q_REASON[i.why] || Q_REASON.manual) : '<span class="muted">—</span>'}</td><td class="r num">${i.stockConc != null ? fmt(i.stockConc) : '—'}</td><td>${chip(KIND[i.kind] || KIND.sample)}</td></tr>`).join('')}
     </tbody></table></div></section>`;
   return h;
 }
@@ -1301,39 +1344,49 @@ const bcIndexOf = q => ({ position: q.posicao ?? null, i7Id: q.I7_Index_ID, i7: 
 const bcSetId = step => st(step.id).bcSetId ?? (step.config.barcode || {}).conjunto ?? null;   // o técnico pode trocar o conjunto na etapa
 function bcSet(step) { const id = bcSetId(step); return id ? BARCODES.find(c => c.id === id) || null : null; }
 function bcSeq(step, plate, well) { const c = bcSet(step); return c && plate && well ? (c.placas?.[plate]?.[well] || null) : null; }
-function bcCfg(step) { const b = step.config.barcode || {}, set = bcSet(step); return { set, setId: bcSetId(step), name: b.nome || 'Barcode', vol: +b.volumePorAmostra || 0, plates: set ? Object.keys(set.placas || {}) : (b.placas || ['01', '02', '03', '04']).map(String) }; }
+function bcCfg(step) { const b = step.config.barcode || {}, set = bcSet(step);
+  return { set, setId: bcSetId(step), name: b.nome || 'Barcode', vol: +b.volumePorAmostra || 0, plates: set ? Object.keys(set.placas || {}) : (b.placas || ['01', '02', '03', '04']).map(String),
+    limit: Math.max(1, +b.usosPorPoco || 1), ress: b.ressuspensao || null }; }
 const bcRegKey = (set, p, w) => (set ? set + ':' : '') + bcId(p, w);
-function bcOther(p, w, set) { const e = (store.get(BC_KEY) || {})[bcRegKey(set, p, w)]; return e && e.runId !== run.id ? e : null; }
+/* registro de uso dos poços de barcode neste navegador: cada poço guarda a lista de usos (rodada, data, amostra).
+   Serve para o autopreenchimento não escolher um poço sem volume e, quando o poço rende mais de um uso (NGSgo: 2), para saber se é o 1º uso (ressuspender) ou o 2º. */
+const bcUsesOf = e => !e ? [] : Array.isArray(e.uses) ? e.uses : [e];
+function bcPrior(p, w, set) { return bcUsesOf((store.get(BC_KEY) || {})[bcRegKey(set, p, w)]).filter(u => u.runId !== run.id); }
+function bcOther(p, w, set) { const l = bcPrior(p, w, set); return l.length ? l[l.length - 1] : null; }
 function syncBc(step) {
   const c = store.get(BC_KEY) || {}, B = bcState(step);
-  Object.keys(c).forEach(k => { if (c[k].runId === run.id) delete c[k]; });
-  B.items.forEach(i => { if (i.ok && !i.dup) c[bcRegKey(B.cfg.setId, i.plate, i.well)] = { runId: run.id, name: run.meta.name || 'rodada sem nome', date: run.meta.date, code: i.code }; });
+  Object.keys(c).forEach(k => { const l = bcUsesOf(c[k]).filter(u => u.runId !== run.id); if (l.length) c[k] = { uses: l }; else delete c[k]; });
+  B.items.forEach(i => { if (i.ok && !i.dup) { const k = bcRegKey(B.cfg.setId, i.plate, i.well), l = bcUsesOf(c[k]);
+    l.push({ runId: run.id, name: run.meta.name || 'rodada sem nome', date: run.meta.date, code: i.code }); c[k] = { uses: l }; } });
   store.set(BC_KEY, c);
 }
 function bcState(step) {
   const s = st(step.id), cfg = bcCfg(step), map = s.bc || {};
   const rows = plateItems(step).slice().sort((a, b) => a.dest - b.dest);
   const items = rows.map(r => { const key = rk(r), a = map[key] || {}, well = bcNorm(a.well), plate = a.plate || '';
-    return { ...r, key, plate, wellRaw: a.well || '', well, ok: !!(plate && well), edited: !!a.edited, other: plate && well ? bcOther(plate, well, cfg.setId) : null, seq: bcSeq(step, plate, well) }; });
+    const prior = plate && well ? bcPrior(plate, well, cfg.setId) : [];
+    return { ...r, key, plate, wellRaw: a.well || '', well, ok: !!(plate && well), edited: !!a.edited, other: prior.length ? prior[prior.length - 1] : null, prior: prior.length, useNo: prior.length + 1, exhausted: prior.length >= cfg.limit, seq: bcSeq(step, plate, well) }; });
   const count = {}; items.forEach(i => { if (i.ok) count[bcId(i.plate, i.well)] = (count[bcId(i.plate, i.well)] || 0) + 1; });
   items.forEach(i => { i.dup = i.ok && count[bcId(i.plate, i.well)] > 1; });
-  const issues = [], dups = items.filter(i => i.dup), empty = items.filter(i => !i.ok), other = items.filter(i => i.ok && i.other);
+  const issues = [], dups = items.filter(i => i.dup), empty = items.filter(i => !i.ok), other = items.filter(i => i.ok && i.other), spent = items.filter(i => i.ok && i.exhausted);
   if (dups.length) issues.push(['bad', `Barcode repetido em ${dups.length} poço(s): ${[...new Set(dups.map(i => bcId(i.plate, i.well)))].join(', ')}. Cada placa + poço de barcode só pode ir para um amplicon.`]);
   if (empty.length) issues.push([items.length === empty.length ? 'warn' : 'bad', `${empty.length} poço(s) sem barcode${empty.some(i => i.wellRaw) ? ' ou com poço inválido' : ''}.`]);
-  if (other.length) issues.push(['warn', `${other.length} barcode(s) já usado(s) em outra rodada neste navegador (${[...new Set(other.map(i => i.other.name))].join(', ')}). Confira se ainda há volume nesses poços.`]);
+  if (cfg.limit > 1) { if (spent.length) issues.push(['bad', `${spent.length} poço(s) de índice já usado(s) ${cfg.limit} vezes, sem volume: ${spent.map(i => bcId(i.plate, i.well)).join(', ')}. Escolha outros poços.`]); }
+  else if (other.length) issues.push(['warn', `${other.length} barcode(s) já usado(s) em outra rodada neste navegador (${[...new Set(other.map(i => i.other.name))].join(', ')}). Confira se ainda há volume nesses poços.`]);
   if (cfg.setId && !cfg.set) issues.push(['bad', `O conjunto de barcodes “${cfg.setId}” não foi encontrado em barcodes.json: as sequências não serão registradas.`]);
   else if (cfg.set) { const noSeq = items.filter(i => i.ok && !i.seq); if (noSeq.length) issues.push(['bad', `${noSeq.length} poço(s) com placa + poço sem sequência em barcodes.json: ${noSeq.map(i => bcId(i.plate, i.well)).join(', ')}.`]);
     const pc = {}; items.filter(i => i.seq && !i.dup).forEach(i => { const k = i.seq.index + '+' + i.seq.index2; (pc[k] ||= []).push(i); });
     const clash = Object.values(pc).filter(l => l.length > 1); if (clash.length) issues.push(['bad', `Mesmo par de índices (i7 + i5) em placas diferentes: ${clash.map(l => l.map(i => bcId(i.plate, i.well)).join(' = ')).join('; ')}.`]); }
   const plates = [...new Set(items.filter(i => i.ok).map(i => i.plate))].sort();
-  return { cfg, items, issues, plates, dups, empty, start: s.bcStart || { plate: cfg.plates[0], well: 'A1', skip: true } };
+  const fresh = items.filter(i => i.ok && !i.dup && i.prior === 0), reuse = items.filter(i => i.ok && !i.dup && i.prior > 0 && !i.exhausted);
+  return { cfg, items, issues, plates, dups, empty, spent, fresh, reuse, start: s.bcStart || { plate: cfg.plates[0], well: 'A1', skip: true } };
 }
 function bcAutofill(step, plate, well, skip) {
   const s = st(step.id), cfg = bcCfg(step), B = bcState(step);
   let pi = Math.max(0, cfg.plates.indexOf(plate)), wi = wellIdxName(bcNorm(well) || 'A1'), n = 0;
   s.bc = {};
   for (const it of B.items) {
-    while (pi < cfg.plates.length && skip && bcOther(cfg.plates[pi], wellName(wi), cfg.setId)) { if (++wi > 96) { wi = 1; pi++; } }
+    while (pi < cfg.plates.length && skip && bcPrior(cfg.plates[pi], wellName(wi), cfg.setId).length >= cfg.limit) { if (++wi > 96) { wi = 1; pi++; } }
     if (pi >= cfg.plates.length) break;
     s.bc[it.key] = { plate: cfg.plates[pi], well: wellName(wi) }; n++;
     if (++wi > 96) { wi = 1; pi++; }
@@ -1344,8 +1397,9 @@ function bcMini(B, plate) {
   const by = {}; B.items.filter(i => i.ok && i.plate === plate).forEach(i => (by[wellIdxName(i.well)] ||= []).push(i));
   let h = `<div class="bcplate"><div class="bcplate-h"><b>Placa ${esc(plate)}</b><span class="hint">${Object.keys(by).length} poço(s)</span></div><div class="mp"><span></span>${Array.from({ length: 12 }, (_, c) => `<span class="mh">${c + 1}</span>`).join('')}`;
   for (let r = 0; r < 8; r++) { h += `<span class="mh">${'ABCDEFGH'[r]}</span>`;
-    for (let c = 0; c < 12; c++) { const idx = c * 8 + r + 1, list = by[idx], w = wellName(idx), o = bcOther(plate, w, B.cfg.setId);
-      h += `<span class="d ${list ? 'on' : ''} ${list && list.length > 1 ? 'dupw' : ''} ${!list && o ? 'usedw' : ''}" style="--pc:var(--post)" title="${esc(plate + ' · ' + w + (list ? ' → ' + list.map(i => i.destWell + ' ' + i.code).join(', ') : o ? ' · usado em ' + o.name : ''))}"></span>`; } }
+    for (let c = 0; c < 12; c++) { const idx = c * 8 + r + 1, list = by[idx], w = wellName(idx), pr = bcPrior(plate, w, B.cfg.setId), o = pr[pr.length - 1];
+      const multi = B.cfg.limit > 1, cls = list ? (multi ? (pr.length ? 'on reusew' : 'on neww') : 'on') : (pr.length >= B.cfg.limit ? 'usedw' : multi && pr.length ? 'openw' : '');
+      h += `<span class="d ${cls} ${list && list.length > 1 ? 'dupw' : ''}" style="--pc:var(--post)" title="${esc(plate + ' · ' + w + (list ? ' → ' + list.map(i => i.destWell + ' ' + i.code).join(', ') + (multi ? (pr.length ? ' · 2º uso (já ressuspendido)' : ' · 1º uso: ressuspender') : '') : o ? ' · usado em ' + o.name + (multi ? ` (${pr.length}/${B.cfg.limit})` : '') : ''))}"></span>`; } }
   return h + '</div></div>';
 }
 function renderBarcode(step) {
@@ -1356,13 +1410,27 @@ function renderBarcode(step) {
   if (md) h += `<section data-sec="modo" class="panel"><div class="panel-h"><h3>Uso da placa de índices</h3><span class="hint">${B.items.length} amostra(s)${B.items.length % 96 === 0 && B.items.length ? ' · placa(s) inteira(s)' : ''}</span></div>
     <div class="seg" role="group" aria-label="Uso da placa de índices">${Object.entries(step.config.modos).map(([k, m]) => `<button data-act="bc-mode" data-k="${esc(k)}" aria-pressed="${k === md}">${esc(m.modeName || k)}<small>${fmtN(m.mixes[0]?.components.reduce((a, x) => a + x.vol, 0))} µL de mix por poço</small></button>`).join('')}</div>
     <p class="hint">${md === 'completa' ? `Placa completa: o mix vai em todos os poços da placa ${esc(cfg.name)} e ${fmtN(C.templateVol)} µL do eluído de cada amostra vão para o poço de índice indicado. Total ${fmtN(C.rxnVol)} µL.` : `Placa parcial: o mix vai só nos poços de índice indicados; depois ${fmtN(C.volumeIndice)} µL do índice ressuspendido vão para o poço do eluído de cada amostra. Total ${fmtN(C.rxnVol)} µL. Os poços restantes da placa ficam para outras rodadas.`}</p></section>`;
-  h += renderMix(step);
+  if (C.empty) { const pg = renderMix(step); const k = pg.indexOf('<section data-sec="programa"'); if (k >= 0) h += pg.slice(k); }   // sem mix comum (ex.: NGSgo): só o programa
+  else h += renderMix(step);
+  if (cfg.ress) { const R = cfg.ress, n = B.fresh.length, tot = roundTo(n * R.volume * (1 + (+R.excedentePercentual || 0) / 100), 2), byP = {};
+    B.fresh.forEach(i => (byP[i.plate] ||= []).push(i.well));
+    h += `<section data-sec="ressuspensao" class="panel"><div class="panel-h"><h3>Ressuspensão dos índices</h3><span class="hint">cada poço rende ${B.cfg.limit} usos de ${fmtN(cfg.vol)} µL</span></div>
+      <div class="kpis"><div class="kpi"><span class="label">Poços em 1º uso</span><span class="num">${n}</span></div>
+        <div class="kpi"><span class="label">Poços em 2º uso</span><span class="num">${B.reuse.length}</span></div>
+        <div class="kpi"><span class="label">${esc(R.reagente)} por poço novo</span><span class="num">${fmtN(R.volume)} <span class="u">µL</span></span></div>
+        <div class="kpi"><span class="label">Total a separar (+${fmtN(+R.excedentePercentual || 0)}%)</span><span class="num">${n ? fmtN(tot) : '0'} <span class="u">µL</span></span></div></div>
+      <div class="tbl"><table><thead><tr><th>Reagente</th><th class="r">Por poço<br><span class="u">µL</span></th><th class="r">Poços</th><th class="r">Total<br><span class="u">µL</span></th><th>Lote · validade</th></tr></thead><tbody>
+        <tr><td>${esc(R.reagente)}</td><td class="r num">${fmtN(R.volume)}</td><td class="r num">${n}</td><td class="r num"><b>${n ? fmtN(tot) : '—'}</b></td><td>${lotCell(step, 'r:' + R.reagente, R.reagente)}</td></tr></tbody></table></div>
+      ${n ? `<p class="hint">Poços em 1º uso: ${Object.entries(byP).map(([p, l]) => `<b>placa ${esc(p)}</b> ${l.map(esc).join(', ')}`).join(' · ')}.</p>` : '<p class="hint">Nenhum poço novo: todos os índices desta rodada já foram ressuspendidos em uma rodada anterior.</p>'}
+      ${B.reuse.length ? `<p class="hint">Poços em 2º uso (já têm índice ressuspendido, não recebem HiFi): ${B.reuse.map(i => esc(bcId(i.plate, i.well))).join(', ')}.</p>` : ''}
+      <div class="bcplates">${B.plates.map(p => bcMini(B, p)).join('')}</div>
+      <div class="legend"><span><i style="background:var(--post);border-color:var(--post)"></i>1º uso: ressuspender com ${fmtN(R.volume)} µL</span><span><i style="background:var(--pre);border-color:var(--pre)"></i>2º uso: só retirar ${fmtN(cfg.vol)} µL</span><span><i style="border-color:var(--pre)"></i>Aberto antes, não usado agora</span><span><i style="border-color:var(--warn);border-style:dashed"></i>Sem volume (${B.cfg.limit} usos)</span></div></section>`; }
   h += `<section data-sec="indices" class="panel"><div class="panel-h"><h3>${pre ? 'Índices por amostra' : 'Barcodes por amplicon'}</h3><span class="hint">${esc(cfg.set ? cfg.set.nome : cfg.name)} · ${pre ? 'índices secos na placa' : `${fmtN(cfg.vol)} <span class="u">µL</span> por poço`} · placas ${cfg.plates.map(esc).join(', ')}</span></div>
     <p class="hint">Informe a placa e o primeiro poço de barcode usados: o app associa os amplicons em sequência (por coluna: A1, B1 … H1, A2 …), passando para a próxima placa depois do H12. Depois, ajuste na tabela se precisar.</p>
     <div class="ctrls bcctl"><label class="field"><span class="label">Conjunto de barcodes</span><select id="bc-set">${BARCODES.map(c => `<option value="${esc(c.id)}" ${c.id === cfg.setId ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}<option value="" ${!cfg.setId ? 'selected' : ''}>Sem sequências (só placa + poço)</option></select></label>
       <label class="field"><span class="label">Placa de barcode inicial</span><select id="bc-plate">${cfg.plates.map(p => `<option ${p === S.plate ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
       <label class="field"><span class="label">Primeiro poço</span><input id="bc-well" class="num" value="${esc(S.well)}" maxlength="3" size="4" autocomplete="off"></label>
-      <label class="check"><input type="checkbox" id="bc-skip" ${S.skip !== false ? 'checked' : ''}>Pular barcodes já usados em outras rodadas</label>
+      <label class="check" title="Usa o registro deste navegador: poços já usados ${cfg.limit > 1 ? cfg.limit + ' vezes' : ''} em outras rodadas ficam de fora do autopreenchimento"><input type="checkbox" id="bc-skip" ${S.skip !== false ? 'checked' : ''}>${cfg.limit > 1 ? `Pular poços sem volume (já usados ${cfg.limit} vezes)` : 'Pular barcodes já usados em outras rodadas'}</label>
       <span class="row"><button class="btn primary" data-act="bc-fill">Autopreencher</button><button class="btn" data-act="bc-clear">Limpar</button></span></div>
     <div class="kpis"><div class="kpi"><span class="label">Amplicons</span><span class="num">${B.items.length}</span></div>
       <div class="kpi"><span class="label">Com barcode</span><span class="num">${B.items.filter(i => i.ok).length}</span></div>
@@ -1371,17 +1439,17 @@ function renderBarcode(step) {
     ${B.issues.length ? `<div class="banner ${bad ? 'bad' : 'warn'}"><ul class="issues">${B.issues.map(i => `<li>${chip([i[0], i[0] === 'bad' ? 'Resolver' : 'Conferir'])}<span>${esc(i[1])}</span></li>`).join('')}</ul></div>` : '<div class="banner ok"><span>Todos os amplicons têm barcode, sem repetição.</span></div>'}
     <div class="bcplates">${shown.map(p => bcMini(B, p)).join('')}</div>
     <div class="legend"><span><i style="background:var(--post);border-color:var(--post)"></i>Usado nesta rodada</span><span><i style="border-color:var(--warn);border-style:dashed"></i>Usado em outra rodada</span><span><i class="dupw"></i>Repetido</span></div>
-    <div class="tbl"><table><thead><tr><th>Poço</th><th>Amplicon</th><th>Tipo</th><th>Placa barcode</th><th>Poço barcode</th><th>Barcode</th>${cfg.set ? '<th>i7</th><th>i5</th>' : ''}<th></th></tr></thead><tbody>
-    ${B.items.map(i => `<tr class="${i.kind !== 'sample' ? 'ctl' : ''} ${i.dup ? 'dup' : ''}"><td><span class="well-tag">${i.destWell}</span></td><td class="mono">${esc(i.code)}</td><td>${chip(KIND[i.kind] || KIND.sample)}</td>
-      <td><select class="cell" id="bcp-${esc(slug(i.key))}" data-bcp="${esc(i.key)}" aria-label="Placa de barcode de ${esc(i.code)}"><option value="">—</option>${cfg.plates.map(p => `<option ${p === i.plate ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></td>
-      <td><input class="cell num" style="width:62px" id="bcw-${esc(slug(i.key))}" data-bcw="${esc(i.key)}" value="${esc(i.well || i.wellRaw)}" maxlength="3" aria-label="Poço de barcode de ${esc(i.code)}"></td>
+    <div class="tbl"><table><thead><tr><th>Poço</th><th>Amostra</th><th class="inp">Placa<br>${pre ? 'índice' : 'barcode'}</th><th class="inp">Poço<br>${pre ? 'índice' : 'barcode'}</th><th>${pre ? 'Índice' : 'Barcode'}</th>${cfg.set ? '<th>i7</th><th>i5</th>' : ''}<th></th><th>Tipo</th></tr></thead><tbody>
+    ${B.items.map(i => `<tr class="${i.kind !== 'sample' ? 'ctl' : ''} ${i.dup ? 'dup' : ''}"><td><span class="well-tag">${i.destWell}</span></td><td class="mono">${esc(i.code)}</td>
+      <td class="inp"><select class="cell" id="bcp-${esc(slug(i.key))}" data-bcp="${esc(i.key)}" aria-label="Placa de barcode de ${esc(i.code)}"><option value="">—</option>${cfg.plates.map(p => `<option ${p === i.plate ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></td>
+      <td class="inp"><input class="cell num" style="width:62px" id="bcw-${esc(slug(i.key))}" data-bcw="${esc(i.key)}" value="${esc(i.well || i.wellRaw)}" maxlength="3" aria-label="Poço de barcode de ${esc(i.code)}"></td>
       <td class="mono"><b>${i.ok ? bcId(i.plate, i.well) : '—'}</b>${i.seq ? `<br><small class="muted">nº ${i.seq.posicao}</small>` : ''}</td>
       ${cfg.set ? `<td class="mono seq">${i.seq ? `${esc(i.seq.I7_Index_ID)}<br><small>${esc(i.seq.index)}</small>` : '—'}</td><td class="mono seq">${i.seq ? `${esc(i.seq.I5_Index_ID)}<br><small>${esc(i.seq.index2)}</small>` : '—'}</td>` : ''}
-      <td>${i.dup ? chip(['bad', 'Repetido']) : !i.ok ? (i.wellRaw ? chip(['bad', 'Poço inválido']) : chip(['warn', 'Sem barcode'])) : i.other ? chip(['warn', 'Usado em ' + i.other.name]) : i.edited ? chip(['info', 'Editado']) : chip(['ok', 'OK'])}</td></tr>`).join('')}
+      <td>${i.dup ? chip(['bad', 'Repetido']) : !i.ok ? (i.wellRaw ? chip(['bad', 'Poço inválido']) : chip(['warn', 'Sem barcode'])) : cfg.limit > 1 && i.ok ? (i.exhausted ? chip(['bad', 'Sem volume']) : i.prior ? chip(['info', `${i.useNo}º uso`]) : chip(['ok', '1º uso: ressuspender'])) : i.other ? chip(['warn', 'Usado em ' + i.other.name]) : i.edited ? chip(['info', 'Editado']) : chip(['ok', 'OK'])}</td><td>${chip(KIND[i.kind] || KIND.sample)}</td></tr>`).join('')}
     </tbody></table></div>
     <p class="hint">A associação amplicon → barcode (placa, poço e sequências i7/i5) segue para as próximas etapas, para o CSV e para o registro final da biblioteca. O registro de barcodes já usados fica neste navegador.</p></section>`;
   const mixPer = mmState(step).mixes[0]?.perRx;
-  const bcVol = pre ? (md === 'parcial' ? C.volumeIndice : C.templateVol) : cfg.vol;
+  const bcVol = pre && md ? (md === 'parcial' ? C.volumeIndice : C.templateVol) : cfg.vol;
   return h + trackPanel(step, B.items, (w, ph) => `<span class="lc">${esc(w.code.split('_')[0].slice(-4))}</span>${ph === 'bc' ? `<span class="qv">${w.ok ? bcId(w.plate, w.well) : '—'}</span><span class="qd">${fmtN(bcVol)} µL</span>` : `<span class="sid">${pre && w.ok ? 'índice ' + bcId(w.plate, w.well) : esc(w.code)}</span><span class="qd">${fmtN(mixPer)} µL de mix</span>`}`, 'Execução por poço');
 }
 /* ---------- pós-PCR: Qubit HS de todas as bibliotecas e pool equimolar ---------- */
@@ -1471,8 +1539,8 @@ function renderPoolEq(step) {
     <p class="hint">Volume calculado = volume mínimo do pool ÷ número de bibliotecas, arredondado para cima e limitado entre ${fmtN(cfg.vmin)} e ${fmtN(cfg.vmax)} µL. Pode aumentar à mão para ter sobra do pool.</p>
     ${S.issues.length ? `<div class="banner ${bad ? 'bad' : 'warn'}"><ul class="issues">${S.issues.map(i => `<li>${chip([i[0], i[0] === 'bad' ? 'Resolver' : 'Conferir'])}<span>${esc(i[1])}</span></li>`).join('')}</ul></div>` : P.ok ? `<div class="banner ok"><span>Pool de ${fmtN(roundTo(P.finalVol, 2))} µL: ${fmtN(S.eq.v)} µL de cada uma das ${S.eq.n} bibliotecas.</span></div>` : ''}
     ${trackPanel(step, trackItems(step), w => `<span class="lc">${esc(w.barcode || w.code.split('_')[0].slice(-4))}</span><span class="qv">${fmtN(w.vol)}</span><span class="qd">µL</span>`, 'Volume de cada biblioteca para o pool · execução por poço')}
-    <div class="tbl"><table><thead><tr><th>No pool</th><th>Poço</th><th>Amostra</th><th>Índice</th><th>Tipo</th><th class="r">Volume <span class="u">µL</span></th></tr></thead><tbody>
-    ${P.rows.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''} ${r.inPool ? '' : 'off'}"><td><input type="checkbox" id="pin-${esc(slug(r.key))}" data-act="p-in" data-k="${esc(r.key)}" ${r.inPool ? 'checked' : ''} aria-label="${esc(r.code)} no pool"></td><td><span class="well-tag">${r.destWell}</span></td><td class="mono">${esc(r.code)}</td><td class="mono">${esc(r.barcode || '—')}</td><td>${chip(KIND[r.kind] || KIND.sample)}</td><td class="r num"><b>${r.vol != null ? fmtN(r.vol) : '—'}</b></td></tr>`).join('')}
+    <div class="tbl"><table><thead><tr><th class="inp">No<br>pool</th><th>Poço</th><th>Amostra</th><th class="r">Volume<br><span class="u">µL</span></th><th>Índice</th><th>Tipo</th></tr></thead><tbody>
+    ${P.rows.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''} ${r.inPool ? '' : 'off'}"><td class="inp"><input type="checkbox" id="pin-${esc(slug(r.key))}" data-act="p-in" data-k="${esc(r.key)}" ${r.inPool ? 'checked' : ''} aria-label="${esc(r.code)} no pool"></td><td><span class="well-tag">${r.destWell}</span></td><td class="mono">${esc(r.code)}</td><td class="r num"><b>${r.vol != null ? fmtN(r.vol) : '—'}</b></td><td class="mono">${esc(r.barcode || '—')}</td><td>${chip(KIND[r.kind] || KIND.sample)}</td></tr>`).join('')}
     </tbody></table></div></section>`;
 }
 function poolState(step) {
@@ -1549,9 +1617,9 @@ function renderPool(step) {
       <div class="kpi"><span class="label">Conc. esperada</span><span class="num">${P.conc != null ? fmtN(roundTo(P.conc, 2)) : '—'} <span class="u">ng/µL</span></span></div></div>
     ${S.issues.length ? `<div class="banner ${bad ? 'bad' : 'warn'}"><ul class="issues">${S.issues.map(i => `<li>${chip([i[0], i[0] === 'bad' ? 'Resolver' : 'Conferir'])}<span>${esc(i[1])}</span></li>`).join('')}</ul></div>` : (P.rows.some(r => r.vol != null) ? `<div class="banner ok"><span>Pool com ${fmtN(roundTo(P.finalVol, 1))} µL e ${fmtN(roundTo(P.conc, 2))} ng/µL.</span></div>` : '')}
     ${trackPanel(step, trackItems(step), w => `<span class="lc">${esc(w.barcode || w.code.split('_')[0].slice(-4))}</span><span class="qv">${fmtN(w.vol)}</span><span class="qd">${w.predil ? 'pré-diluir 1:' + w.predil : 'µL'}</span>`, 'Volume de cada biblioteca para o tubo · execução por poço')}
-    <div class="tbl"><table><thead><tr><th>No pool</th><th>Poço</th><th>Amostra</th><th>Barcode</th><th>Tipo</th><th class="r">Qubit HS <span class="u">ng/µL</span></th><th class="r">Volume <span class="u">µL</span></th><th class="r">Massa ng</th><th class="r">Massa rel.</th><th>Status</th></tr></thead><tbody>
-    ${P.rows.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''} ${r.inPool ? '' : 'off'}"><td><input type="checkbox" id="pin-${esc(slug(r.key))}" data-act="p-in" data-k="${esc(r.key)}" ${r.inPool ? 'checked' : ''} aria-label="${esc(r.code)} no pool"></td><td><span class="well-tag">${r.destWell}</span></td><td class="mono">${esc(r.code)}</td><td class="mono">${esc(r.barcode || '—')}</td><td>${chip(KIND[r.kind] || KIND.sample)}</td>
-      <td class="r num">${r.qhs != null ? fmt(r.qhs, 2) : '—'}</td><td class="r num"><b>${r.vol != null ? fmtN(r.vol) + (r.predil ? ` <small>(1:${r.predil})</small>` : '') : '—'}</b></td><td class="r num">${r.mass != null ? fmtN(roundTo(r.mass, 1)) : '—'}</td><td class="r num">${r.repr != null ? Math.round(r.repr * 100) + '%' : '—'}</td><td>${chip(r.status)}</td></tr>`).join('')}
+    <div class="tbl"><table><thead><tr><th class="inp">No<br>pool</th><th>Poço</th><th>Amostra</th><th class="r">Volume<br><span class="u">µL</span></th><th class="r">Qubit HS<br><span class="u">ng/µL</span></th><th class="r">Massa<br><span class="u">ng</span></th><th class="r">Massa<br>rel.</th><th>Status</th><th>Barcode</th><th>Tipo</th></tr></thead><tbody>
+    ${P.rows.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''} ${r.inPool ? '' : 'off'}"><td class="inp"><input type="checkbox" id="pin-${esc(slug(r.key))}" data-act="p-in" data-k="${esc(r.key)}" ${r.inPool ? 'checked' : ''} aria-label="${esc(r.code)} no pool"></td><td><span class="well-tag">${r.destWell}</span></td><td class="mono">${esc(r.code)}</td>
+      <td class="r num"><b>${r.vol != null ? fmtN(r.vol) + (r.predil ? ` <small>(1:${r.predil})</small>` : '') : '—'}</b></td><td class="r num">${r.qhs != null ? fmt(r.qhs, 2) : '—'}</td><td class="r num">${r.mass != null ? fmtN(roundTo(r.mass, 1)) : '—'}</td><td class="r num">${r.repr != null ? Math.round(r.repr * 100) + '%' : '—'}</td><td>${chip(r.status)}</td><td class="mono">${esc(r.barcode || '—')}</td><td>${chip(KIND[r.kind] || KIND.sample)}</td></tr>`).join('')}
     </tbody></table></div></section>`;
   return h;
 }
@@ -1596,17 +1664,17 @@ function libraryRecord() {
   const mapK = (list, f) => Object.fromEntries((list || []).map(i => [i.key, f(i)]));
   const qm = mapK(QS?.items, i => i), bm = mapK(B?.items, i => i), pm = mapK(PS?.P.rows, i => i);
   return { schema: 'bancada-ngs/biblioteca', version: 1, generatedAt: new Date().toISOString(),
-    protocol: { id: P.id, name: P.name, version: P.version || '' }, round: { name: run.meta.name, operator: run.meta.operator, date: run.meta.date },
+    protocol: { id: P.id, name: P.name, version: P.version || '', sampleSheet: P.kit.sampleSheet || null }, round: { name: run.meta.name, operator: run.meta.operator, date: run.meta.date },
     batches: (h ? st(h.id).pkgs || [] : []).map(p => ({ batch: p.pkg.run?.batch, generatedAt: p.pkg.generatedAt, wells: (p.pkg.plate?.wells || []).length })),
     pool: PS ? (PS.cfg.modo === 'volumeIgual' ? { mode: 'equal-volume', volPerLibrary: PS.eq.v, libraries: PS.eq.n, sumVol: rnd(PS.P.sumV), diluentVol: PS.P.te, finalVol: rnd(PS.P.finalVol), transferredToCleanup: PS.vars.volumeTransferir }
       : { mode: 'equimolar', reference: PS.cfg.ref, referenceConc: rnd(PS.ref), maxVol: PS.cfg.vmax, sumVol: rnd(PS.P.sumV), lowTE: PS.P.te, finalVol: rnd(PS.P.finalVol), expectedConc: rnd(PS.P.conc) }) : null,
     lotSheets: { pre: (h ? st(h.id).pkgs || [] : []).map(p => ({ batch: p.pkg.run?.batch, ...(p.pkg.lotSheet || {}) })), pos: fichaExport() },
-    finalPool: F ? { conc: F.conc, sizeBp: F.bp || null, nMFactor: F.fator || null, nM: rnd(F.nM) } : null,
+    finalPool: F ? { conc: F.conc, sizeBp: F.bp || null, nMFactor: F.fator || null, nM: rnd(F.nM), date: st(fq.id).fqAt || run.meta.date } : null,
     reagents: steps.flatMap(x => stepReagents(x).length ? lotStatus(x).list.map(l => ({ step: x.id, ...l })) : []),
     wells: (h ? pkgState(h)?.rows || [] : []).map(r => { const k = rk(r), qq = qm[k], b = bm[k], p = pm[k];
       return { well: r.destWell, code: r.code, il: r.id, type: r.kind, source: { batch: r.srcBatch, well: r.srcWell },
         dnaConc: r.stockConc ?? null, dnaRatio260280: r.ratio260280 ?? null, ampliconQubit: qq?.qubit ?? null, normalization: qq ? { base: qq.base === 'medido' ? 'calculado' : qq.base, ampliconVol: qq.vAmp, diluentVol: qq.vDil } : null,
-        barcode: b && b.ok ? { plate: b.plate, well: b.well, id: bcId(b.plate, b.well), set: B.cfg.setId, ...(b.seq ? bcIndexOf(b.seq) : {}) } : null,
+        barcode: b && b.ok ? { plate: b.plate, well: b.well, id: bcId(b.plate, b.well), set: B.cfg.setId, use: b.useNo, ...(b.seq ? bcIndexOf(b.seq) : {}) } : null,
         library: p ? { qubitHS: p.qhs, inPool: p.inPool, poolVol: p.vol, predilution: p.predil || null, relMass: p.repr != null ? rnd(p.repr) : null } : null }; }),
     steps: steps.map(x => ({ id: x.id, name: x.name, done: checkCount(x), total: procItems(x).length })) };
 }
@@ -1684,7 +1752,7 @@ async function writeAuto() {
 }
 async function pickAuto() {
   if (!window.showSaveFilePicker) { toast('Este navegador não permite salvar automaticamente em arquivo (use Chrome ou Edge)'); return; }
-  try { AUTO.handle = await window.showSaveFilePicker({ suggestedName: `${slug(run.meta.name) || 'corrida'}_${MODULE === 'pos' ? 'pos-pcr' : 'pre-pcr'}.json`, types: [{ description: 'Corrida Bancada NGS', accept: { 'application/json': ['.json'] } }] });
+  try { AUTO.handle = await window.showSaveFilePicker({ suggestedName: `${slug(run.meta.name) || 'corrida'}_${MOD_INFO.file}.json`, types: [{ description: 'Corrida Bancada NGS', accept: { 'application/json': ['.json'] } }] });
     AUTO.name = AUTO.handle.name; AUTO.err = null; await writeAuto(); runsDialog(); toast('Salvamento automático em arquivo ligado'); }
   catch (e) { if (e.name !== 'AbortError') toast('Não foi possível escolher o arquivo: ' + (e.message || e.name)); }
 }
@@ -1741,9 +1809,11 @@ function fichaFor(step, name) {   // qual item da ficha cobre este reagente dest
 }
 function fichaStatus() {
   const v = fichaVals(), out = { missing: 0, expired: 0, soon: 0, filled: 0, list: [] };
-  fichaItems().forEach(i => { const x = v[i.id] || {}, ok = x.lot && x.expiry;
-    if (!ok) out.missing++; else { out.filled++; const e = expiryState(x.expiry, run.meta.date); if (e[0] === 'bad') out.expired++; else if (e[0] === 'warn') out.soon++; }
-    out.list.push({ item: i.id, name: i.nome, kind: i.tipo || 'Lote', lot: x.lot || null, expiry: x.expiry || null }); });
+  fichaItems().forEach(i => { const x = v[i.id] || {}, f = fieldsOf(i), ok = x.lot && (!f.includes('validade') || x.expiry) && (!f.includes('diluicao') || x.dilution) && (!(i.modelos || []).length || x.model);
+    if (!ok) out.missing++; else { out.filled++; const e = x.expiry ? expiryState(x.expiry, run.meta.date) : ['ok'];
+      const old = x.dilution && i.validadeDiluicaoDias && (new Date(run.meta.date + 'T12:00') - new Date(x.dilution + 'T12:00')) / 864e5 > i.validadeDiluicaoDias;
+      if (e[0] === 'bad') out.expired++; else if (e[0] === 'warn' || old) out.soon++; }
+    out.list.push({ item: i.id, code: itemCode(i), name: i.nome, kind: i.tipo || 'Lote', model: x.model || null, lot: x.lot || null, expiry: x.expiry || null, dilution: x.dilution || null }); });
   return out;
 }
 const fichaExport = () => fichaStep() ? { module: MODULE, kit: proto().id, operator: run.meta.operator || null, items: fichaStatus().list } : null;
@@ -1754,23 +1824,33 @@ function renderFicha(step) {
     <p class="hint">Escolha o protocolo (kit) para começar. A ficha de lotes e as etapas seguintes dependem dele.</p>
     <label class="field" style="max-width:420px"><span class="label">Protocolo</span><select id="g-proto"><option value="" selected disabled>— selecione o protocolo —</option>${protocols.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label></section>`;
   const F = fichaStatus(), v = fichaVals(), last = (store.get(FICHA_LAST) || {})[fichaKey()], op = run.meta.operator;
-  if (!fichaItems().length) return `<section class="panel"><div class="empty"><strong>Kit sem ficha de lotes para este módulo</strong><span>Defina os itens em <span class="mono">kits.json → fichaLotes.${MODULE === 'pos' ? 'pos' : 'pre'}</span>.</span></div></section>`;
+  if (!fichaItems().length) return `<section class="panel"><div class="empty"><strong>Kit sem ficha de lotes para este módulo</strong><span>Defina os itens em <span class="mono">kits.json → fichaLotes.${MODULE}</span>.</span></div></section>`;
   const sug = i => { const nk = normName(i.nome); return reg.reagents.filter(r => normName(r.name) === nk || normName(r.name).includes(nk) || nk.includes(normName(r.name))); };
-  let h = `<section class="panel"><div class="panel-h"><h3>Ficha da corrida</h3><span class="hint">${esc(proto().name)} · ${MODULE === 'pos' ? 'pós-PCR' : 'pré-PCR'} · corrida de ${isoToBR(run.meta.date)}</span></div>
-    <p class="hint">Preencha aqui ou pela planilha: baixe o modelo, preencha no Excel e carregue o arquivo. Os lotes valem para todas as etapas deste módulo.</p>
-    <div class="row"><button class="btn" data-act="ficha-tpl">Baixar modelo da planilha (.xlsx)</button><label class="btn">Carregar planilha preenchida<input type="file" id="f-ficha" accept=".xlsx,.csv,.txt" hidden></label>
+  let h = `<section class="panel"><div class="panel-h"><h3>Ficha da corrida</h3><span class="hint">${esc(proto().name)} · ${MOD_INFO.label} · corrida de ${isoToBR(run.meta.date)}</span></div>
+    <p class="hint">Escolha cada lote na lista da <b>planilha de lotes do laboratório</b> (um arquivo único com todos os reagentes rastreados, de todos os kits e módulos) ou digite. Os lotes valem para todas as etapas deste módulo.</p>
+    ${(() => { const S = stockData(); return S ? `<p class="hint">Planilha de lotes carregada: <b>${esc(S.file)}</b> · ${S.rows.length} lote(s) · ${esc(S.at)}. Ela fica guardada neste navegador e serve aos três módulos.</p>` : '<div class="banner warn"><span>Nenhuma planilha de lotes carregada neste navegador. Baixe o modelo, preencha os lotes disponíveis no Excel e carregue o arquivo.</span></div>'; })()}
+    <div class="row"><button class="btn" data-act="ficha-tpl">Baixar planilha de lotes (modelo com todos os reagentes)</button><label class="btn">Carregar planilha de lotes<input type="file" id="f-ficha" accept=".xlsx,.csv,.txt" hidden></label>
       ${last ? `<button class="btn" data-act="ficha-last" title="Preenchida em ${esc(last.at)}">Repetir os lotes da última corrida</button>` : ''}<button class="btn ghost" data-act="ficha-clear">Limpar ficha</button></div>
     <div class="ctrls"><label class="field"><span class="label">Operador</span><input id="ficha-op" list="dl-ops" value="${esc(op || '')}" placeholder="nome do operador" autocomplete="off" style="width:240px"></label>
       <label class="field"><span class="label">Data da corrida</span><input id="ficha-date" data-bind="meta.dateBR" value="${isoToBR(run.meta.date)}" placeholder="dd/mm/aaaa" inputmode="numeric" maxlength="10" style="width:118px"></label></div>
-    <div class="tbl"><table><thead><tr><th>Item</th><th>Lote / batch</th><th>Validade</th><th></th><th>Cobre</th></tr></thead><tbody>
-    ${fichaItems().map(i => { const x = v[i.id] || {}, list = sug(i);
-      return `<tr><td><b>${esc(i.nome)}</b></td>
-        <td><input class="cell" id="fl-${esc(i.id)}" data-ficha="${esc(i.id)}" data-f="lot" style="width:170px" value="${esc(x.lot || '')}" placeholder="${esc(i.tipo || 'Lote')}" list="dl-${esc(i.id)}" autocomplete="off">
+    ${(() => { const hasM = fichaItems().some(i => (i.modelos || []).length), hasD = fichaItems().some(i => fieldsOf(i).includes('diluicao')), hasS = fichaItems().some(i => stockFor(i).length); return `
+    <div class="tbl"><table><thead><tr><th>Item</th>${hasS ? '<th class="inp">Planilha<br>de lotes</th>' : ''}${hasM ? '<th class="inp">Modelo</th>' : ''}<th class="inp">Lote /<br>batch</th><th class="inp">Validade</th>${hasD ? '<th class="inp">Data de<br>diluição</th>' : ''}<th></th><th>Cobre</th></tr></thead><tbody>
+    ${fichaItems().map(i => { const x = v[i.id] || {}, list = sug(i), opts = stockFor(i), f = fieldsOf(i);
+      const pick = opts.findIndex(r => r.lot === x.lot && (!r.model || matchModel(i, r.model) === x.model));
+      return `<tr><td><b>${esc(i.nome)}</b><br><small class="mono muted">${esc(itemCode(i))}</small></td>
+        ${hasS ? `<td class="inp">${opts.length ? `<select class="cell" id="fs-${esc(i.id)}" data-stockpick="${esc(i.id)}" style="max-width:320px"><option value="">${opts.length} lote(s) — escolher</option>${opts.map((r, k) => { const e = r.expiry ? expiryState(r.expiry, run.meta.date) : null;
+          return `<option value="${k}" ${k === pick ? 'selected' : ''}>${esc(r.lot)}${r.model ? ' · ' + esc(r.model) : ''}${r.expiry ? ' · val. ' + isoToBR(r.expiry) : ''}${r.dilution ? ' · dil. ' + isoToBR(r.dilution) : ''}${e && e[0] === 'bad' ? ' (vencido)' : ''}</option>`; }).join('')}</select>` : '<span class="muted">—</span>'}</td>` : ''}
+        ${hasM ? `<td class="inp">${(i.modelos || []).length ? `<select class="cell" id="fm-${esc(i.id)}" data-ficha="${esc(i.id)}" data-f="model"><option value="">—</option>${i.modelos.map(m => `<option ${m === x.model ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>` : '<span class="muted">—</span>'}</td>` : ''}
+        <td class="inp"><input class="cell" id="fl-${esc(i.id)}" data-ficha="${esc(i.id)}" data-f="lot" style="width:170px" value="${esc(x.lot || '')}" placeholder="${esc(i.tipo || 'Lote')}" list="dl-${esc(i.id)}" autocomplete="off">
           <datalist id="dl-${esc(i.id)}">${[...lotsUsed(i.id).map(r => ({ lot: r.lot, expiry: r.expiry, name: 'usado antes' })), ...list.filter(r => !lotsUsed(i.id).some(u => u.lot === r.lot))].map(r => `<option value="${esc(r.lot)}">${esc(r.name)} · val. ${isoToBR(r.expiry)}</option>`).join('')}</datalist></td>
-        <td><input class="cell num" id="fv-${esc(i.id)}" data-ficha="${esc(i.id)}" data-f="exp" style="width:118px" value="${esc(isoToBR(x.expiry || ''))}" placeholder="dd/mm/aaaa" maxlength="10"></td>
-        <td>${x.lot && x.expiry ? chip(expiryState(x.expiry, run.meta.date)) : chip(['warn', 'Pendente'])}</td>
-        <td class="muted">${esc(i.cobre || [...(i.reagentes || []), ...(i.etapas || []).map(e => stepById(e)?.name || e)].join(', '))}</td></tr>`; }).join('')}
-    </tbody></table></div>
+        <td class="inp"><input class="cell num" id="fv-${esc(i.id)}" data-ficha="${esc(i.id)}" data-f="exp" style="width:118px" value="${esc(isoToBR(x.expiry || ''))}" placeholder="${f.includes('validade') ? 'dd/mm/aaaa' : 'opcional'}" maxlength="10"></td>
+        ${hasD ? `<td class="inp">${f.includes('diluicao') ? `<input class="cell num" id="fd-${esc(i.id)}" data-ficha="${esc(i.id)}" data-f="dil" style="width:118px" value="${esc(isoToBR(x.dilution || ''))}" placeholder="dd/mm/aaaa" maxlength="10">` : '<span class="muted">—</span>'}</td>` : ''}
+        <td style="white-space:normal;min-width:120px">${(() => { const ok = x.lot && (!f.includes('validade') || x.expiry) && (!f.includes('diluicao') || x.dilution) && (!(i.modelos || []).length || x.model);
+          if (!ok) return chip(['warn', 'Pendente']); const e = x.expiry ? expiryState(x.expiry, run.meta.date) : ['ok', 'OK'];
+          const age = x.dilution ? Math.round((new Date(run.meta.date + 'T12:00') - new Date(x.dilution + 'T12:00')) / 864e5) : null;
+          return chip(e) + (age != null && i.validadeDiluicaoDias ? '<br>' + chip(age > i.validadeDiluicaoDias ? ['warn', `Diluído há ${age} d`] : ['ok', `Diluído há ${age} d`]) : ''); })()}</td>
+        <td class="muted" style="white-space:normal;min-width:160px">${esc(i.cobre || [...(i.reagentes || []), ...(i.etapas || []).map(e => stepById(e)?.name || e)].join(', '))}</td></tr>`; }).join('')}
+    </tbody></table></div>`; })()}
     ${F.expired ? `<div class="banner bad"><span>${F.expired} item(ns) com validade <b>vencida</b> na data da corrida (${isoToBR(run.meta.date)}).</span></div>` : F.missing ? `<div class="banner warn"><span>Faltam ${F.missing} item(ns) da ficha.</span></div>`
       : F.soon ? `<div class="banner warn"><span>${F.soon} item(ns) vence(m) em até 30 dias.</span></div>` : '<div class="banner ok"><span>Ficha completa e dentro da validade.</span></div>'}
     ${st(step.id).fichaFrom ? `<p class="hint">Última importação: ${esc(st(step.id).fichaFrom)}</p>` : ''}</section>`;
@@ -1820,8 +1900,331 @@ async function fichaImport(file) {
     else { let text; try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder('windows-1252').decode(buf); }
       const sep = (text.match(/;/g) || []).length >= (text.match(/,/g) || []).length ? ';' : text.includes('\t') ? '\t' : ',';
       table = text.replace(/^﻿/, '').split(/\r?\n/).map(l => l.split(sep).map(c => c.replace(/^"|"$/g, '').trim())); }
-    fichaApply(table, file.name);
+    if (!stockApply(table, file.name)) fichaApply(table, file.name);
   } catch (e) { console.error(e); toast('Não foi possível ler a planilha: ' + e.message); }
+}
+/* ---------- planilha de lotes do laboratório: um único arquivo com todos os reagentes rastreados (todos os kits e módulos) ----------
+   Cada linha é um lote disponível: código do item (codigo em kits.json), modelo, lote, validade e, quando houver, data de diluição.
+   Fica guardada neste navegador e vale para os três módulos; na ficha de cada corrida, o técnico escolhe o lote numa lista. */
+const STOCK_KEY = 'bancadaNGS.planilhaLotes.v1';
+const stockData = () => store.get(STOCK_KEY) || null;
+const itemCode = (i, kitId) => i.codigo || `${kitId || proto().kit.id}/${i.id}`;
+const fieldsOf = i => i.campos || ['lote', 'validade'];
+function trackedItems() {   // todos os itens rastreados de todos os kits e equipamentos (modelo da planilha)
+  const out = [], seen = new Set(), lab = { pre: 'pré-PCR', pos: 'pós-PCR', seq: 'carga no MiSeq' };
+  [...KITS, ...EQUIP].forEach(k => Object.entries(k.fichaLotes || {}).forEach(([m, l]) => (l || []).forEach(i => {
+    const c = itemCode(i, k.id); if (seen.has(c)) return; seen.add(c);
+    out.push({ code: c, name: i.nome, where: `${k.nome} · ${lab[m] || m}`, modelos: i.modelos || [], campos: fieldsOf(i) }); })));
+  return out;
+}
+const stockFor = i => (stockData()?.rows || []).filter(r => r.code === itemCode(i));
+const matchModel = (i, m) => { if (!m) return ''; const n = normName(m); return (i.modelos || []).find(x => normName(x) === n) || (i.modelos || []).find(x => normName(x).includes(n) || n.includes(normName(x))) || m; };
+function applyStock(i, r) { const x = (fichaVals()[i.id] ||= {}); x.lot = r.lot; x.expiry = r.expiry || null; x.model = r.model ? matchModel(i, r.model) : x.model; x.dilution = r.dilution || null; x.fromStock = true; }
+function stockAutofill() {   // itens vazios da ficha com um único lote dentro da validade na planilha: preenche sozinho
+  if (!fichaStep()) return 0; let n = 0;
+  fichaItems().forEach(i => { if (fichaVals()[i.id]?.lot) return;
+    const ok = stockFor(i).filter(r => !r.expiry || expiryState(r.expiry, run.meta.date)[0] !== 'bad');
+    if (ok.length === 1) { applyStock(i, ok[0]); n++; } });
+  return n;
+}
+const STOCK_HEAD = ['codigo', 'Reagente', 'Kit · módulo', 'Modelo', 'Lote / batch', 'Validade', 'Data de diluição', 'Observação'];
+function stockRows() {
+  const rows = stockData()?.rows || [];
+  return trackedItems().flatMap(it => { const ex = rows.filter(r => r.code === it.code);
+    const note = [it.modelos.length ? 'Modelos: ' + it.modelos.join(' | ') : '', it.campos.includes('diluicao') ? 'Data de diluição obrigatória' : '', !it.campos.includes('validade') ? 'Validade opcional' : ''].filter(Boolean).join(' · ');
+    return (ex.length ? ex : [{}]).map(r => [it.code, it.name, it.where, r.model || '', r.lot || '', isoToBR(r.expiry || ''), isoToBR(r.dilution || ''), r.note || note]); })
+    .concat(rows.filter(r => !trackedItems().some(t => t.code === r.code)).map(r => [r.code, r.name || '', '(código fora do kits.json)', r.model || '', r.lot, isoToBR(r.expiry || ''), isoToBR(r.dilution || ''), r.note || '']));
+}
+function stockTemplate() {
+  const rows = [[{ v: 'Planilha de lotes do laboratório · Bancada NGS', s: 1 }],
+    [{ v: 'Uma linha por lote disponível. Para ter mais de um lote do mesmo reagente, copie a linha (mantendo o código) e troque o lote. Datas em dd/mm/aaaa. Carregue o arquivo em qualquer módulo: Ficha da corrida → Carregar planilha de lotes.', s: 3 }], [],
+    STOCK_HEAD.map(v => ({ v, s: 1 })), ...stockRows().map(r => r.map((v, k) => ({ v, s: k === 0 || k === 2 || k === 7 ? 3 : k === 1 ? 0 : 2 })))];
+  return xlsxWrite('Lotes', rows, [{ w: 26 }, { w: 44 }, { w: 34 }, { w: 14 }, { w: 18 }, { w: 13 }, { w: 15 }, { w: 40 }]);
+}
+const stockCsv = () => '\uFEFF' + [STOCK_HEAD, ...stockRows()].map(r => r.map(x => String(x ?? '').replace(/;/g, ',')).join(';')).join('\r\n') + '\r\n';
+function stockApply(table, fileName) {   // devolve false se a tabela não for a planilha de lotes
+  const hi = table.findIndex(r => normName(r?.[0]) === 'codigo'); if (hi < 0) return false;
+  const H = table[hi].map(normName), col = k => H.findIndex(h => h.startsWith(k));
+  const cN = col('reagente'), cM = col('modelo'), cL = col('lote'), cV = col('validade'), cD = col('data de diluicao'), cO = col('observacao');
+  const known = new Set(trackedItems().map(i => i.code)), rows = [], bad = [], unknown = new Set();
+  const txt = v => String(v ?? '').trim(), date = v => txt(v) ? cellDate(v) : null;
+  table.slice(hi + 1).forEach(r => { const code = txt(r[0]), lot = txt(r[cL]); if (!code || !lot) return;
+    const ex = date(r[cV]), di = cD >= 0 ? date(r[cD]) : null;
+    if (txt(r[cV]) && !ex) bad.push(`${lot}: validade “${txt(r[cV])}”`); if (cD >= 0 && txt(r[cD]) && !di) bad.push(`${lot}: diluição “${txt(r[cD])}”`);
+    if (!known.has(code)) unknown.add(code);
+    rows.push({ code, name: txt(r[cN]), model: cM >= 0 ? txt(r[cM]) : '', lot, expiry: ex, dilution: di, note: cO >= 0 ? txt(r[cO]) : '' }); });
+  store.set(STOCK_KEY, { file: fileName, at: stamp(), rows });
+  const n = stockAutofill(); fichaRemember(); save(); render();
+  toast(`${rows.length} lote(s) lidos da planilha${n ? `; ${n} item(ns) da ficha preenchido(s)` : ''}${unknown.size ? `; código(s) desconhecido(s): ${[...unknown].join(', ')}` : ''}${bad.length ? `; confira: ${bad.join('; ')}` : ''}`);
+  return true;
+}
+
+/* ============ módulo 03: carga no sequenciador MiSeq ============
+   Entrada: registros de biblioteca do pós-PCR (.json, schema bancada-ngs/biblioteca), um ou mais.
+   Saída: diluições (4 nM, NaOH 0,2 N, desnaturação, PhiX e diluição final), sample sheet (.csv no formato GenDx) e registro da corrida. */
+const seqStep = t => proto().steps.find(x => x.type === t);
+function seqLibs() { const L = seqStep('libs'); return L ? (st(L.id).libs ||= []) : []; }
+const seqCfg = t => seqStep(t)?.config || {};
+const seqOv = t => (seqStep(t) ? st(seqStep(t).id).overrides : {});
+const hamming = (a, b) => { if (!a || !b || a.length !== b.length) return 99; let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d; };
+const seqKitOf = id => KITS.find(k => k.id === id) || null;
+function seqAutoName() {   // nome da corrida (Experiment Name): bateria + sufixo do kit; várias bibliotecas, unidas por "_"
+  const l = seqLibs(); if (!l.length) return '';
+  return [...new Set(l.map(x => x.sufixo ? `${x.batchName}-${x.sufixo}` : x.batchName))].join('_');
+}
+function libFromRecord(o, fileName) {
+  if (o?.schema !== 'bancada-ngs/biblioteca') throw new Error('não é um registro de biblioteca do pós-PCR (bancada-ngs/biblioteca)');
+  const kit = seqKitOf(o.protocol?.id), ss = o.protocol?.sampleSheet || kit?.sampleSheet || {};
+  const all = o.wells || [], wells = all.filter(w => !w.library || w.library.inPool !== false);
+  const batches = [...new Set(wells.map(w => w.source?.batch).filter(Boolean))];
+  return { id: uid(), file: fileName, name: o.round?.name || batches.join(' + ') || fileName.replace(/\.json$/i, ''), batchName: batches.join('+') || o.round?.name || 'BIBLIOTECA',
+    roundDate: o.round?.date || null, kitId: o.protocol?.id || '', kitName: o.protocol?.name || o.protocol?.id || '—', sufixo: ss.sufixo || '', descricao: ss.descricao || [],
+    final: o.finalPool ? { conc: o.finalPool.conc ?? null, nM: o.finalPool.nM ?? null, factor: o.finalPool.nMFactor ?? null, bp: o.finalPool.sizeBp ?? null,
+      date: o.finalPool.date || o.round?.date || (o.generatedAt || '').slice(0, 10) || null } : null,
+    weight: 1, out: all.length - wells.length, generatedAt: o.generatedAt || null, hash: hash(JSON.stringify(o)),
+    samples: wells.map(w => ({ code: w.code, kind: w.type, batch: w.source?.batch || batches[0] || '', well: w.well,
+      bc: w.barcode ? { plate: w.barcode.plate, well: w.barcode.well, set: w.barcode.set, i7Id: w.barcode.i7Id, i7: w.barcode.i7, i5Id: w.barcode.i5Id, i5: w.barcode.i5 } : null })) };
+}
+async function loadLibs(files) {
+  const libs = seqLibs(); let n = 0; const bad = [];
+  for (const f of files) {
+    try { const o = JSON.parse(await f.text()), l = libFromRecord(o, f.name);
+      if (libs.some(x => x.hash === l.hash)) { bad.push(`${f.name}: já importado`); continue; }
+      libs.push(l); n++; }
+    catch (e) { bad.push(`${f.name}: ${e.message}`); }
+  }
+  autoBatchName(); save(); render();
+  toast(bad.length ? `${n} biblioteca(s) importada(s); ${bad.join('; ')}` : `${n} biblioteca(s) importada(s)`);
+}
+/* concentração usada: a atualizada pelo técnico (Qubit de hoje) ou a gravada no registro */
+function libConc(l) {
+  const u = l.upd || null, f = l.final || {};
+  const fromConc = c => c == null ? null : f.factor ? c * f.factor : f.bp ? c / (660 * f.bp) * 1e6 : null;
+  const nM = u ? (u.nM ?? fromConc(u.conc)) : f.nM ?? fromConc(f.conc);
+  const date = u ? u.date : f.date || null, stale = !date || date !== run.meta.date;
+  return { nM: nM > 0 ? roundTo(nM, 3) : null, conc: u ? u.conc : f.conc, date, stale, updated: !!u, kept: !!l.keepOld, how: f.factor ? `ng/µL × ${fmtN(f.factor)}` : f.bp ? `${fmtN(f.bp)} pb` : null };
+}
+function seqBc() {
+  const all = seqLibs().flatMap(l => l.samples.map(s => ({ ...s, lib: l })));
+  const issues = [], pairs = [], miss = all.filter(s => !s.bc?.i7 || !s.bc?.i5), ok = all.filter(s => s.bc?.i7 && s.bc?.i5);
+  if (miss.length) issues.push(['bad', `${miss.length} amostra(s) sem índice no registro: ${miss.slice(0, 8).map(s => s.code).join(', ')}${miss.length > 8 ? '…' : ''}.`]);
+  for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++) {
+    const a = ok[i], b = ok[j], d7 = hamming(a.bc.i7, b.bc.i7), d5 = hamming(a.bc.i5, b.bc.i5);
+    if (d7 === 0 && d5 === 0) pairs.push({ a, b, d7, d5, level: 'bad' });
+    else if (d7 <= 2 && d5 <= 2) pairs.push({ a, b, d7, d5, level: 'warn' }); }
+  const same = pairs.filter(p => p.level === 'bad'), near = pairs.filter(p => p.level === 'warn');
+  if (same.length) issues.push(['bad', `${same.length} par(es) de amostras com o mesmo par de índices (i7 + i5): não dá para separar as leituras. Tire uma das bibliotecas ou troque os índices.`]);
+  if (near.length) issues.push(['warn', `${near.length} par(es) de amostras com índices muito parecidos (até 2 bases de diferença em i7 e em i5). Na análise, use 0 mismatch na demultiplexação.`]);
+  const lens = [...new Set(ok.map(s => s.bc.i7.length + '+' + s.bc.i5.length))];
+  if (lens.length > 1) issues.push(['warn', `Índices com tamanhos diferentes entre as bibliotecas (${lens.join(', ')}).`]);
+  return { all, ok, miss, pairs, same, near, issues };
+}
+function dil4State() {
+  const c = seqCfg('dil4'), ov = seqOv('dil4'), S = seqStep('dil4') ? st(seqStep('dil4').id) : {}, libs = seqLibs();
+  const alvo = ov.alvoNm ?? c.alvoNm ?? 4, vDef = ov.vlib ?? c.volumeBiblioteca ?? 10, vmin = c.volumeMinimo ?? 1, diluente = c.diluente || 'Água livre de nuclease';
+  const totW = libs.reduce((a, l) => a + l.samples.length * (l.weight ?? 1), 0) || 1, multi = libs.length > 1;
+  const rows = libs.map(l => { const C = libConc(l), share = l.samples.length * (l.weight ?? 1) / totW, vLib = S.vlibBy?.[l.id] ?? vDef;
+    if (!(C.nM > 0)) return { l, C, share, vLib, status: ['bad', 'Sem concentração'] };
+    if (C.nM < alvo) return { l, C, share, vLib, status: ['bad', `Abaixo de ${fmtN(alvo)} nM`] };
+    const water = roundTo(vLib * (C.nM / alvo - 1), 2);
+    return { l, C, share, vLib, water, total: roundTo(vLib + water, 2), status: ['ok', `${fmtN(alvo)} nM`] }; });
+  let vComb = ov.vcomb ?? c.volumeCombinado ?? 20;
+  if (multi) { const minShare = Math.min(...rows.map(r => r.share).filter(x => x > 0)); if (minShare > 0 && vComb * minShare < vmin) vComb = Math.ceil(vmin / minShare); }
+  rows.forEach(r => { r.comb = multi ? roundTo(vComb * r.share, 2) : null; });
+  const issues = [];
+  rows.filter(r => r.status[0] === 'bad').forEach(r => issues.push(['bad', `${r.l.name}: ${r.status[1]}. ${r.C.nM > 0 ? 'Requantifique ou reduza o alvo (com menos de 4 nM, o desnaturado fica abaixo de 20 pM).' : 'Informe a concentração na etapa Bibliotecas finais.'}`]));
+  rows.filter(r => multi && r.total != null && r.total < r.comb).forEach(r => issues.push(['bad', `${r.l.name}: a diluição rende ${fmtN(r.total)} µL, menos que os ${fmtN(r.comb)} µL da combinação. Aumente o volume de biblioteca.`]));
+  rows.filter(r => r.vLib < vmin).forEach(r => issues.push(['bad', `${r.l.name}: volume de biblioteca abaixo do mínimo de pipetagem (${fmtN(vmin)} µL).`]));
+  const ok = libs.length > 0 && !issues.some(i => i[0] === 'bad');
+  return { c, alvo, vDef, vmin, diluente, rows, multi, vComb, issues, ok, vars: { alvoNm: alvo, diluente } };
+}
+function naohState() {
+  const c = seqCfg('naoh'), ov = seqOv('naoh'), tot = ov.total ?? c.volumeTotal ?? 1000, conc = c.concentracao ?? 0.2, stock = c.estoque ?? 1;
+  const sv = roundTo(tot * conc / stock, 2);
+  return { tot, conc, stock, sv, water: roundTo(tot - sv, 2), vars: { agua: roundTo(tot - sv, 2), estoqueVol: sv, estoque: fmtN(stock), diluente: c.diluente || 'água de grau laboratorial', validadeHoras: c.validadeHoras ?? 12 } };
+}
+function denatState() {
+  const c = seqCfg('denat'), D = dil4State(), vp = c.volumePool ?? 5, vn = c.volumeNaOH ?? 5, vh = c.volumeHT1 ?? 990;
+  const pm = roundTo(D.alvo * vp / (vp + vn + vh) * 1000, 2);
+  return { vp, vn, vh, tot: vp + vn + vh, pm, alvo: D.alvo, vars: { volumePool: vp, volumeNaOH: vn, volumeHT1: vh, alvoNm: D.alvo, concDesnat: pm, centrifugacao: c.centrifugacao || 'spin', ...(c.tempos || {}) } };
+}
+function finalState() {
+  const c = seqCfg('loadmix'), ov = seqOv('loadmix'), Dn = denatState();
+  const L = ov.pm ?? c.concFinalPm ?? 10, p = ov.phix ?? c.phixPercentual ?? 2, Cx = ov.phixPm ?? c.phixPm ?? 20, V = c.volumeFinal ?? 700, load = c.volumeCarga ?? 600, range = c.faixaPm || [6, 20];
+  const lib = roundTo((1 - p / 100) * L * V / Dn.pm, 2), phix = roundTo(p / 100 * L * V / Cx, 2), ht1 = roundTo(V - lib - phix, 2);
+  const issues = [];
+  if (L < range[0] || L > range[1]) issues.push(['warn', `${fmtN(L)} pM fica fora da faixa do fabricante (${range[0]}–${range[1]} pM).`]);
+  if (ht1 < 0) issues.push(['bad', `A soma do desnaturado e do PhiX passa de ${V} µL: reduza a concentração final ou o PhiX.`]);
+  if (lib > Dn.tot - 10) issues.push(['bad', `São necessários ${fmtN(lib)} µL do desnaturado, mas só há ${fmtN(Dn.tot)} µL.`]);
+  if (p > 0 && phix < 1) issues.push(['warn', `${fmtN(phix)} µL de PhiX fica abaixo de 1 µL: dilua o PhiX antes ou aumente a porcentagem.`]);
+  const ph = fichaVals().phix || {}, it = fichaItems().find(i => i.id === 'phix');
+  if (p > 0 && ph.dilution && it?.validadeDiluicaoDias) { const days = Math.round((new Date(run.meta.date + 'T12:00') - new Date(ph.dilution + 'T12:00')) / 864e5);
+    if (days > it.validadeDiluicaoDias) issues.push(['warn', `O PhiX foi diluído há ${days} dias (${isoToBR(ph.dilution)}); o recomendado é usar em até ${it.validadeDiluicaoDias} dias.`]); }
+  return { L, p, Cx, V, load, range, lib, phix, ht1, Dn, issues, ok: !issues.some(i => i[0] === 'bad'),
+    vars: { lib, phix, ht1, volumeFinal: V, volumeCarga: load, concFinal: L, phixPct: p } };
+}
+function sheetState() {
+  const c = seqCfg('sheet'), ov = seqOv('sheet'), F = fichaVals(), libs = seqLibs();
+  const cyc = String(ov.cycles ?? c.ciclosPadrao ?? 300), cart = F.cartucho?.model || '', fc = F.flowcell?.model || '';
+  const cartCyc = +(cart.match(/\d+/) || [])[0] || null, reads = c.ciclos?.[cyc]?.reads || [154, 154], fcInfo = c.flowcells?.[fc] || null;
+  const issues = [];
+  if (!cart) issues.push(['warn', 'Informe o modelo do cartucho na ficha da corrida.']);
+  else if (cartCyc && +cyc > cartCyc) issues.push(['bad', `Corrida de ${cyc} ciclos não cabe em cartucho de ${cartCyc} ciclos.`]);
+  else if (cartCyc && +cyc < cartCyc) issues.push(['info', `Cartucho de ${cartCyc} ciclos em corrida de ${cyc} ciclos: compatível.`]);
+  if (!fc) issues.push(['warn', 'Informe o modelo da flow cell na ficha da corrida.']);
+  else if (fcInfo?.ciclos && cartCyc && !fcInfo.ciclos.includes(cartCyc)) issues.push(['warn', `Não há kit ${fc} de ${cartCyc} ciclos: confira o modelo do cartucho e da flow cell.`]);
+  const n = libs.reduce((a, l) => a + l.samples.length, 0), Fi = finalState();
+  const perSample = fcInfo?.leituras && n ? Math.round(fcInfo.leituras * (1 - Fi.p / 100) / n) : null;
+  return { c, cyc, cart, cartCyc, fc, fcInfo, reads, n, perSample, issues, ok: libs.length > 0 && !issues.some(i => i[0] === 'bad') };
+}
+const csvCell = v => { const t = String(v ?? ''); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+function sampleSheet() {
+  const eq = proto().kit, ss = eq.sampleSheet || {}, R = sheetState(), libs = seqLibs(), exp = run.meta.name || seqAutoName() || 'corrida';
+  const desc = [exp, ...[...new Set(libs.map(l => l.kitId))].flatMap(k => libs.find(l => l.kitId === k).descricao || [])];
+  const ids = {}, renamed = [];
+  const data = libs.flatMap((l, li) => l.samples.map(s => {
+    let id = String(s.code || '').replace(/_/g, '-'); const base = id;
+    if (ids[id]) { const nid = `${id}-${l.sufixo ? l.sufixo.split('-')[0] : 'B' + (li + 1)}`; renamed.push(`${id} → ${nid}`); id = nid; }
+    ids[id] = true;
+    const suf = l.sufixo ? '-' + l.sufixo : '', plate = (s.batch || l.batchName) + suf, b = s.bc || {}, m = String(b.well || '').match(/^([A-H])(\d{1,2})$/);
+    return [id, base + suf, plate, m ? `Plate_${b.plate}_${m[1]}${m[2].padStart(2, '0')}` : '', b.i7Id || '', b.i7 || '', b.i5Id || '', b.i5 || '', plate, '']; }));
+  const rows = [['[Header]'], ['IEMFileVersion', ss.IEMFileVersion || '4'], ['Experiment Name', exp], ['Date', isoToBR(run.meta.date)], ['Workflow', ss.Workflow || 'GenerateFASTQ'],
+    ['Application', ss.Application || 'FASTQ Only'], ['Assay', ss.Assay || 'TruSeq HT'], ['Description', desc.join(',')], ['Chemistry', ss.Chemistry || 'Amplicon'], [],
+    ['[Reads]'], [String(R.reads[0])], [String(R.reads[1])], [], ['[Settings]'], ['ReverseComplement', ss.ReverseComplement ?? '0'], ['Adapter', ss.Adapter || ''], ['AdapterRead2', ss.AdapterRead2 || ''], [],
+    ['[Data]'], ['Sample_ID', 'Sample_Name', 'Sample_Plate', 'Sample_Well', 'I7_Index_ID', 'index', 'I5_Index_ID', 'index2', 'Sample_Project', 'Description'], ...data];
+  const text = rows.map(r => { const x = r.slice(); while (x.length < 10) x.push(''); return x.map(csvCell).join(','); }).join('\n') + '\n';   // como o modelo da GenDx: 10 colunas, fim de linha LF
+  return { text, exp, n: data.length, renamed, name: `${exp}_SAMPLE_SHEET.csv` };
+}
+function seqRecord() {
+  const D = dil4State(), N = naohState(), Dn = denatState(), F = finalState(), R = sheetState(), SS = sampleSheet();
+  return { schema: 'bancada-ngs/corrida-miseq', version: 1, generatedAt: new Date().toISOString(),
+    run: { name: run.meta.name, experimentName: SS.exp, operator: run.meta.operator, date: run.meta.date, cycles: +R.cyc, reads: R.reads },
+    lotSheet: fichaExport(),
+    libraries: seqLibs().map(l => { const C = libConc(l), r = D.rows.find(x => x.l.id === l.id) || {};
+      return { name: l.name, file: l.file, kit: l.kitId, samples: l.samples.length, weight: l.weight ?? 1, nM: C.nM, conc: C.conc, quantDate: C.date, updatedToday: C.updated,
+        dilution4nM: { libraryVol: r.vLib, waterVol: r.water, totalVol: r.total, combinedVol: r.comb } }; }),
+    pool4nM: { target: D.alvo, combinedVol: D.multi ? D.vComb : null },
+    naoh: { totalVol: N.tot, stock1NVol: N.sv, waterVol: N.water },
+    denaturation: { poolVol: Dn.vp, naohVol: Dn.vn, ht1Vol: Dn.vh, pM: Dn.pm },
+    finalDilution: { pM: F.L, phixPercent: F.p, phixPM: F.Cx, denaturedVol: F.lib, phixVol: F.phix, ht1Vol: F.ht1, totalVol: F.V, loadVol: F.load },
+    samples: seqBc().all.map(s => ({ code: s.code, library: s.lib.name, kit: s.lib.kitId, barcode: s.bc })),
+    sampleSheet: { file: SS.name, renamed: SS.renamed, text: SS.text },
+    steps: proto().steps.map(x => ({ id: x.id, name: x.name, done: checkCount(x), total: procItems(x).length })) };
+}
+function seqVars(step) {
+  if (step.type === 'dil4' || step.type === 'libs') return dil4State().vars;
+  if (step.type === 'naoh') return naohState().vars;
+  if (step.type === 'denat') return denatState().vars;
+  if (step.type === 'loadmix') return { ...finalState().vars, ...denatState().vars };
+  if (step.type === 'sheet') return finalState().vars;
+  return {};
+}
+function seqAuto(step, key) {
+  switch (key) {
+    case 'libs-loaded': return seqLibs().length > 0;
+    case 'libs-bc': { const B = seqBc(); return seqLibs().length > 0 && !B.same.length && !B.miss.length; }
+    case 'libs-conc': return seqLibs().length > 0 && seqLibs().every(l => { const C = libConc(l); return C.nM > 0 && (!C.stale || C.kept); });
+    case 'dil4-ok': return dil4State().ok;
+    case 'final-ok': return seqLibs().length > 0 && finalState().ok;
+    case 'run-ok': return sheetState().ok;
+    case 'sheet-ok': return !!st(step.id).sheetAt;
+  }
+  return null;
+}
+const seqTbl = (head, rows) => `<div class="tbl"><table><thead><tr>${head.map(h => `<th${h.r ? ' class="r"' : ''}${h.inp ? ' class="inp"' : ''}>${h.t}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+const issuesBox = (list, okMsg) => list.length ? `<div class="banner ${list.some(i => i[0] === 'bad') ? 'bad' : list.some(i => i[0] === 'warn') ? 'warn' : 'ok'}"><ul class="issues">${list.map(i => `<li>${chip([i[0], i[0] === 'bad' ? 'Resolver' : i[0] === 'warn' ? 'Conferir' : 'OK'])}<span>${esc(i[1])}</span></li>`).join('')}</ul></div>` : okMsg ? `<div class="banner ok"><span>${okMsg}</span></div>` : '';
+function renderSeq(step) {
+  const libs = seqLibs();
+  const none = `<section class="panel"><div class="empty"><strong>Nenhuma biblioteca importada</strong><span>Importe os registros do pós-PCR na etapa “${esc(seqStep('libs')?.name || 'Bibliotecas finais')}”.</span></div></section>`;
+  if (step.type === 'libs') {
+    const B = seqBc();
+    let h = `<section data-sec="importar" class="panel"><div class="panel-h"><h3>Registros de biblioteca (.json)</h3><span class="hint">${libs.length} biblioteca(s) · ${B.all.length} amostra(s)</span></div>
+      <div class="drop" data-drop="lib"><h4>${libs.length ? 'Adicionar outra biblioteca' : 'Bibliotecas finais'} <span class="ext">_biblioteca.json</span></h4>
+        <p class="hint">Registro gerado no fim do pós-PCR (Quantificação do pool final → “Baixar registro”). Dá para juntar bibliotecas de kits diferentes na mesma corrida.</p>
+        <div class="row"><label class="btn ${libs.length ? '' : 'primary'}">Carregar registro (.json)<input type="file" id="f-lib" accept=".json,application/json" multiple hidden></label><span class="hint">ou arraste os arquivos aqui</span></div></div></section>`;
+    if (!libs.length) return h;
+    h += `<section data-sec="bibliotecas" class="panel"><div class="panel-h"><h3>Bibliotecas da corrida</h3><span class="hint">corrida de ${isoToBR(run.meta.date)}</span></div>
+      <p class="hint">A concentração em nM vem do Qubit gravado no registro. Se a quantificação não é de hoje, requantifique e digite a nova leitura em ng/µL: o app converte para nM do mesmo jeito que o pós-PCR (fator ou tamanho em pb). O peso multiplica a fração de leituras de cada amostra da biblioteca (ex.: mais loci → peso maior).</p>
+      ${seqTbl([{ t: 'Biblioteca' }, { t: 'Qubit hoje<br><span class="u">ng/µL</span>', inp: 1 }, { t: 'nM<br>usado', r: 1 }, { t: 'Quantificado<br>em' }, { t: 'Status' }, { t: 'Peso', inp: 1 }, { t: 'Amostras', r: 1 }, { t: 'Kit' }, { t: 'Registro<br><span class="u">ng/µL · nM</span>', r: 1 }, { t: '' }],
+        libs.map(l => { const C = libConc(l), f = l.final || {};
+          const stat = !(C.nM > 0) ? chip(['bad', 'Sem concentração']) : !C.stale ? chip(['ok', C.updated ? 'Atualizada hoje' : 'De hoje']) : C.kept ? chip(['info', 'Mantida (não é de hoje)']) : chip(['warn', 'Não é de hoje: requantificar']);
+          return `<tr><td><b>${esc(l.name)}</b><br><small class="muted">${esc(l.file)}${l.out ? ` · ${l.out} fora do pool` : ''}</small></td>
+            <td class="inp"><input class="cell num" id="lq-${esc(l.id)}" data-libq="${esc(l.id)}" value="${l.upd?.conc != null ? fmt(l.upd.conc, 2) : ''}" placeholder="ng/µL" style="width:76px" aria-label="Nova leitura do Qubit de ${esc(l.name)}"></td>
+            <td class="r num"><b>${C.nM != null ? fmtN(roundTo(C.nM, 2)) : '—'}</b>${C.how ? `<br><small class="muted">${esc(C.how)}</small>` : ''}</td><td class="num">${C.date ? isoToBR(C.date) : '—'}</td>
+            <td>${stat}${C.stale && C.nM > 0 && !C.updated ? `<br><button class="btn small ghost" data-act="lib-keep" data-id="${esc(l.id)}">${C.kept ? 'Desfazer' : 'Manter a do registro'}</button>` : ''}${C.updated ? `<br><button class="btn small ghost" data-act="lib-undo" data-id="${esc(l.id)}">Voltar à do registro</button>` : ''}</td>
+            <td class="inp"><input class="cell num" id="lw-${esc(l.id)}" data-libw="${esc(l.id)}" value="${fmt(l.weight ?? 1, 2)}" style="width:56px" aria-label="Peso de ${esc(l.name)}"></td>
+            <td class="r num">${l.samples.length}</td><td>${esc(l.kitName)}${l.sufixo ? `<br><small class="mono muted">${esc(l.sufixo)}</small>` : ''}</td>
+            <td class="r num">${f.conc != null ? fmt(f.conc, 2) : '—'} · ${f.nM != null ? fmtN(roundTo(f.nM, 2)) : '—'}</td>
+            <td><button class="btn small ghost" data-act="lib-rm" data-id="${esc(l.id)}">Remover</button></td></tr>`; }))}</section>`;
+    const pairRow = p => `<tr><td>${chip([p.level, p.level === 'bad' ? 'Idênticos' : 'Parecidos'])}</td><td class="mono">${esc(p.a.code)}<br><small class="muted">${esc(p.a.lib.name)}</small></td><td class="mono">${esc(p.b.code)}<br><small class="muted">${esc(p.b.lib.name)}</small></td>
+      <td class="mono seq">${esc(p.a.bc.i7Id)} ${esc(p.a.bc.i7)}<br>${esc(p.b.bc.i7Id)} ${esc(p.b.bc.i7)}</td><td class="mono seq">${esc(p.a.bc.i5Id)} ${esc(p.a.bc.i5)}<br>${esc(p.b.bc.i5Id)} ${esc(p.b.bc.i5)}</td><td class="r num">${p.d7} · ${p.d5}</td></tr>`;
+    h += `<section data-sec="indices" class="panel"><div class="panel-h"><h3>Conferência dos índices</h3><span class="hint">${B.ok.length} amostra(s) com i7 + i5 · ${B.pairs.length} par(es) a conferir</span></div>
+      ${issuesBox(B.issues, `Nenhum par de índices repetido ou parecido entre as ${B.ok.length} amostras.`)}
+      ${B.pairs.length ? seqTbl([{ t: 'Situação' }, { t: 'Amostra A' }, { t: 'Amostra B' }, { t: 'i7' }, { t: 'i5' }, { t: 'Diferença<br>i7 · i5', r: 1 }], B.pairs.slice(0, 60).map(pairRow)) + (B.pairs.length > 60 ? `<p class="hint">Mostrando 60 de ${B.pairs.length}.</p>` : '') : ''}</section>`;
+    return h;
+  }
+  if (!libs.length) return none;
+  if (step.type === 'dil4') {
+    const D = dil4State();
+    let h = `<section data-sec="diluicao" class="panel"><div class="panel-h"><h3>Diluição de cada biblioteca a ${fmtN(D.alvo)} nM</h3><span class="hint">em ${esc(D.diluente)}</span></div>
+      <div class="ctrls">${numField('d4-alvo', 'alvoNm', 'Alvo (<span class="u">nM</span>)', D.alvo, 1)}${numField('d4-vlib', 'vlib', 'Biblioteca padrão (<span class="u">µL</span>)', D.vDef, 1)}</div>
+      ${seqTbl([{ t: 'Biblioteca' }, { t: 'Biblioteca<br><span class="u">µL</span>', inp: 1 }, { t: 'Água<br><span class="u">µL</span>', r: 1 }, { t: 'Total<br><span class="u">µL</span>', r: 1 }, { t: 'Status' }, { t: 'nM<br>usado', r: 1 }],
+        D.rows.map(r => `<tr><td><b>${esc(r.l.name)}</b></td><td class="inp"><input class="cell num" id="lv-${esc(r.l.id)}" data-libv="${esc(r.l.id)}" value="${fmt(r.vLib, 1)}" style="width:60px" aria-label="Volume de ${esc(r.l.name)}"></td>
+          <td class="r num"><b>${r.water != null ? fmtN(r.water) : '—'}</b></td><td class="r num">${r.total != null ? fmtN(r.total) : '—'}</td><td>${chip(r.status)}</td><td class="r num">${r.C.nM != null ? fmtN(roundTo(r.C.nM, 2)) : '—'}</td></tr>`))}
+      <p class="hint">Água = volume de biblioteca × (concentração ÷ ${fmtN(D.alvo)} − 1). Com menos de ${fmtN(D.alvo)} nM não há como diluir: requantifique ou reduza o alvo.</p>
+      ${issuesBox(D.issues.filter(i => !/combinação/.test(i[1])), D.ok ? `Todas as bibliotecas chegam a ${fmtN(D.alvo)} nM.` : '')}</section>`;
+    if (D.multi) h += `<section data-sec="combinacao" class="panel"><div class="panel-h"><h3>Combinação das bibliotecas a ${fmtN(D.alvo)} nM</h3><span class="hint">proporcional a amostras × peso</span></div>
+      <div class="ctrls">${numField('d4-vcomb', 'vcomb', 'Volume combinado (<span class="u">µL</span>)', D.vComb, 0)}</div>
+      ${seqTbl([{ t: 'Biblioteca' }, { t: 'Volume<br><span class="u">µL</span>', r: 1 }, { t: 'Fração', r: 1 }, { t: 'Amostras', r: 1 }, { t: 'Peso', r: 1 }],
+        D.rows.map(r => `<tr><td><b>${esc(r.l.name)}</b></td><td class="r num"><b>${r.comb != null ? fmtN(r.comb) : '—'}</b></td><td class="r num">${Math.round(r.share * 1000) / 10}%</td><td class="r num">${r.l.samples.length}</td><td class="r num">${fmtN(r.l.weight ?? 1)}</td></tr>`))}
+      <p class="hint">Cada amostra recebe a mesma fração das leituras (vezes o peso da sua biblioteca). O volume combinado sobe sozinho se algum volume ficar abaixo de ${fmtN(D.vmin)} µL.</p>
+      ${issuesBox(D.issues.filter(i => /combinação/.test(i[1])), '')}</section>`;
+    return h;
+  }
+  if (step.type === 'naoh') {
+    const N = naohState();
+    return `<section data-sec="naoh" class="panel"><div class="panel-h"><h3>NaOH ${fmtN(N.conc)} N a partir do estoque ${fmtN(N.stock)} N</h3></div>
+      <div class="ctrls">${numField('nh-tot', 'total', 'Volume a preparar (<span class="u">µL</span>)', N.tot, 0)}</div>
+      ${seqTbl([{ t: 'Componente' }, { t: 'Volume<br><span class="u">µL</span>', r: 1 }], [`<tr><td>${esc(N.vars.diluente)}</td><td class="r num"><b>${fmtN(N.water)}</b></td></tr>`, `<tr><td>NaOH ${fmtN(N.stock)} N</td><td class="r num"><b>${fmtN(N.sv)}</b></td></tr>`, `<tr><td><b>Total</b></td><td class="r num"><b>${fmtN(N.tot)}</b></td></tr>`])}
+      <p class="hint">A desnaturação usa ${fmtN(denatState().vn)} µL. O volume padrão é o do fabricante (1 mL), que dá precisão de pipetagem; pode ser menor.</p></section>`;
+  }
+  if (step.type === 'denat') {
+    const Dn = denatState(), D = dil4State();
+    return `<section data-sec="desnat" class="panel"><div class="panel-h"><h3>Desnaturação e diluição em HT1</h3><span class="hint">${fmtN(Dn.alvo)} nM → ${fmtN(Dn.pm)} pM</span></div>
+      ${seqTbl([{ t: 'Componente' }, { t: 'Volume<br><span class="u">µL</span>', r: 1 }, { t: 'Quando' }], [
+        `<tr><td>Pool a ${fmtN(Dn.alvo)} nM${D.multi ? ' (combinação)' : ''}</td><td class="r num"><b>${fmtN(Dn.vp)}</b></td><td>início</td></tr>`,
+        `<tr><td>NaOH 0,2 N (fresco)</td><td class="r num"><b>${fmtN(Dn.vn)}</b></td><td>início · ${fmtN(Dn.vars.incubacaoMin || 5)} min em TA</td></tr>`,
+        `<tr><td>HT1 gelado</td><td class="r num"><b>${fmtN(Dn.vh)}</b></td><td>logo após a incubação</td></tr>`,
+        `<tr><td><b>Total</b></td><td class="r num"><b>${fmtN(Dn.tot)}</b></td><td><b>${fmtN(Dn.pm)} pM</b></td></tr>`])}</section>`;
+  }
+  if (step.type === 'loadmix') {
+    const F = finalState();
+    return `<section data-sec="final" class="panel"><div class="panel-h"><h3>Diluição final para a carga</h3><span class="hint">${fmtN(F.V)} µL · carga de ${fmtN(F.load)} µL</span></div>
+      <div class="ctrls">${numField('lm-pm', 'pm', 'Concentração final (<span class="u">pM</span>)', F.L, 1)}${numField('lm-phix', 'phix', 'PhiX no pool final (<span class="u">%</span>)', F.p, 1)}${numField('lm-phixpm', 'phixPm', 'PhiX diluído (<span class="u">pM</span>)', F.Cx, 0)}</div>
+      ${seqTbl([{ t: 'Componente' }, { t: 'Volume<br><span class="u">µL</span>', r: 1 }, { t: 'Concentração' }], [
+        `<tr><td>HT1 gelado</td><td class="r num"><b>${fmtN(F.ht1)}</b></td><td>—</td></tr>`,
+        `<tr><td>Biblioteca desnaturada</td><td class="r num"><b>${fmtN(F.lib)}</b></td><td>${fmtN(F.Dn.pm)} pM</td></tr>`,
+        `<tr><td>PhiX diluído</td><td class="r num"><b>${fmtN(F.phix)}</b></td><td>${fmtN(F.Cx)} pM · ${fmtN(F.p)}% do pool</td></tr>`,
+        `<tr><td><b>Total</b></td><td class="r num"><b>${fmtN(F.V)}</b></td><td><b>${fmtN(F.L)} pM</b></td></tr>`])}
+      <p class="hint">Biblioteca = (1 − PhiX%) × ${fmtN(F.L)} pM × ${fmtN(F.V)} µL ÷ ${fmtN(F.Dn.pm)} pM · PhiX = PhiX% × ${fmtN(F.L)} pM × ${fmtN(F.V)} µL ÷ ${fmtN(F.Cx)} pM. Faixa do fabricante: ${F.range[0]}–${F.range[1]} pM.</p>
+      ${issuesBox(F.issues, '')}</section>`;
+  }
+  if (step.type === 'sheet') {
+    const R = sheetState(), SS = sampleSheet(), ss = st(step.id);
+    const lines = SS.text.split('\n'), preview = lines.slice(0, 24).join('\n') + (lines.length > 25 ? `\n… (${lines.length - 25} linhas a mais)` : '');
+    return `<section data-sec="corrida" class="panel"><div class="panel-h"><h3>Configuração da corrida</h3></div>
+      <div class="ctrls"><label class="field"><span class="label">Ciclos da corrida</span><select id="seq-cycles">${Object.keys(R.c.ciclos || { 300: 1, 500: 1 }).map(k => `<option value="${k}" ${k === R.cyc ? 'selected' : ''}>${k} ciclos (reads de ${(R.c.ciclos?.[k]?.reads || []).join(' + ')})</option>`).join('')}</select></label>
+        <label class="field"><span class="label">Experiment Name</span><input id="seq-exp" data-bind="meta.name" value="${esc(run.meta.name || '')}" style="width:340px"></label></div>
+      <div class="kpis"><div class="kpi"><span class="label">Cartucho (ficha)</span><span class="num">${esc(R.cart || '—')}</span></div><div class="kpi"><span class="label">Flow cell (ficha)</span><span class="num">${esc(R.fc || '—')}</span></div>
+        <div class="kpi"><span class="label">Amostras</span><span class="num">${R.n}</span></div>${R.perSample ? `<div class="kpi"><span class="label">Leituras por amostra (aprox.)</span><span class="num">${R.perSample.toLocaleString('pt-BR')}</span></div>` : ''}</div>
+      ${R.perSample ? `<p class="hint">Estimativa: capacidade nominal da flow cell ${esc(R.fc)} (${R.fcInfo.leituras.toLocaleString('pt-BR')} leituras) menos o PhiX, dividida pelas amostras.</p>` : ''}
+      ${issuesBox(R.issues, '')}</section>
+      <section data-sec="samplesheet" class="panel"><div class="panel-h"><h3>Sample sheet</h3><span class="hint">${esc(SS.name)} · ${SS.n} amostra(s)</span></div>
+      <div class="row"><button class="btn primary" data-act="seq-sheet">Baixar sample sheet (.csv)</button><button class="btn" data-act="seq-sheet-view">Ver completa</button>${ss.sheetAt ? `<span class="hint">gerada em ${esc(ss.sheetAt)}</span>` : ''}</div>
+      ${SS.renamed.length ? `<div class="banner warn"><span>Sample_ID repetido entre bibliotecas, renomeado: ${esc(SS.renamed.join('; '))}.</span></div>` : ''}
+      <pre class="sheetpre">${esc(preview)}</pre></section>`;
+  }
+  return '';
 }
 /* ---------- XLSX mínimo: escrita (zip sem compressão) e leitura (zip com deflate, via DecompressionStream) ---------- */
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -2005,7 +2408,7 @@ function renderIntake(step) {
   h += I.issues.length
     ? `<div class="banner ${bad ? 'bad' : 'warn'}"><ul class="issues">${I.issues.map(i => `<li>${chip([i[0], i[0] === 'bad' ? 'Resolver' : 'Conferir'])}<span>${esc(i[1])}</span></li>`).join('')}</ul></div>`
     : `<div class="banner ok"><span>Lista do LIMS e mapas conferem: mesma ordem, sem amostras faltando.</span></div>`;
-  h += `<div class="tbl"><table><thead><tr><th>Usar</th><th class="r">Pos.</th><th>Amostra</th><th>Tipo</th><th class="r"><span class="u">ng/µL</span></th><th class="r">260/280</th><th>Origem</th><th>Estoque</th><th>Mapa</th><th>QC</th></tr></thead><tbody>
+  h += `<div class="tbl"><table><thead><tr><th class="inp">Usar</th><th class="r">Pos.</th><th>Amostra</th><th>Tipo</th><th class="r">Conc.<br><span class="u">ng/µL</span></th><th class="r">260/<br>280</th><th>Origem</th><th>Estoque</th><th>Mapa</th><th>QC</th></tr></thead><tbody>
   ${rows.map(r => {
     const editable = r.source === 'stock' && (!r.found || r.edited);
     const srcSel = r.kind !== 'sample' ? `<select class="cell" id="src-${esc(r.id)}" data-man="source" data-id="${esc(r.id)}">${Object.entries(SOURCE).map(([k, v]) => `<option value="${k}" ${r.source === k ? 'selected' : ''}>${v}</option>`).join('')}</select>` : 'Estoque';
@@ -2034,6 +2437,7 @@ function renderTypeBody(step) {
   if (step.type === 'barcode') return renderBarcode(step);
   if (step.type === 'pool') return renderPool(step);
   if (step.type === 'poolqc') return renderPoolqc(step);
+  if (SEQ_TYPES.includes(step.type)) return renderSeq(step);
   return '';
 }
 const NORM_KEYS = ['mode', 'target', 'finalVol', 'minVolAuto', 'dilDeadVol', 'prepVol', 'minVolBench', 'maxVol', 'allowBelow', 'autoAdjust', 'manualAtEnd'];
@@ -2153,9 +2557,9 @@ function renderQiagility(step, N0) {
       <span class="hint mono">${esc(qasName(N0, N0.part))}</span></div>
     <p class="hint">Abra o arquivo no software do QIAgility e confira o relatório pré-corrida antes de executar. O app gera o arquivo; o software do robô continua sendo a validação final.</p></section>`;
   h += `<section data-sec="placa-reacao" class="panel"><div class="panel-h"><h3>Placa de reação</h3><span class="hint">DNA e diluente calculados como o robô: alvo ${fmt(c.target)} <span class="u">ng/µL</span> em ${fmtN(c.finalVol)} <span class="u">µL</span></span></div>
-    <div class="tbl"><table><thead><tr><th>Poço</th><th>Amostra</th><th>Origem</th><th class="r"><span class="u">ng/µL</span></th><th class="r">DNA <span class="u">µL</span></th><th class="r">Diluente <span class="u">µL</span></th><th class="r">Final <span class="u">ng/µL</span></th><th>Status</th></tr></thead><tbody>
-    ${items.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''}"><td><span class="well-tag">${r.destWell}</span></td><td>${code(r)}</td><td>${loc(r)}</td>
-      <td class="r num">${fmt(r.conc)}</td><td class="r num"><b>${fmt(r.vDNA, 2)}</b></td><td class="r num">${fmt(r.vDil, 2)}</td><td class="r num">${r.finalConc ? fmt(r.finalConc, 2) + (r.adjusted ? ' *' : '') : '—'}</td><td>${chip(r.status)}</td></tr>`).join('')}
+    <div class="tbl"><table><thead><tr><th>Poço</th><th>Amostra</th><th class="r">DNA<br><span class="u">µL</span></th><th class="r">Diluente<br><span class="u">µL</span></th><th class="r">Final<br><span class="u">ng/µL</span></th><th>Status</th><th>Origem</th><th class="r">Estoque<br><span class="u">ng/µL</span></th></tr></thead><tbody>
+    ${items.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''}"><td><span class="well-tag">${r.destWell}</span></td><td>${code(r)}</td>
+      <td class="r num"><b>${fmt(r.vDNA, 2)}</b></td><td class="r num">${fmt(r.vDil, 2)}</td><td class="r num">${r.finalConc ? fmt(r.finalConc, 2) + (r.adjusted ? ' *' : '') : '—'}</td><td>${chip(r.status)}</td><td>${loc(r)}</td><td class="r num">${fmt(r.conc)}</td></tr>`).join('')}
     </tbody></table></div><p class="hint">* Abaixo de ${fmt(c.minVolAuto)} <span class="u">µL</span> de DNA o robô pipeta ${fmt(c.minVolAuto)} <span class="u">µL</span> e completa com diluente; a concentração final fica acima do alvo.</p></section>`;
   h += '<!--PROC-->' + renderPostRun(step, N0);
   return h;
@@ -2177,7 +2581,7 @@ function renderPostRun(step, N) {
   h += `<div class="fetch">${[['Arquivo', I.qasFile], ['Início', I.start], ['Fim', I.stop], ['Duração', I.duration], ['Robô', I.serial], ['Software', I.version], ['Usuário', I.user], ['Placa de reação', I.position]]
     .filter(x => x[1]).map(([k, v]) => `<span>${k}: <b>${esc(v)}</b></span>`).join('')}</div>`;
   const vol = (list, dil) => { const e = (list || []).find(x => dil ? /^diluent$/i.test(x.name) : !/^diluent$/i.test(x.name)); return e ? fmt(e.vol, 2) : '—'; };
-  h += `<div class="tbl"><table><thead><tr><th>Poço</th><th>Amostra (app)</th><th>Resultado</th><th>ID no robô</th><th class="r">DNA previsto</th><th class="r">DNA esperado/executado</th><th class="r">Diluente esperado/executado</th><th class="r">Final <span class="u">ng/µL</span></th><th>Status robô</th></tr></thead><tbody>
+  h += `<div class="tbl"><table><thead><tr><th>Poço</th><th>Amostra<br>(app)</th><th>Resultado</th><th>ID no<br>robô</th><th class="r">DNA<br>previsto</th><th class="r">DNA esp. /<br>executado</th><th class="r">Diluente esp. /<br>executado</th><th class="r">Final<br><span class="u">ng/µL</span></th><th>Status<br>robô</th></tr></thead><tbody>
     ${V.rows.map(o => { const r = o.item, w = o.w;
       return `<tr><td><span class="well-tag">${esc(r?.destWell || w?.well)}</span></td><td>${r ? code(r) : '<span class="muted">não previsto</span>'}</td><td>${chip([o.result, o.result === 'ok' ? 'Confere' : o.result === 'warn' ? 'Conferir' : 'Divergente'])}${o.notes.length ? `<div class="hint" style="white-space:normal;min-width:180px">${o.notes.map(esc).join('<br>')}</div>` : ''}</td><td class="mono">${esc(w?.id) || '<span class="muted">—</span>'}</td>
       <td class="r num">${r ? fmt(r.vDNA, 2) : '—'}</td><td class="r num">${w ? vol(w.expected) + ' / ' + vol(w.actual) : '—'}</td><td class="r num">${w ? vol(w.expected, 1) + ' / ' + vol(w.actual, 1) : '—'}</td>
@@ -2197,15 +2601,15 @@ function renderBench(step, N) {
     <div class="kpis"><div class="kpi"><span class="label">Tubos/poços</span><span class="num">${items.length}</span></div>
       <div class="kpi"><span class="label">Água total</span><span class="num">${fmt(water)} <span class="u">µL</span></span></div>
       <div class="kpi"><span class="label">Pré-diluições</span><span class="num">${items.filter(r => r.predil).length}</span></div></div>
-    <div class="tbl"><table><thead><tr><th>Destino</th><th>Amostra</th><th>Estoque</th><th class="r"><span class="u">ng/µL</span></th><th class="r">Água <span class="u">µL</span></th><th class="r">DNA <span class="u">µL</span></th><th class="r">Preparado <span class="u">µL</span></th><th>Status</th><th>Para a reação</th></tr></thead><tbody>
-    ${ordered.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''}"><td><span class="well-tag">${r.destWell}</span></td><td>${code(r)}</td><td>${loc(r)}</td>
-      <td class="r num">${fmt(r.conc)}</td><td class="r num">${r.rounded ? `<b>${fmt(r.vDil, 0)}</b> <small class="muted">${fmt(r.exact.vDil, 2)}</small>` : fmt(r.vDil, 2)}</td><td class="r num">${r.rounded ? `<b>${fmt(r.vDNA, 0)}</b> <small class="muted">${fmt(r.exact.vDNA, 2)}</small>` : `<b>${fmt(r.vDNA, 2)}</b>`}${r.predil ? ` <span class="hint">(1:${r.predil})</span>` : ''}</td><td class="r num">${fmt(r.vPrep, r.rounded ? 0 : 1)}${r.rounded ? `<br><small class="muted">${fmt(r.finalConc, 2)} ng/µL</small>` : ''}</td>
-      <td>${chip(r.status)}</td><td class="num">${r.source === 'manual' ? '—' : fmtN(c.finalVol) + ' <span class="u">µL</span> → ' + r.destWell}</td></tr>`).join('')}
+    <div class="tbl"><table><thead><tr><th>Destino</th><th>Amostra</th><th class="r">Água<br><span class="u">µL</span></th><th class="r">DNA<br><span class="u">µL</span></th><th class="r">Preparado<br><span class="u">µL</span></th><th>Para a<br>reação</th><th>Status</th><th>Estoque</th><th class="r">Estoque<br><span class="u">ng/µL</span></th></tr></thead><tbody>
+    ${ordered.map(r => `<tr class="${r.kind !== 'sample' ? 'ctl' : ''}"><td><span class="well-tag">${r.destWell}</span></td><td>${code(r)}</td>
+      <td class="r num">${r.rounded ? `<b>${fmt(r.vDil, 0)}</b> <small class="muted">${fmt(r.exact.vDil, 2)}</small>` : fmt(r.vDil, 2)}</td><td class="r num">${r.rounded ? `<b>${fmt(r.vDNA, 0)}</b> <small class="muted">${fmt(r.exact.vDNA, 2)}</small>` : `<b>${fmt(r.vDNA, 2)}</b>`}${r.predil ? ` <span class="hint">(1:${r.predil})</span>` : ''}</td><td class="r num">${fmt(r.vPrep, r.rounded ? 0 : 1)}${r.rounded ? `<br><small class="muted">${fmt(r.finalConc, 2)} ng/µL</small>` : ''}</td>
+      <td class="num">${r.source === 'manual' ? '—' : fmtN(c.finalVol) + ' <span class="u">µL</span> → ' + r.destWell}</td><td>${chip(r.status)}</td><td>${loc(r)}</td><td class="r num">${fmt(r.conc)}</td></tr>`).join('')}
     </tbody></table></div>
     <p class="hint">DNA <span class="u">µL</span> = alvo × volume preparado ÷ concentração. DNA e água nunca ficam abaixo do volume mínimo de pipetagem: o app aumenta o volume preparado até o máximo do tubo e, se não couber, indica a menor pré-diluição que resolve.</p></section>` + benchGuide(step, N, ordered);
 }
 function stepReagents(step) {
-  if (step.type === 'barcode') return [...cfgOf(step).mixes.flatMap(x => x.components.map(k => ({ key: x.name + '::' + k.name, name: k.name, mix: x.name }))),
+  if (step.type === 'barcode') return [...(bcCfg(step).ress ? [{ key: 'r:' + bcCfg(step).ress.reagente, name: bcCfg(step).ress.reagente }] : []), ...cfgOf(step).mixes.flatMap(x => x.components.map(k => ({ key: x.name + '::' + k.name, name: k.name, mix: x.name }))),
     ...bcState(step).plates.map(p => ({ key: 'bc:' + p, name: `${bcCfg(step).name} placa ${p}`, mix: 'barcodes' }))];
   if (step.type === 'mastermix') return step.config.mixes.flatMap(x => x.components.map(k => ({ key: x.name + '::' + k.name, name: k.name, mix: x.name })));
   if (step.type === 'cleanup') return cleanupState(step).reagents.map(r => ({ key: r.key, name: r.name, mix: step.config.nome || step.name }));
@@ -2515,6 +2919,7 @@ document.addEventListener('click', async e => {
     case 'layout': s.layout = el.dataset.l; refreshPkgRows(step); render(); break;
     case 'q-well': { quantState(step); const k = el.dataset.k; s.qsel[k] = !s.qsel[k]; if (s.qsel[k]) (s.qwhy ||= {})[k] ||= 'manual'; render(); break; }
     case 'pe-auto': delete s.overrides.eqVol; render(); break;
+    case 'rail-pin': { const on = !document.body.classList.contains('rail-pin'); document.body.classList.toggle('rail-pin', on); store.set(RAIL_KEY, on); renderRail(); break; }
     case 'bc-mode': s.bcModo = el.dataset.k; render(); break;
     case 'bc-fill': { const plate = $('#bc-plate').value, w = bcNorm($('#bc-well').value), skip = $('#bc-skip').checked;
       if (!w) { toast('Poço inicial inválido: use A1 a H12'); break; }
@@ -2573,7 +2978,13 @@ document.addEventListener('click', async e => {
     case 'tpl-reset': qasTpl = { name: 'Modelo do laboratório (QIAgility 4.18.1)', xml: null, builtin: true }; store.set(TPL_KEY, null); s.overrides.slots = {}; render(); break;
     case 'export-csv': textDialog(`CSV · ${step.name}`, csvFor(step), `${slug(run.meta.name) || 'corrida'}_${step.id}.csv`); break;
     case 'runs': runsDialog(); break;
-    case 'ficha-tpl': { const name = `ficha-lotes_${MODULE === 'pos' ? 'pos-pcr' : 'pre-pcr'}_${proto().id}`; await saveBinary(name + '.xlsx', fichaTemplate(), name + '.csv', () => '\uFEFF' + [['chave', 'Campo', 'Valor', 'Observação'], ...fichaRows()].map(r => r.join(';')).join('\r\n') + '\r\n'); break; }
+    case 'ficha-tpl': await saveBinary('planilha-lotes_bancada-ngs.xlsx', stockTemplate(), 'planilha-lotes_bancada-ngs.csv', stockCsv); break;
+    case 'lib-rm': { const l = seqLibs(), i = l.findIndex(x => x.id === el.dataset.id); if (i >= 0) l.splice(i, 1); autoBatchName(); render(); break; }
+    case 'lib-keep': { const l = seqLibs().find(x => x.id === el.dataset.id); if (l) l.keepOld = !l.keepOld; render(); break; }
+    case 'lib-undo': { const l = seqLibs().find(x => x.id === el.dataset.id); if (l) delete l.upd; render(); break; }
+    case 'seq-sheet': { const SS = sampleSheet(); st(step.id).sheetAt = stamp(); saveFile(SS.name, SS.text); render(); break; }
+    case 'seq-sheet-view': { const SS = sampleSheet(); textDialog('Sample sheet', SS.text, SS.name); break; }
+    case 'seq-record': saveFile(`${slug(run.meta.name) || 'corrida'}_carga-miseq.json`, JSON.stringify(seqRecord(), null, 2)); break;
     case 'ficha-last': { const L = (store.get(FICHA_LAST) || {})[fichaKey()]; if (!L) break; st(step.id).ficha = clone(L.items); if (L.operator && !run.meta.operator) setOperator(L.operator); st(step.id).fichaFrom = 'última corrida (' + L.at + ')'; render(); toast('Lotes da última corrida aplicados: confira as validades'); break; }
     case 'ficha-clear': st(step.id).ficha = {}; st(step.id).fichaFrom = null; render(); break;
     case 'auto-pick': await pickAuto(); break;
@@ -2643,6 +3054,18 @@ document.addEventListener('change', async e => {
   if (el.id === 'f-reg-import' && el.files?.length) { try { const o = JSON.parse(await el.files[0].text()), f = regFromFiles(o, o, o); editReg();
       if (o.tecnicos) reg.techs = f.techs; if (o.reagentes) reg.reagents = f.reagents; if (o.termocicladores) reg.cyclers = f.cyclers;
       if (!o.tecnicos && !o.reagentes && !o.termocicladores) throw 0; saveReg(); regDialog(regTab); render(); toast('Arquivo importado'); } catch (e) { toast('Arquivo inválido: use tecnicos.json, reagentes.json ou termocicladores.json'); } el.value = ''; return; }
+  if (el.dataset.stockpick != null) { const i = fichaItems().find(x => x.id === el.dataset.stockpick), r = i && stockFor(i)[+el.value];
+    if (r) { applyStock(i, r); fichaRemember(); } save(); render(); return; }
+  if (el.dataset.ficha && (el.dataset.f === 'model' || el.dataset.f === 'dil')) { const x = ((st(fichaStep().id).ficha ||= {})[el.dataset.ficha] ||= {});
+    if (el.dataset.f === 'model') x.model = el.value; else { const iso = el.value.trim() ? cellDate(el.value) : null; if (el.value.trim() && !iso) { toast('Data inválida: use dd/mm/aaaa'); render(); return; } x.dilution = iso; }
+    fichaRemember(); save(); render(); return; }
+  if (el.dataset.libq != null || el.dataset.libw != null || el.dataset.libv != null) { const id = el.dataset.libq ?? el.dataset.libw ?? el.dataset.libv, l = seqLibs().find(x => x.id === id); if (!l) return;
+    const raw = el.value.trim(), v = raw === '' ? null : numBR(raw); if (raw !== '' && (v == null || v < 0)) { toast('Valor inválido'); render(); return; }
+    if (el.dataset.libq != null) { if (v == null) delete l.upd; else l.upd = { conc: v, date: run.meta.date }; }
+    else if (el.dataset.libw != null) l.weight = v ?? 1;
+    else { const S = st(seqStep('dil4').id); (S.vlibBy ||= {})[id] = v; if (v == null) delete S.vlibBy[id]; }
+    save(); setTimeout(() => { const f = document.activeElement?.id; render(); if (f) document.getElementById(f)?.focus(); }, 0); return; }
+  if (el.id === 'seq-cycles') { s.overrides.cycles = el.value; render(); return; }
   if (el.dataset.ficha) { const x = ((st(fichaStep().id).ficha ||= {})[el.dataset.ficha] ||= {});
     if (el.dataset.f === 'lot') { x.lot = el.value.trim(); const known = lotsUsed(el.dataset.ficha).find(u => u.lot === x.lot) || reg.reagents.find(r => r.lot === x.lot && fichaItems().find(i => i.id === el.dataset.ficha && normName(r.name) === normName(i.nome))); if (known && !x.expiry) x.expiry = known.expiry; } else { const iso = el.value.trim() ? cellDate(el.value) : null; if (el.value.trim() && !iso) { toast('Validade no formato dd/mm/aaaa'); return; } x.expiry = iso; }
     fichaRemember(); save(); setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0); return; }
@@ -2653,7 +3076,7 @@ document.addEventListener('change', async e => {
   if (el.id === 'bc-set') { const had = Object.keys(s.bc || {}).length; s.bcSetId = el.value; s.bc = {}; s.bcStart = null; render(); if (had) toast('Conjunto trocado: associe os barcodes de novo'); return; }
   if (el.id === 'bc-plate' || el.id === 'bc-skip') { s.bcStart = { ...(s.bcStart || {}), plate: $('#bc-plate').value, well: bcNorm($('#bc-well').value) || 'A1', skip: $('#bc-skip').checked }; save(); return; }
   if (el.dataset.pv != null || el.dataset.pman != null || el.dataset.fq != null) { const raw = el.value.trim(), v = raw === '' ? null : numBR(raw); if (raw !== '' && (v == null || v < 0)) { toast('Valor inválido'); return; }
-    if (el.dataset.pv != null) (s.pv ||= {})[el.dataset.pv] = v; else if (el.dataset.pman != null) s.pman = v; else s.fq = v;
+    if (el.dataset.pv != null) (s.pv ||= {})[el.dataset.pv] = v; else if (el.dataset.pman != null) s.pman = v; else { s.fq = v; s.fqAt = today(); }
     save(); setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0); return; }
   if (el.dataset.qv != null) { const v = el.value.trim() === '' ? null : numBR(el.value); if (el.value.trim() !== '' && (v == null || v < 0)) { toast('Valor inválido'); return; }
     (s.qv ||= {})[el.dataset.qv] = v; save(); setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0); return; }
@@ -2679,6 +3102,7 @@ document.addEventListener('change', async e => {
     else if (el.id === 'f-openrun') { try { const o = JSON.parse(await el.files[0].text()); const r = o.run || o; snapshotNow(); if ($('#dlg').open) $('#dlg').close(); if (!protocols.some(p => p.id === r.protocolId)) { toast('Protocolo desta corrida não existe neste navegador'); return; } run = r; render(); toast('Corrida aberta'); } catch (err) { toast('Arquivo de corrida inválido'); } }
     else if (el.id.startsWith('f-posrun')) await loadPostRun(el.files[0], +el.dataset.part || 0);
     else if (el.id === 'f-pkg') await loadPkg(el.files);
+    else if (el.id === 'f-lib') await loadLibs(el.files);
     el.value = '';
   }
 });
@@ -2696,10 +3120,11 @@ document.addEventListener('input', e => {
 ['dragover', 'dragleave', 'drop'].forEach(t => document.addEventListener(t, e => {
   const z = e.target.closest?.('[data-drop]'); if (!z) return; e.preventDefault();
   z.classList.toggle('drag', t === 'dragover');
-  if (t === 'drop' && e.dataTransfer?.files?.length) { if (z.dataset.drop === 'pkg') loadPkg(e.dataTransfer.files); else if (z.dataset.drop === 'posrun') loadPostRun(e.dataTransfer.files[0], +z.dataset.part || 0); else handleFiles(e.dataTransfer.files); }
+  if (t === 'drop' && e.dataTransfer?.files?.length) { if (z.dataset.drop === 'pkg') loadPkg(e.dataTransfer.files); else if (z.dataset.drop === 'lib') loadLibs(e.dataTransfer.files); else if (z.dataset.drop === 'posrun') loadPostRun(e.dataTransfer.files[0], +z.dataset.part || 0); else handleFiles(e.dataTransfer.files); }
 }));
 
 async function boot() {
+  if (MODULE === 'seq') { $('#brand-h').textContent = 'Bancada NGS · Carga no MiSeq'; $('#brand-s').textContent = 'Das bibliotecas finais à sample sheet'; $('.f-batch .label').textContent = 'Corrida (Experiment Name)'; $('#f-run').placeholder = 'nome da corrida'; }
   if (MODULE === 'pos') { $('#brand-h').textContent = 'Bancada NGS · Pós-PCR'; $('#brand-s').textContent = 'Dos amplicons à biblioteca'; $('.f-batch .label').textContent = 'Rodada de biblioteca'; $('#f-run').placeholder = 'nome da rodada'; }
   $('#work').innerHTML = '<p class="hint">Carregando protocolos e cadastros…</p>';
   storageProbe();

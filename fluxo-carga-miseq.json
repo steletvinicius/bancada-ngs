@@ -1,0 +1,144 @@
+{
+  "descricao": "Módulo 03 · carga no sequenciador MiSeq. Parâmetros em kits.json → equipamentos (id \"miseq\") → carga. Textos entre chaves são preenchidos pelo app.",
+  "atualizadoEm": "19/12/2026",
+  "etapas": [
+    {
+      "id": "ficha-seq",
+      "nome": "Ficha da corrida",
+      "area": "sequenciamento",
+      "tipo": "ficha",
+      "parametros": "seq",
+      "descricao": "Operador, flow cell, cartucho e PhiX desta corrida: escolha na planilha de lotes do laboratório ou digite.",
+      "checklist": [
+        { "texto": "Operador definido", "auto": "ficha-op" },
+        { "texto": "Flow cell, cartucho e PhiX preenchidos, nenhum vencido", "auto": "ficha-ok" },
+        "Conferir os lotes da ficha com as caixas que estão na bancada."
+      ]
+    },
+    {
+      "id": "bibliotecas",
+      "nome": "Bibliotecas finais",
+      "area": "sequenciamento",
+      "tipo": "libs",
+      "parametros": "bibliotecas",
+      "descricao": "Importe um ou mais registros de biblioteca gerados no fim do pós-PCR (.json). O app confere os índices de todas as amostras e usa a concentração gravada no registro, que pode ser atualizada.",
+      "checklist": [
+        { "painel": "importar" },
+        { "secao": "Conferência" },
+        { "texto": "Registro(s) de biblioteca importado(s)", "auto": "libs-loaded" },
+        { "texto": "Nenhum par de índices repetido entre as amostras", "auto": "libs-bc" },
+        { "painel": "bibliotecas" },
+        { "secao": "Concentração" },
+        { "texto": "Concentração em nM de todas as bibliotecas, confirmada para hoje", "auto": "libs-conc" },
+        "Se a quantificação não é de hoje: requantificar o pool final no Qubit HS e atualizar a concentração na tabela.",
+        { "painel": "indices" }
+      ]
+    },
+    {
+      "id": "diluicao-4nm",
+      "nome": "Diluição a 4 nM",
+      "area": "sequenciamento",
+      "tipo": "dil4",
+      "parametros": "diluicao4nm",
+      "descricao": "Cada biblioteca é diluída a {alvoNm} nM em água livre de nuclease. Com mais de uma biblioteca, as diluições são combinadas na proporção do número de amostras (e do peso informado).",
+      "checklist": [
+        { "secao": "Antes de começar" },
+        "Retirar as bibliotecas da geladeira, homogeneizar no vórtex e dar spin rápido.",
+        { "painel": "diluicao" },
+        { "secao": "Diluir" },
+        "Em microtubos identificados, pipetar a água e depois a biblioteca, nos volumes da tabela.",
+        "Homogeneizar no vórtex e dar spin rápido.",
+        { "painel": "combinacao" },
+        { "secao": "Combinar as bibliotecas", "quando": "multi-lib" },
+        {
+          "texto": "Em um microtubo novo, combinar os volumes indicados de cada biblioteca a {alvoNm} nM; homogeneizar e dar spin.",
+          "quando": "multi-lib"
+        },
+        { "secao": "Conferência" },
+        { "texto": "Todas as bibliotecas chegam a {alvoNm} nM com volume suficiente", "auto": "dil4-ok" }
+      ]
+    },
+    {
+      "id": "naoh",
+      "nome": "NaOH 0,2 N",
+      "area": "sequenciamento",
+      "tipo": "naoh",
+      "parametros": "naoh",
+      "descricao": "Solução fresca de NaOH 0,2 N a partir do estoque 1 N, para desnaturar a biblioteca.",
+      "checklist": [
+        { "painel": "naoh" },
+        { "secao": "Preparar" },
+        "Em um tubo identificado, pipetar {agua} µL de {diluente} e depois {estoqueVol} µL de NaOH {estoque} N.",
+        "Homogeneizar invertendo o tubo várias vezes e dar spin rápido.",
+        { "texto": "Usar em até {validadeHoras} h; preparar de novo a cada corrida.", "alerta": true }
+      ]
+    },
+    {
+      "id": "desnaturacao",
+      "nome": "Desnaturação",
+      "area": "sequenciamento",
+      "tipo": "denat",
+      "parametros": "desnaturacao",
+      "descricao": "{volumePool} µL do pool a {alvoNm} nM + {volumeNaOH} µL de NaOH 0,2 N por {incubacaoMin} min; em seguida, {volumeHT1} µL de HT1 gelado. Concentração final: {concDesnat} pM.",
+      "checklist": [
+        { "secao": "Antes de começar" },
+        { "texto": "Descongelar o HT1 (cartucho) e mantê-lo a 4 °C, gelado, antes de começar.", "icone": "gelo" },
+        { "painel": "desnat" },
+        { "secao": "Desnaturar" },
+        "Em um microtubo, pipetar {volumePool} µL do pool a {alvoNm} nM e {volumeNaOH} µL de NaOH 0,2 N.",
+        "Vortexar brevemente e centrifugar ({centrifugacao}).",
+        { "texto": "Incubar {incubacaoMin} min em temperatura ambiente.", "timer": "incubacaoMin" },
+        { "secao": "Diluir em HT1" },
+        { "texto": "Logo após a incubação, adicionar {volumeHT1} µL de HT1 gelado.", "alerta": true },
+        "Inverter várias vezes e dar spin rápido.",
+        { "texto": "Manter o desnaturado ({concDesnat} pM) no gelo até a diluição final.", "icone": "gelo" }
+      ]
+    },
+    {
+      "id": "diluicao-final",
+      "nome": "PhiX e diluição final",
+      "area": "sequenciamento",
+      "tipo": "loadmix",
+      "parametros": "diluicaoFinal",
+      "descricao": "Diluição do desnaturado em HT1 para a concentração de carga, com PhiX a 20 pM, em {volumeFinal} µL (carga de {volumeCarga} µL).",
+      "checklist": [
+        { "secao": "Antes de começar" },
+        {
+          "texto": "Descongelar o PhiX diluído (20 pM), vortexar, dar spin e manter no gelo.",
+          "icone": "gelo",
+          "quando": "com-phix"
+        },
+        { "painel": "final" },
+        { "secao": "Montar a diluição final" },
+        {
+          "texto": "Em um microtubo, pipetar {ht1} µL de HT1 gelado, {lib} µL do desnaturado e {phix} µL de PhiX 20 pM.",
+          "icone": "gelo"
+        },
+        "Inverter várias vezes e dar spin rápido.",
+        { "texto": "Manter no gelo até carregar no cartucho.", "icone": "gelo" },
+        { "texto": "Concentração final e PhiX definidos, volumes válidos", "auto": "final-ok" }
+      ]
+    },
+    {
+      "id": "carregamento",
+      "nome": "Carga e sample sheet",
+      "area": "sequenciamento",
+      "tipo": "sheet",
+      "parametros": "carregamento",
+      "descricao": "Configuração da corrida (ciclos, cartucho e flow cell), sample sheet no formato da GenDx e carga de {volumeCarga} µL no cartucho.",
+      "checklist": [
+        { "painel": "corrida" },
+        { "secao": "Conferência" },
+        { "texto": "Cartucho compatível com os ciclos da corrida", "auto": "run-ok" },
+        { "painel": "samplesheet" },
+        { "secao": "Sample sheet baixada" },
+        { "texto": "Sample sheet baixada (.csv)", "auto": "sheet-ok" },
+        { "secao": "Carregar o MiSeq" },
+        "Limpar a flow cell (água ultrapura e etanol), secar com lenço sem fiapos e conferir o selo da porta de entrada.",
+        "Perfurar o selo do reservatório “Load Samples” do cartucho com uma ponteira limpa e carregar {volumeCarga} µL da diluição final.",
+        "Copiar a sample sheet para o MiSeq, iniciar a corrida e conferir a flow cell, o cartucho e o tampão PR2.",
+        "Anotar o número da corrida (Run ID) no registro."
+      ]
+    }
+  ]
+}
